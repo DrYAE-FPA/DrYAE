@@ -65,6 +65,10 @@ body.present .tabstrip,body.present .toolbar,body.present .bmbar,body.present .l
 .mcard .mbar input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .mcard .mt{font-size:11px;color:var(--dim);min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
 .mcard.cur{border-color:var(--accent)}
+.mcard .mopts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mcard .mchip{all:unset;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:14px;border:1px solid var(--line);font-size:12px;cursor:pointer;color:var(--text)}
+.mcard .mchip svg{width:14px;height:14px}.mcard .mchip:hover,.mcard .mchip:focus-visible{background:var(--accent-soft)}
+.mcard .mchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .menu.on{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:26px 0}
 .menu .mscr{position:sticky;z-index:2;display:none;height:20px;margin:0 -5px;place-items:center;color:var(--muted);background:var(--panel3);cursor:pointer}
 .menu .mscr.up{top:-5px;margin-top:-5px;border-bottom:1px solid var(--line)}.menu .mscr.dn{bottom:-5px;margin-bottom:-5px;border-top:1px solid var(--line)}
@@ -209,6 +213,24 @@ browser-action-list::part(action):hover{background:var(--panel2)}
 .bmbar .bi img,.bmbar .bi svg{width:14px;height:14px;flex:none;border-radius:3px}
 .bmbar .bi.drop-l{box-shadow:inset 2px 0 0 var(--accent)}.bmbar .bi.drop-r{box-shadow:inset -2px 0 0 var(--accent)}
 .bmbar .sp{flex:1}
+.bmbar .bi.lib{color:var(--text);flex:none}.bmbar .bi.lib .nb{background:var(--accent);color:#fff;border-radius:8px;padding:0 5px;font-size:10.5px}
+/* 1.7.3 : bibliothèque « Mes BD » (panneau latéral) */
+.lib-tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:6px 0 10px}
+.lib-tools input,.lib-tools select{font:inherit;font-size:12px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+.lib-tools input{flex:1;min-width:0}
+.lib-card{all:unset;display:flex;flex-direction:column;gap:3px;cursor:pointer;border-radius:8px;padding:3px;position:relative}
+.lib-card:hover,.lib-card:focus-visible{background:var(--panel2)}
+.lib-card .cv{width:100%;aspect-ratio:2/3;border-radius:6px;background:var(--panel3);object-fit:cover;display:grid;place-items:center;color:var(--dim)}
+.lib-card .cv svg{width:28px;height:28px}
+.lib-card span{font-size:11.5px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lib-card .pr{height:3px;border-radius:2px;background:var(--line);overflow:hidden}.lib-card .pr i{display:block;height:100%;background:var(--accent)}
+.lib-card .tag{position:absolute;top:6px;left:6px;font-size:10px;background:#000a;color:#fff;border-radius:6px;padding:1px 5px}
+.lib-card.read .cv{opacity:.55}
+.lib-card.miss{opacity:.4}
+.lib-row{display:flex;align-items:center;gap:6px;padding:4px 0}.lib-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-row .nb{background:var(--accent);color:#fff;border-radius:8px;padding:0 6px;font-size:11px}
+#side details.lib-s summary{font-weight:600;cursor:pointer;padding:4px 0}
 .bmbar .empty{color:var(--dim);font-size:11.5px;padding:0 6px}
 .trbar{display:none;align-items:center;gap:10px;padding:6px 14px;background:var(--panel2);border-bottom:1px solid var(--line);flex:none;font-size:12.5px}
 .trbar.on{display:flex}
@@ -392,6 +414,7 @@ body.vtabs .tab{max-width:none;flex:none;border-radius:8px;border:1px solid var(
   <symbol id="i-rew10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12a7 7 0 107-7H8"/><path d="M10 2.5L7.5 5 10 7.5"/><text x="12" y="15.6" font-size="7.5" font-family="Segoe UI,Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol>
   <symbol id="i-fwd10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19 12a7 7 0 11-7-7h4"/><path d="M14 2.5L16.5 5 14 7.5"/><text x="12" y="15.6" font-size="7.5" font-family="Segoe UI,Arial,sans-serif" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol>
   <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6"/></symbol>
   <symbol id="i-translate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c.6 3 2.6 5.6 5 7M11 5c-.8 3.6-3.2 6.8-7 8.5"/><path d="M13 20l4-9 4 9M14.5 17h5"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 10.5c0-1.4 1.8-2.5 4-2.5s4 1.1 4 2.5-1.8 2.5-4 2.5l-2 2v-2.2c-1.2-.4-2-1.3-2-2.3z"/></symbol>
   <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></symbol>

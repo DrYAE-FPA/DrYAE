@@ -301,6 +301,7 @@ function drawMediaPop(live) {
       c.querySelector('[data-a=prev]').disabled = !s.prev; c.querySelector('[data-a=next]').disabled = !s.next;
       const mu = c.querySelector('[data-a=mute] use'); if (mu) mu.setAttribute('href', t.muted ? '#i-sound-off' : '#i-sound');
       const sp = c.querySelector('[data-a=speed]'); if (sp) sp.textContent = '×' + (s.rate || 1);
+      const c1 = c.querySelector('[data-a=cc]'), c2 = c.querySelector('[data-a=cctr]'); if (c1) { c1.classList.toggle('on', !!s.cc); c1.setAttribute('aria-checked', !!s.cc); } if (c2) { c2.classList.toggle('on', s.cc === 'tr'); c2.setAttribute('aria-checked', s.cc === 'tr'); }
     }
     return;
   }
@@ -325,6 +326,11 @@ function drawMediaPop(live) {
           <button class="mbtn" data-a="f10" title="${esc(T('Avancer de 10 s'))}">${ic('fwd10')}</button>
           <button class="mbtn" data-a="next" title="${esc(T('Suivant'))}" ${s.next ? '' : 'disabled'}>${ic('nexttr')}</button>
           ${s.video ? `<button class="mbtn" data-a="speed" title="${esc(T('Vitesse de lecture'))}">×${s.rate || 1}</button>` : ''}
+        </div>
+        <div class="mopts">
+          <button class="mchip" data-a="dl" title="${esc(T('Télécharger la vidéo de cet onglet avec DrYAE (seulement ce que vous avez le droit de copier)'))}">${ic('dl')}<span>${esc(T('Télécharger'))}</span></button>
+          <button class="mchip ${s.cc ? 'on' : ''}" data-a="cc" role="switch" aria-checked="${!!s.cc}" title="${esc(T('Affiche les paroles de la vidéo en direct, sous la vidéo'))}">${ic('cc')}<span>${esc(T('Sous-titres instantanés'))}</span></button>
+          <button class="mchip ${s.cc === 'tr' ? 'on' : ''}" data-a="cctr" role="switch" aria-checked="${s.cc === 'tr'}" title="${esc(T('Traduit les sous-titres dans votre langue pendant la lecture'))}">${ic('translate')}<span>${esc(T('Traduction instantanée'))}</span></button>
         </div>
       </div>`; }).join('') : `<div class="prow"><span class="grow"><small style="white-space:normal">${esc(T('Aucune vidéo ni aucun son dans tes onglets pour l\'instant.'))}</small></span></div>`}
     <div class="pfoot"><small style="color:var(--dim)">${esc(T('Ctrl+Maj+U : détacher la vidéo de l\'onglet affiché'))}</small></div>`;

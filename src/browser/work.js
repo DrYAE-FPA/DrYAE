@@ -289,6 +289,8 @@ function commands() {
     { label: T('Panneau latéral'), icon: 'list', fn: () => window.TABSX?.toggleSide() },
     { label: T('Collections'), icon: 'col', fn: () => window.TABSX?.toggleSide('col') },
     { label: T('Ouvrir une BD ou un manga…'), icon: 'book', fn: () => B.call('br:openComic', 'file') },
+    /^dryae:\/\/pdf\//.test(cur?.url || '') && { label: T('Lire comme une BD'), icon: 'book', fn: () => B.call('br:pdfComic', cur.url) },
+    { label: T('Mes BD'), icon: 'book', fn: () => window.TABSX?.toggleSide('lib') },
     { label: T('Enregistrer les onglets dans un espace de travail'), icon: 'spaces', fn: () => { window.TABSX?.toggleSide('ws'); setTimeout(() => $('#wsName')?.focus(), 120); } },
     web && { label: T('Ajouter cette page à une collection'), icon: 'col', fn: async () => { const l = await B.call('br:cols'); await B.call('br:colAdd', (l.find(x => x.id === colSel) || l[0] || {}).id || null, { type: 'page', url: cur.url, title: cur.title }); } },
     web && { label: T('Citer cette page'), icon: 'quote', fn: () => cite() },

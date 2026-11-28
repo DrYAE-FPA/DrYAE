@@ -162,9 +162,10 @@ function handleArgs(argv) {
     // PDF ou page enregistrée ouverts depuis l'Explorateur (« Ouvrir avec », application par défaut) : même sans --browse
     else if (/\.(html?|xhtml|svg|pdf)$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ browse: require('url').pathToFileURL(a).href });
     // 1.7.0 refaite : BD et mangas (.cbz, .cbr, .cb7) ouverts avec DrYAE : lecteur de BD
-    else if (/\.cb[zr7]$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ comic: a });
+    // 1.7.3 : aussi .cbt, archives (.tar, .gz, .bz2, .lzh, .arj, .cab…), .epub, .tif ; .zip / .rar / .7z seulement par « Ouvrir avec »
+    else if (/\.(cb[zr7ta]|zip|rar|7z|tar|tgz|tbz2?|txz|gz|bz2|xz|cab|lzh|lha|arj|epub|tiff?)$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ comic: a });
     // 1.7.1 : images ouvertes avec DrYAE (Explorateur, « Ouvrir avec ») : visionneuse des BD, avec les images du même dossier
-    else if (/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ comic: a });
+    else if (/\.(jpe?g|jfif|png|webp|gif|bmp|avif)$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ comic: a });
     else if (/^https?:\/\//i.test(a)) pendingArgs.push({ url: a });
     else if (/^--open=dryae:\/\/\w+/i.test(a)) pendingArgs.push({ page: a.slice(7) });
   }
@@ -183,7 +184,7 @@ function flushArgs() {
   }
 }
 // clic sur l'icône alors que DrYAE tourne déjà : écran d'ouverture choisi ; un lien ou un torrent ouvre le gestionnaire
-const docArg = argv => argv.slice(1).some(a => /\.(html?|xhtml|svg|pdf|cb[zr7]|jpe?g|png|webp|gif|bmp|avif)$/i.test(a) && !a.startsWith('-'));
+const docArg = argv => argv.slice(1).some(a => /\.(html?|xhtml|svg|pdf|cb[zr7ta]|zip|rar|7z|tar|tgz|tbz2?|txz|gz|bz2|xz|cab|lzh|lha|arj|epub|tiff?|jpe?g|jfif|png|webp|gif|bmp|avif)$/i.test(a) && !a.startsWith('-'));
 app.on('second-instance', (_e, argv) => { if (argv.includes('--browse') || docArg(argv)) { handleArgs(argv); return; } if (argv.slice(1).some(a => /^magnet:|\.torrent$|^https?:\/\//i.test(a))) api.showMain(); else api.showStart(); handleArgs(argv); });
 app.on('open-url', (e, url) => { e.preventDefault(); pendingArgs.push({ torrent: url }); flushArgs(); });
 
@@ -226,7 +227,11 @@ app.whenReady().then(async () => {
   settings = new Settings(app);
   resolveLanguage();
   i18n = I18N.create(settings.get().lang, LOCALES);
+  // 1.7.3 : DrYAE déjà choisi pour les images et les BD : nouveaux formats ajoutés à « Ouvrir avec » (une seule fois)
+  try { const df = settings.get().browser?.defaultFiles; if (df && (df.images || df.torrent) && settings.get().filesReg !== '1.7.3') setTimeout(() => require('./defaultbrowser').registerFiles(df).then(() => settings.set({ filesReg: '1.7.3' })).catch(() => {}), 8000); } catch {}
   const userDir = app.getPath('userData');
+  // 1.7.3 : bibliothèque « Mes BD » (panneau latéral du navigateur)
+  try { let lt = 0; require('./library').init(userDir, () => { clearTimeout(lt); lt = setTimeout(() => { try { browser?.wc?.send('lib-changed'); } catch {} }, 300); }); } catch {}
   manager = new Manager({ userDir, settings, decrypt: dec });
   api.manager = manager;
   // mode turbo : toute la connexion pour DrYAE pendant les gros téléchargements

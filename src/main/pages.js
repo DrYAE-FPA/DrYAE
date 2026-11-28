@@ -34,10 +34,30 @@ function resolve(u) {
 const BD_DIR = path.join(ROOT, 'pages', 'bd');
 async function bdRequest(url) {
   const C = require('./comics'); const x = new URL(url); const id = (x.searchParams.get('id') || '').replace(/[^a-f0-9]/g, '');
-  const csp = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'";
+  const csp = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data: blob:; worker-src 'self' blob:; font-src 'self' data:; frame-src 'self'";
   try {
     if (x.pathname === '/_list') { const i = C.info(id); return i ? new Response(JSON.stringify(i), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : new Response('{}', { status: 404 }); }
-    if (x.pathname === '/_img') { if (!C.info(id)) return new Response('', { status: 404 }); const r = await C.page(id, +x.searchParams.get('i') || 0); return new Response(r.buf, { headers: { 'content-type': C.mimeOf(r.name), 'cache-control': 'max-age=3600' } }); }
+    if (x.pathname === '/_img') { if (!C.info(id)) return new Response('', { status: 404 }); const r = await C.page(id, +x.searchParams.get('i') || 0); return new Response(r.buf, { headers: { 'content-type': r.mime || C.mimeOf(r.name), 'cache-control': 'max-age=3600' } }); }
+    // 1.7.3 : PDF lu comme une BD (pages dessinées par pdf.js dans le lecteur) ; livres EPUB (pages du livre, sans script)
+    // livres : dryae://bd/_res/<numéro>/<chemin dans le livre> (les liens et images du livre restent relatifs)
+    const rm = /^\/_res\/([a-f0-9]+)\/(.+)$/.exec(x.pathname);
+    if (x.pathname === '/_file' || rm) {
+      const r = await C.resource(rm ? rm[1] : id, rm ? decodeURIComponent(rm[2]) : '');
+      const h = { 'content-type': /^(text|application\/xhtml)/.test(r.mime) ? r.mime + '; charset=utf-8' : r.mime, 'cache-control': 'no-store' };
+      if (/html/.test(r.mime)) h['content-security-policy'] = "default-src 'self' data:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'";
+      return new Response(r.buf, { headers: h });
+    }
+    // 1.7.3 : bibliothèque (page où l'on s'est arrêté, marque-pages) et fichier suivant du même dossier
+    if (x.pathname === '/_progress' || x.pathname === '/_mark') { if (!C.info(id)) return new Response('', { status: 404 }); const L = require('./library'); if (x.pathname === '/_progress') L.progress(id, +x.searchParams.get('i') || 0, +x.searchParams.get('n') || 0); else L.mark(id, +x.searchParams.get('i') || 0, x.searchParams.get('on') === '1'); return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
+    if (x.pathname === '/_next') {
+      const i = C.info(id); const nf = i && i.file && !i.image ? require('./library').nextOf(i.file) : null;
+      if (!nf) return new Response('{}', { headers: { 'content-type': 'application/json' } });
+      // ouvert seulement quand on y va (le lecteur demande « _next » puis suit le lien) : numéro donné maintenant
+      try { const r = await C.register(nf); return new Response(JSON.stringify({ id: r.id, name: r.name, book: !!r.book }), { headers: { 'content-type': 'application/json' } }); } catch { return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
+    }
+    if (x.pathname === '/_book') { const i = C.bookInfo(id); return i ? new Response(JSON.stringify(i), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : new Response('{}', { status: 404 }); }
+    // pdf.js (déjà fourni pour le lecteur PDF) servi aussi au lecteur de BD
+    if (x.pathname.startsWith('/_pdfjs/')) { const f = path.normalize(path.join(PDFJS, 'build', decodeURIComponent(x.pathname.slice(8)))); if (!f.startsWith(path.join(PDFJS, 'build') + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 }); return new Response(await fs.promises.readFile(f), { headers: { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' } }); }
     const f = path.normalize(path.join(BD_DIR, decodeURIComponent(x.pathname === '/' ? '/viewer.html' : x.pathname)));
     if (!f.startsWith(BD_DIR + path.sep) || !fs.existsSync(f)) return new Response('Page introuvable', { status: 404 });
     let body = await fs.promises.readFile(f);

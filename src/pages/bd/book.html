@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>DrYAE — Livre</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header id="bar">
+  <b id="title" class="notr">…</b>
+  <select id="toc" title="Table des matières"></select>
+  <span class="grow"></span>
+  <button id="prev" title="Chapitre précédent">‹</button>
+  <span id="num" class="notr">0 / 0</span>
+  <button id="next" title="Chapitre suivant">›</button>
+  <span class="sep"></span>
+  <button id="smaller" title="Texte plus petit">A−</button>
+  <button id="bigger" title="Texte plus grand">A+</button>
+  <select id="font" title="Police"><option value="serif">Avec empattements</option><option value="sans">Sans empattements</option><option value="orig">Police du livre</option></select>
+  <select id="theme" title="Couleurs"><option value="light">Clair</option><option value="sepia">Sépia</option><option value="dark">Sombre</option></select>
+  <select id="width" title="Largeur du texte"><option value="38em">Étroit</option><option value="46em">Moyen</option><option value="64em">Large</option></select>
+  <button id="bFull" title="Plein écran (F)">⛶</button>
+</header>
+<main><iframe id="page" sandbox="allow-same-origin" title="Livre"></iframe></main>
+<footer id="foot"><div id="pbar"><i></i></div><span id="pct" class="notr"></span></footer>
+<script src="book.js"></script>
+</body>
+</html>

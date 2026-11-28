@@ -63,7 +63,9 @@ function openWindowsSettings() {
 const FNAME = 'DrYAE (torrents, images et BD)';
 const FKEY = 'HKCU\\Software\\DrYAE\\Files', FCAP = FKEY + '\\Capabilities';
 const P_MAG = 'DrYAEMagnet', P_TOR = 'DrYAETorrent', P_IMG = 'DrYAEImage', P_COM = 'DrYAEComic';
-const IMG = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif'], COM = ['.cbz', '.cbr', '.cb7'];
+const IMG = ['.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif', '.bmp', '.avif', '.tif', '.tiff'], COM = ['.cbz', '.cbr', '.cb7', '.cbt', '.epub'];
+// 1.7.3 : archives : DrYAE seulement proposé dans « Ouvrir avec » (jamais choisi par défaut : elles restent à 7-Zip, WinRAR, l'Explorateur…)
+const ARC = ['.zip', '.rar', '.7z', '.tar', '.tgz', '.gz', '.bz2', '.xz', '.cab', '.lzh', '.arj'];
 async function registerFiles(o = {}) {
   if (!supported()) return false;
   const exe = process.execPath, icon = `"${exe}",0`, open = `"${exe}" "%1"`;
@@ -91,10 +93,10 @@ async function registerFiles(o = {}) {
     await prog(P_IMG, 'Image (DrYAE)'); await prog(P_COM, 'BD (DrYAE)');
     for (const e of IMG) await add(FCAP + '\\FileAssociations', e, P_IMG);
     for (const e of COM) await add(FCAP + '\\FileAssociations', e, P_COM);
-    await withList(IMG, P_IMG, true); await withList(COM, P_COM, true);
+    await withList(IMG, P_IMG, true); await withList(COM, P_COM, true); await withList(ARC, P_COM, true);
   } else {
     for (const e of [...IMG, ...COM]) await del(FCAP + '\\FileAssociations', e);
-    await withList(IMG, P_IMG, false); await withList(COM, P_COM, false);
+    await withList(IMG, P_IMG, false); await withList(COM, P_COM, false); await withList(ARC, P_COM, false);
   }
   if (o.torrent || o.images) await add('HKCU\\Software\\RegisteredApplications', FNAME, 'Software\\DrYAE\\Files\\Capabilities');
   else { await del('HKCU\\Software\\RegisteredApplications', FNAME); await del(FKEY); }

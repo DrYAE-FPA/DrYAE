@@ -1,5 +1,91 @@
 # Nouveautés / Changelog
 
+## 1.7.3
+
+### 🇫🇷 Français
+
+Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bibliothèque « Mes BD » avec les couvertures, et un confort de lecture complet. Le nouveau « Contrôle multimédia » commande les vidéos et les sons de tous vos onglets, avec sous-titres instantanés.
+
+**Mes BD (bibliothèque)**
+- **Bibliothèque dans le panneau latéral**, ouverte par le bouton « Mes BD » tout à droite de la barre des favoris : les BD, mangas et livres ouverts avec DrYAE et ceux des dossiers que vous ajoutez, rangés par série, avec leur couverture.
+- **Continuer la lecture** : DrYAE retient la page où vous vous êtes arrêté ; lu, en cours, non lu ; recherche et filtres ; clic droit : marquer comme lu ou non lu, afficher dans le dossier, retirer.
+- **Suivre une série** : sur la page d'une série d'un site, « Suivre cette série ». DrYAE vérifie la page toutes les 6 heures et signale les nouveaux chapitres (pastille sur « Mes BD » et notification).
+- **Télécharger ce chapitre (.cbz)** depuis le panneau, pour la page affichée.
+- Tout reste sur votre PC.
+
+**Nouveaux formats**
+- **.cbt**, **.tar**, **.tar.gz / .tgz**, **.bz2**, **.xz**, **.cab** ; **.lzh** et **.arj** avec 7-Zip complet (7z.exe et 7z.dll, licence GNU LGPL), désormais fourni avec DrYAE.
+- **.epub** : les EPUB faits d'images s'ouvrent comme une BD ; les livres en texte s'ouvrent dans le nouveau **lecteur de livres** (taille du texte, police, couleurs clair / sépia / sombre, largeur, table des matières, position gardée ; les scripts des livres ne tournent jamais).
+- **PDF lu comme une BD** : clic droit dans un PDF → « Lire comme une BD » (page par page, double page, sens manga…). Les PDF s'ouvrent toujours dans le lecteur PDF par défaut.
+- **.tif / .tiff**, aussi les TIFF à plusieurs pages (décodeur UTIF.js, licence MIT).
+- **Archives dans une archive** (une intégrale faite de chapitres en .cbz) et **dossiers de chapitres** : un chapitre par archive ou par dossier, avec une liste pour aller d'un chapitre à l'autre.
+- **ComicInfo.xml** lu : nom de la série, numéro, et sens de lecture manga choisi tout seul.
+- **.cba / .ace** : format fermé, non pris en charge ; DrYAE explique comment le convertir en .cbz.
+- « Ouvrir avec DrYAE » propose aussi ces formats. Les .zip, .rar et .7z sont seulement proposés dans « Ouvrir avec », jamais choisis par défaut.
+
+**Confort de lecture**
+- **Miniatures** de toutes les pages, par chapitre (touche M).
+- **Chapitre suivant** : à la fin d'un fichier, le fichier suivant du dossier s'ouvre tout seul après quelques secondes (Échap pour rester).
+- **Double page intelligente** : la couverture seule, les pages déjà doubles seules.
+- **Espace intelligent** : descend d'un écran, puis passe à la page suivante.
+- **Loupe** (touche Z), **réglages de l'image** (luminosité, contraste, couleurs, lumière chaude, inverser), **défilement automatique** pour les webtoons (touche A, + et − pour la vitesse), **plein écran sans barre** (touche F), **marque-pages** (touche B).
+
+**Contrôle multimédia (nouvelle extension, remplace « Image dans l'image »)**
+- Dès qu'un onglet a une vidéo ou un son, un bouton apparaît dans la barre. Une carte par onglet : image, site, titre, artiste, lecture / pause, reculer / avancer de 10 s, barre de progression, morceau précédent / suivant (quand le site les propose), couper le son, vitesse, et détacher la vidéo dans une petite fenêtre. Clic sur le titre : on va à l'onglet.
+- **Sur tous les sites** : aussi les lecteurs intégrés dans un cadre d'un autre site, les flux en direct et les lecteurs sans boutons du navigateur.
+- **Télécharger** : bouton sur chaque carte pour télécharger la vidéo de l'onglet avec DrYAE.
+- **Sous-titres instantanés** et **Traduction instantanée** : les paroles de la vidéo s'affichent dans une bande sous la vidéo, traduites dans votre langue si vous le voulez. Ils viennent des sous-titres de la vidéo (y compris les sous-titres automatiques des grands sites).
+
+**Lumières tamisées**
+- Le bouton de la barre éteint ou rallume en 1 clic ; 2 clics ouvrent les réglages (opacité, couleur, mode nuit, vidéo…). Le gros bouton du panneau disparaît.
+
+**Signalements**
+- Un problème détecté par DrYAE arrive avec une description déjà écrite (ce que DrYAE a vu, quand, sur quel site) et trois petites questions à compléter.
+
+Ne téléchargez que ce que vous avez le droit de copier.
+
+### 🇬🇧 English
+
+A real reader for comics, manga and books: many more formats, a "My comics" library with covers, and full reading comfort. The new "Media control" commands the videos and sounds of all your tabs, with live captions.
+
+**My comics (library)**
+- **Library in the side panel**, opened by the "My comics" button at the far right of the bookmarks bar: comics, manga and books opened with DrYAE and those in the folders you add, sorted by series, with their cover.
+- **Continue reading**: DrYAE remembers the page where you stopped; read, in progress, unread; search and filters; right-click: mark as read or unread, show in folder, remove.
+- **Follow a series**: on a series page of a site, "Follow this series". DrYAE checks the page every 6 hours and tells you about new chapters (badge on "My comics" and notification).
+- **Download this chapter (.cbz)** from the panel, for the page shown.
+- Everything stays on your PC.
+
+**New formats**
+- **.cbt**, **.tar**, **.tar.gz / .tgz**, **.bz2**, **.xz**, **.cab**; **.lzh** and **.arj** with full 7-Zip (7z.exe and 7z.dll, GNU LGPL license), now included with DrYAE.
+- **.epub**: EPUBs made of pictures open as a comic; text books open in the new **book reader** (text size, font, light / sepia / dark colours, width, table of contents, position kept; book scripts never run).
+- **PDF read as a comic**: right-click in a PDF → "Read as a comic" (page by page, double page, manga direction…). PDFs still open in the PDF reader by default.
+- **.tif / .tiff**, multi-page TIFFs too (UTIF.js decoder, MIT license).
+- **Archives inside an archive** (a complete edition made of .cbz chapters) and **chapter folders**: one chapter per archive or folder, with a list to go from one chapter to another.
+- **ComicInfo.xml** read: series name, number, and manga reading direction chosen automatically.
+- **.cba / .ace**: closed format, not supported; DrYAE explains how to convert it to .cbz.
+- "Open with DrYAE" also offers these formats. .zip, .rar and .7z are only offered in "Open with", never chosen by default.
+
+**Reading comfort**
+- **Thumbnails** of all pages, by chapter (M key).
+- **Next chapter**: at the end of a file, the next file of the folder opens by itself after a few seconds (Esc to stay).
+- **Smart double page**: the cover alone, pages that are already double alone.
+- **Smart Space**: scrolls down one screen, then goes to the next page.
+- **Magnifier** (Z key), **image settings** (brightness, contrast, colours, warm light, invert), **auto-scroll** for webtoons (A key, + and − for speed), **clean full screen** (F key), **bookmarks** (B key).
+
+**Media control (new extension, replaces "Picture in picture")**
+- As soon as a tab has a video or a sound, a button appears in the toolbar. One card per tab: picture, site, title, artist, play / pause, back / forward 10 s, progress bar, previous / next track (when the site offers them), mute, speed, and detach the video into a small window. Click the title to go to the tab.
+- **On every site**: also players embedded in a frame from another site, live streams and players without the browser's buttons.
+- **Download**: a button on each card downloads the tab's video with DrYAE.
+- **Live captions** and **Live translate**: the video's words show in a band under the video, translated into your language if you want. They come from the video's subtitles (including the automatic subtitles of big sites).
+
+**Dimmed lights**
+- The toolbar button dims or restores in 1 click; 2 clicks open the settings (opacity, colour, night mode, video…). The big button in the panel is gone.
+
+**Reports**
+- A problem detected by DrYAE comes with a description already written (what DrYAE saw, when, on which site) and three short questions to fill in.
+
+Only download what you have the right to copy.
+
 ## 1.7.2
 
 ### 🇫🇷 Français

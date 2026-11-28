@@ -227,6 +227,8 @@ class WebBrowser {
 
   async init() {
     const B = this.B();
+    // 1.7.3 : séries suivies : vérifiées un peu après le démarrage, puis toutes les heures (chacune toutes les 6 h)
+    setTimeout(() => this.checkFollows(false).catch(() => {}), 120e3); setInterval(() => this.checkFollows(false).catch(() => {}), 3600e3).unref?.();
     // liste des sites dangereux : lue sur le disque un peu après le démarrage, mise à jour une fois par semaine
     setTimeout(() => { SAFE.init(this.userDir, LOGW); if (this.B().safeBrowsing !== false && !this.B().dataSaver) SAFE.update().catch(() => {}); }, 8000);
     setInterval(() => { if (this.B().safeBrowsing !== false && !this.B().dataSaver) SAFE.update().catch(() => {}); }, 6 * 3600 * 1000);
@@ -918,7 +920,8 @@ class WebBrowser {
     wc.on('will-frame-navigate', d => {
       if (/^magnet:/i.test(d.url)) { d.preventDefault?.(); this.onTorrent(d.url, {}); }
       // pas de page interne dans un cadre
-      else if (pages.isPageUrl(d.url) && !d.isMainFrame) d.preventDefault?.();
+      // (1.7.3 : sauf les pages d'un livre, dans le lecteur de livres de DrYAE)
+      else if (pages.isPageUrl(d.url) && !d.isMainFrame && !(/^dryae:\/\/bd\/_res\//.test(d.url) && /^dryae:\/\/bd\/book\.html/.test(d.frame?.parent?.url || ''))) d.preventDefault?.();
     });
     // la liste des fichiers détectés n'est vidée que quand une nouvelle page s'affiche vraiment
     // (un clic sur un lien de téléchargement, .torrent par ex., ne change pas de page)
@@ -949,12 +952,30 @@ class WebBrowser {
   }
   // 1.7.0 refaite : lecteur de BD et de mangas
   async openComic(file, from) {
-    try { const r = await require('./comics').register(file); this.open('dryae://bd/viewer.html#' + r.id + (r.start != null ? '&p=' + r.start : ''), { from }); return r; }
+    try { const r = await require('./comics').register(file); this.open('dryae://bd/' + (r.book ? 'book.html#' : 'viewer.html#') + r.id + (r.start != null ? '&p=' + r.start : ''), { from }); try { require('./library').opened(file, r); } catch {} return r; }
     catch (e) { this.wc?.send('toast', (global.DRYAE_T || (x => x))('Impossible d\'ouvrir cette BD : {0}').replace('{0}', e.message)); return null; }
+  }
+  // 1.7.3 : PDF affiché dans le lecteur PDF → « Lire comme une BD » (page par page, double page, sens manga…)
+  async pdfAsComic(url, from) {
+    const T = global.DRYAE_T || (x => x);
+    try {
+      let u = url || ''; try { const x = new URL(u); if (/^dryae:\/\/pdf\//.test(u)) u = x.searchParams.get('file') || u; } catch {}
+      try { const x = new URL(u); if (/^dryae:\/\/pdf\/_get/.test(u)) u = x.searchParams.get('u') || u; } catch {}
+      let file = '';
+      if (/^file:/i.test(u)) file = require('url').fileURLToPath(u);
+      else if (/^https?:/i.test(u)) {
+        const r = await session.fromPartition(PART).fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+        const buf = Buffer.from(await r.arrayBuffer()); const d = path.join(require('os').tmpdir(), 'dryae-bd'); fs.mkdirSync(d, { recursive: true });
+        let name = decodeURIComponent((u.split(/[?#]/)[0].split('/').pop() || 'document.pdf')).replace(/[\\/:*?"<>|]/g, '_'); if (!/\.pdf$/i.test(name)) name += '.pdf';
+        file = path.join(d, require('crypto').createHash('sha1').update(u).digest('hex').slice(0, 8) + '-' + name); fs.writeFileSync(file, buf);
+      }
+      if (!file) throw new Error(T('ouvrez d\'abord un PDF'));
+      return this.openComic(file, from);
+    } catch (e) { this.wc?.send('toast', T('Impossible d\'ouvrir cette BD : {0}').replace('{0}', e.message)); return null; }
   }
   async pickComic(from) {
     const T = global.DRYAE_T || (x => x);
-    const r = await dialog.showOpenDialog(this.win, { title: T('Ouvrir une BD ou un manga'), properties: ['openFile'], filters: [{ name: T('BD et mangas'), extensions: ['cbz', 'cbr', 'cb7', 'zip', 'rar', '7z'] }] });
+    const r = await dialog.showOpenDialog(this.win, { title: T('Ouvrir une BD ou un manga'), properties: ['openFile'], filters: [{ name: T('BD, mangas et livres'), extensions: [...require('./comics').EXTS, 'cba'] }, { name: T('Tous les fichiers'), extensions: ['*'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     return this.openComic(r.filePaths[0], from);
   }
@@ -986,6 +1007,8 @@ class WebBrowser {
     const cmd = (c, extra = {}) => this.wc?.send('page-cmd', { wcId: wc.id, cmd: c, ...extra });
     const dl = async (url, name) => this.quickFile({ url, name, page: wc.getURL(), incognito: ses !== session.fromPartition(PART), headers: { Cookie: await this.cookieHeader(ses, url), 'User-Agent': this.ua(), Referer: wc.getURL() } });
     const cap = this.modOn('capture');
+    // 1.7.3 : PDF : le lire comme une BD
+    if (/^dryae:\/\/pdf\/web\//.test(wc.getURL())) T.push({ label: 'Lire comme une BD', click: () => this.pdfAsComic(wc.getURL(), wc.hostWebContents || wc) }, { type: 'separator' });
     // 0) correcteur d'orthographe : propositions pour le mot souligné
     if (p.isEditable && p.misspelledWord) {
       (p.dictionarySuggestions || []).slice(0, 6).forEach(w => T.push({ label: w, click: () => wc.replaceMisspelling(w) }));
@@ -1055,6 +1078,27 @@ class WebBrowser {
   }
   searchUrl(q) { return (SEARCH[this.B().search] || SEARCH.google).replace('%s', encodeURIComponent(q)); }
   // image dans l'image : demande faite avec un « geste » de l'utilisateur (raccourci, menu)
+  // 1.7.3 : séries suivies : chaque page est ouverte en arrière-plan (fenêtre cachée, mêmes cookies que le navigateur),
+  // au plus une toutes les 20 secondes, toutes les 6 heures ; un site qui demande une vérification « humain » est passé
+  async checkFollows(now) {
+    const L = require('./library'); const list = L.followsList(); if (!list.length || this._fchk) return L.view();
+    this._fchk = true;
+    try {
+      for (const f of list) {
+        if (!now && Date.now() - (f.checked || 0) < 6 * 3600e3) continue;
+        const w = new BrowserWindow({ show: false, width: 1200, height: 900, webPreferences: { partition: PART, sandbox: true, contextIsolation: true, javascript: true, images: false, backgroundThrottling: false } });
+        try { w.webContents.setUserAgent(this.ua()); w.webContents.setAudioMuted(true); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+          await Promise.race([w.loadURL(f.url), new Promise(ok => setTimeout(ok, 25000))]).catch(() => {});
+          await new Promise(ok => setTimeout(ok, 4000));
+          const r = await Promise.race([w.webContents.executeJavaScript(L.CHAP_JS), new Promise(ok => setTimeout(() => ok(null), 8000))]).catch(() => null);
+          const before = (f.news || []).length, g = L.seenOn(f.url, r || { list: [] });
+          if (g && (g.news || []).length > before && !now) { const T = global.DRYAE_T || (x => x); this.main.notify?.(T('Nouveaux chapitres'), (g.title || g.url) + ' : +' + ((g.news || []).length - before)); }
+        } finally { try { w.destroy(); } catch {} }
+        if (!now) await new Promise(ok => setTimeout(ok, 20000));
+      }
+    } finally { this._fchk = false; }
+    return L.view();
+  }
   pipToggle(wc) {
     if (!wc || wc.isDestroyed()) return;
     const js = `(async () => { try {
@@ -1609,6 +1653,28 @@ class WebBrowser {
     require('./tab-drag')(this);
     // onglet lâché hors de toute fenêtre : nouvelle fenêtre à cet endroit
     ipcMain.handle('br:tearOff', (e, url, inc, x, y) => { if (typeof url !== 'string' || !url) return; const w = this.newWindow(url, { incognito: !!inc }); try { if (w && Number.isFinite(x) && Number.isFinite(y)) { const b = w.getBounds(); w.setBounds({ ...b, x: Math.round(x - 120), y: Math.round(y - 20) }); } } catch {} });
+    // 1.7.3 : bibliothèque « Mes BD » (panneau latéral) et séries suivies
+    const L = () => require('./library');
+    ipcMain.handle('br:lib', () => L().view());
+    ipcMain.handle('br:libCover', (_e, k) => L().cover(k));
+    ipcMain.handle('br:libOpen', (e, f) => (f && fs.existsSync(f) ? this.openComic(f, e.sender) : (this.wc?.send('toast', (global.DRYAE_T || (x => x))('Fichier introuvable : il a été déplacé ou supprimé')), null)).then(r => !!r));
+    ipcMain.handle('br:libShow', (_e, f) => { try { shell.showItemInFolder(f); } catch {} });
+    ipcMain.handle('br:libFolderAdd', async () => { const T = global.DRYAE_T || (x => x); const r = await dialog.showOpenDialog(this.win, { title: T('Dossier de BD, mangas ou livres'), properties: ['openDirectory'] }); if (r.canceled || !r.filePaths[0]) return null; L().addFolder(r.filePaths[0]); return L().view(); });
+    ipcMain.handle('br:libFolderRemove', (_e, p) => { L().removeFolder(p); return L().view(); });
+    ipcMain.handle('br:libRefresh', () => { L().refresh(); return L().view(); });
+    ipcMain.handle('br:libRead', (_e, k, read) => { L().setRead(k, read); return L().view(); });
+    ipcMain.handle('br:libForget', (_e, k) => { L().forget(k); return L().view(); });
+    // suivre la série de la page affichée : liste des chapitres lue dans la page (rendue), nouveaux chapitres repérés ensuite
+    ipcMain.handle('br:follow', async (_e, wcId) => {
+      let wc; try { wc = webContents.fromId(wcId); } catch {} if (!wc || wc.isDestroyed()) return null;
+      const r = await wc.executeJavaScript(L().CHAP_JS).catch(() => null); if (!r) return null;
+      return L().follow(wc.getURL().split('#')[0], r.title || wc.getTitle(), r.img, r.list);
+    });
+    ipcMain.handle('br:unfollow', (_e, id) => { L().unfollow(id); return L().view(); });
+    ipcMain.handle('br:followRead', (_e, id) => { L().readNews(id); return L().view(); });
+    ipcMain.handle('br:followNews', (_e, id) => (L().followsList().find(x => x.id === id) || {}).news || []);
+    ipcMain.handle('br:followCheck', () => this.checkFollows(true));
+    ipcMain.handle('br:pdfComic', (e, url) => this.pdfAsComic(url, e.sender));
     ipcMain.handle('br:openComic', (e, kind) => kind === 'dir' ? this.pickComicDir(e.sender) : this.pickComic(e.sender));
     ipcMain.handle('br:newWindow', (_e, url, inc) => { this.newWindow(typeof url === 'string' ? url : '', { incognito: !!inc }); });
     ipcMain.handle('br:session', (_e, sess) => { if (this.isExtraUi(_e.sender)) { const x = this.extraOf(_e.sender); if (x && sess && Array.isArray(sess.tabs)) { const all = this.store.extraSessions || (this.store.extraSessions = {}); all[x._sid] = { tabs: sess.tabs.filter(t => /^(https?|dryae):/.test(t.url)).slice(0, 50), active: sess.active | 0, b: x.getBounds() }; if (!all[x._sid].tabs.length) delete all[x._sid]; this.saveStore(); } return; } if (sess && Array.isArray(sess.tabs)) { this.store.session = { tabs: sess.tabs.filter(t => /^(https?|dryae):/.test(t.url)).slice(0, 50), active: sess.active | 0 }; this.saveStore(); } });
@@ -1876,6 +1942,25 @@ class WebBrowser {
     ipcMain.handle('br:updateAdblock', () => this.updateBlocker(true));
     ipcMain.handle('br:setModule', (_e, id, patch) => { this.settings.set({ browser: { modules: { [id]: patch } } }); if (id === 'adblock' && 'enabled' in patch) this.settings.set({ browser: { adblock: !!patch.enabled } }); return this.cfg(); });
     ipcMain.handle('br:pip', (_e, wcId) => this.pipToggle(webContents.fromId(wcId)));
+    // 1.7.3 : Contrôle multimédia sur tous les sites : la vidéo peut être dans un cadre (lecteur intégré d'un autre site).
+    // L'état est lu dans la page et dans chaque cadre ; on garde le média principal (en lecture, puis le plus grand),
+    // et l'action demandée est faite dans le cadre où il se trouve.
+    ipcMain.handle('br:media', async (_e, wcId, stateJs, actJs) => {
+      let wc; try { wc = webContents.fromId(wcId); } catch {} if (!wc || wc.isDestroyed()) return null;
+      const within = (p, ms = 900) => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), ms))]);
+      let frames = []; try { frames = wc.mainFrame.framesInSubtree.filter(f => !f.detached).slice(0, 16); } catch { frames = []; }
+      const res = await Promise.all(frames.map(f => within(f.executeJavaScript(stateJs, false).catch(() => null)).then(r => (r ? { f, r } : null))));
+      const score = r => (r.paused ? 0 : 1e9) + (r.t > 0 ? 1e8 : 0) + (r.area || 0);
+      const best = res.filter(Boolean).sort((a, b) => score(b.r) - score(a.r))[0];
+      if (!best) return null;
+      let r = best.r;
+      if (actJs) r = (await within(best.f.executeJavaScript(actJs, true).catch(() => null), 2000)) || r;
+      if (best.f !== wc.mainFrame && !r.mt) r.title = wc.getTitle() || r.title;
+      r.frame = best.f === wc.mainFrame ? 0 : 1;
+      return r;
+    });
+    // commande envoyée à la page et à tous ses cadres (sous-titres instantanés : la vidéo peut être dans un cadre)
+    ipcMain.handle('br:frameCmd', (_e, wcId, c) => { let wc; try { wc = webContents.fromId(wcId); } catch {} if (!wc || wc.isDestroyed()) return false; try { for (const f of wc.mainFrame.framesInSubtree) { try { if (!f.detached) f.send('dryae-cmd', c); } catch {} } } catch { try { wc.send('dryae-cmd', c); } catch {} } return true; });
     // téléchargements du navigateur (sans DrYAE)
     ipcMain.handle('br:nd', () => this.ndView());
     ipcMain.handle('br:ndAct', (_e, id, act) => {
@@ -1896,7 +1981,7 @@ class WebBrowser {
       const f = e.senderFrame; let host = docHost(f?.url);
       const B = this.B();
       const T = global.DRYAE_T || (s => s);
-      const keys = ['Gardé dans Signalements (menu ☰) : vous pourrez l\'envoyer quand vous voudrez', 'Traduction des pages… {0}/{1}', 'Télécharger cette vidéo', 'Masquer', 'Remplir avec mon profil', 'mon profil', '(sans identifiant)', '— mot de passe enregistré', 'Suggérer un mot de passe fort', 'Utiliser ce mot de passe', 'Carte enregistrée', 'Remplir avec la carte', 'Image dans l\'image', 'Masquer le bouton sur ce site', 'Placer le bouton à gauche', 'Placer le bouton à droite', 'Traduire', 'Copier', 'Écouter', 'Fermer', 'Traduction…', 'Traduit de {0}', 'Afficher l\'original', 'Masquer les traductions', 'Arrêter', 'Lecture des images…', '{0} bulle(s) traduite(s)', 'Aucun texte trouvé dans cette image', 'Cliquez sur un élément à masquer. Molette ou ↑ ↓ : agrandir / réduire. Échap : annuler.', 'Masquer cet élément', 'Annuler', 'Traduction impossible : {0}', 'Adresse', 'Cliquez à côté pour rallumer', 'Traducteur de scans', 'Texte d\'origine', 'Échap pour rallumer', 'Aucune vidéo sur cette page', 'Boucle activée', 'Boucle désactivée', 'Sans filtre', 'Opacité gardée : {0} %', 'Protection des yeux activée', 'Protection des yeux désactivée', 'Aucune image à traduire sur cette page', 'Afficher la traduction', 'Original / traduction', 'Comparer', 'Relire cette image', 'Copier le texte traduit', 'Retirer la traduction', 'Dessinez un rectangle autour du texte à traduire. Échap : annuler.', 'Traduire la zone', 'Compte enregistré', 'Garder cette image pour l\'améliorer', 'Enregistre l\'image dans un dossier de votre PC (rien n\'est envoyé)', 'Image gardée dans {0}', 'Image non disponible : relisez la page puis réessayez', 'Votre note sur ce passage…', 'Retirer le surlignage', 'Enregistrer', 'Mode présentation : maintenez Alt et bougez la souris pour montrer un passage. Échap pour quitter.', 'Texte lu', 'Traduction', 'Affiche le texte lu dans les bulles : sélectionnez un mot pour le corriger ou l\'ajouter au lexique', 'Sélectionnez un mot du texte lu : corriger, ajouter au lexique, ne jamais traduire', 'Ne jamais traduire', 'Corriger la bulle', 'Toujours traduire par', 'Ajouter au lexique', 'Retraduire', 'Mot d\'origine', 'C\'est la traduction : cliquez sur la bulle (ou « Texte lu ») pour sélectionner le texte d\'origine.', 'Voir le texte lu', 'Ne sera jamais traduit', 'Ajouté au lexique', 'Clic : original / traduction · clic droit : corriger', 'Ce mot ou ce nom ne sera plus jamais traduit', 'Ces images ne peuvent pas être recopiées (elles viennent d\'un autre site)', 'Couleurs', 'Enregistrement des pages…', 'Enregistré : {0} ({1} pages, dont {2} traduites)', 'Fermer le mode lecture (Échap)', 'IA : clé refusée, traduction habituelle', 'IA : limite gratuite du jour atteinte, traduction habituelle', 'IA : trop de pages d\'un coup, traduction habituelle pour cette page', 'IA indisponible pour cette page, traduction habituelle', 'Largeur', 'Lecture à voix haute', 'Lire à voix haute', 'Mode lecture', 'Mot ou nom à ne jamais traduire', 'Pas d\'article à afficher sur cette page', 'Pause', 'Plus lent', 'Plus rapide', 'Police', 'Rien à lire sur cette page', 'Texte plus grand', 'Texte plus petit', 'Traduction des images en cours : enregistrez quand la page est traduite', 'Traduction en cours (cela peut prendre quelques secondes)…', 'délai dépassé, image passée', '{0} image(s) impossibles à recopier', '« {0} » ne sera plus jamais traduit'];
+      const keys = ['Gardé dans Signalements (menu ☰) : vous pourrez l\'envoyer quand vous voudrez', 'Traduction des pages… {0}/{1}', 'Télécharger cette vidéo', 'Masquer', 'Remplir avec mon profil', 'mon profil', '(sans identifiant)', '— mot de passe enregistré', 'Suggérer un mot de passe fort', 'Utiliser ce mot de passe', 'Carte enregistrée', 'Remplir avec la carte', 'Image dans l\'image', 'Masquer le bouton sur ce site', 'Placer le bouton à gauche', 'Placer le bouton à droite', 'Traduire', 'Copier', 'Écouter', 'Fermer', 'Traduction…', 'Traduit de {0}', 'Afficher l\'original', 'Masquer les traductions', 'Arrêter', 'Lecture des images…', '{0} bulle(s) traduite(s)', 'Aucun texte trouvé dans cette image', 'Cliquez sur un élément à masquer. Molette ou ↑ ↓ : agrandir / réduire. Échap : annuler.', 'Masquer cet élément', 'Annuler', 'Traduction impossible : {0}', 'Adresse', 'Cliquez à côté pour rallumer', 'Traducteur de scans', 'Texte d\'origine', 'Échap pour rallumer', 'Aucune vidéo sur cette page', 'Pas de sous-titres pour cette vidéo pour l\'instant', 'Boucle activée', 'Boucle désactivée', 'Sans filtre', 'Opacité gardée : {0} %', 'Protection des yeux activée', 'Protection des yeux désactivée', 'Aucune image à traduire sur cette page', 'Afficher la traduction', 'Original / traduction', 'Comparer', 'Relire cette image', 'Copier le texte traduit', 'Retirer la traduction', 'Dessinez un rectangle autour du texte à traduire. Échap : annuler.', 'Traduire la zone', 'Compte enregistré', 'Garder cette image pour l\'améliorer', 'Enregistre l\'image dans un dossier de votre PC (rien n\'est envoyé)', 'Image gardée dans {0}', 'Image non disponible : relisez la page puis réessayez', 'Votre note sur ce passage…', 'Retirer le surlignage', 'Enregistrer', 'Mode présentation : maintenez Alt et bougez la souris pour montrer un passage. Échap pour quitter.', 'Texte lu', 'Traduction', 'Affiche le texte lu dans les bulles : sélectionnez un mot pour le corriger ou l\'ajouter au lexique', 'Sélectionnez un mot du texte lu : corriger, ajouter au lexique, ne jamais traduire', 'Ne jamais traduire', 'Corriger la bulle', 'Toujours traduire par', 'Ajouter au lexique', 'Retraduire', 'Mot d\'origine', 'C\'est la traduction : cliquez sur la bulle (ou « Texte lu ») pour sélectionner le texte d\'origine.', 'Voir le texte lu', 'Ne sera jamais traduit', 'Ajouté au lexique', 'Clic : original / traduction · clic droit : corriger', 'Ce mot ou ce nom ne sera plus jamais traduit', 'Ces images ne peuvent pas être recopiées (elles viennent d\'un autre site)', 'Couleurs', 'Enregistrement des pages…', 'Enregistré : {0} ({1} pages, dont {2} traduites)', 'Fermer le mode lecture (Échap)', 'IA : clé refusée, traduction habituelle', 'IA : limite gratuite du jour atteinte, traduction habituelle', 'IA : trop de pages d\'un coup, traduction habituelle pour cette page', 'IA indisponible pour cette page, traduction habituelle', 'Largeur', 'Lecture à voix haute', 'Lire à voix haute', 'Mode lecture', 'Mot ou nom à ne jamais traduire', 'Pas d\'article à afficher sur cette page', 'Pause', 'Plus lent', 'Plus rapide', 'Police', 'Rien à lire sur cette page', 'Texte plus grand', 'Texte plus petit', 'Traduction des images en cours : enregistrez quand la page est traduite', 'Traduction en cours (cela peut prendre quelques secondes)…', 'délai dépassé, image passée', '{0} image(s) impossibles à recopier', '« {0} » ne sera plus jamais traduit'];
       const pip = B.pip || {};
       const isInt = pages.isPageUrl(f?.url) && !/^dryae:\/\/bd\//.test(f?.url || ''); // lecteur de BD : page « normale » (traducteur de scans)
       // 1.7.1 : lecteur PDF de DrYAE : lumières tamisées, protection des yeux et mode nuit seulement (fichiers de l'ordinateur, même sans connexion)

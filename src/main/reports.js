@@ -47,6 +47,30 @@ function guessSection(where = '', msg = '') {
   return 'other';
 }
 
+// 1.7.3 : problème détecté par DrYAE : description déjà écrite (ce que DrYAE a vu, quand, où) et petites questions
+// à compléter, pour que l'utilisateur n'ait plus une case vide devant lui
+function plainWhat(o = {}, T = s => s) {
+  const w = String(o.where || ''), t = String(o.title || ''), code = (/:\s*([^:]+)$/.exec(t) || [])[1] || '';
+  if (w === 'téléchargement') return T('Un téléchargement a échoué') + (o.site ? ' (' + o.site + ')' : '') + (code ? ' : ' + code.trim() : '') + '.';
+  if (w === 'page plantée') return T('Un onglet s\'est arrêté brutalement (la page a planté).');
+  if (w === 'processus') return T('Une partie de DrYAE s\'est arrêtée brutalement.');
+  if (/scan|ocr|traduct/i.test(w + t)) return T('Le traducteur de scans a rencontré une erreur.');
+  if (/updat|mise à jour/i.test(w + t)) return T('La mise à jour a rencontré une erreur.');
+  return T('DrYAE a rencontré une erreur interne.');
+}
+function autoDraft(o = {}, T = s => s, at = Date.now()) {
+  const d = new Date(at), when = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return [
+    T('Ce que DrYAE a vu :') + ' ' + plainWhat(o, T) + (o.msg ? ' ' + o.msg : ''),
+    T('Détail technique :') + ' ' + String(o.title || '').slice(0, 140),
+    T('Quand :') + ' ' + when + (o.site ? '   ' + T('Site :') + ' ' + o.site : ''),
+    '',
+    T('Ce que je faisais juste avant :') + ' …',
+    T('Ce que j\'attendais :') + ' …',
+    T('Est-ce que ça recommence si je réessaie ? (oui / non / je ne sais pas)') + ' …',
+  ].join('\n');
+}
+
 class Reports extends EventEmitter {
   constructor(o) {
     super();
@@ -57,6 +81,7 @@ class Reports extends EventEmitter {
     this.list = [];
     this.meta = {};
     try { const j = JSON.parse(fs.readFileSync(this.file, 'utf8')); this.list = Array.isArray(j.list) ? j.list : []; this.meta = j.meta || {}; } catch {}
+    for (const x of this.list) if (x.auto && x.state === 'draft' && !String(x.msg || '').trim()) x.msg = autoDraft(x, this.T || (s => s), x.at);
     this.purge();
   }
   // ---------- rangement ----------
@@ -99,7 +124,7 @@ class Reports extends EventEmitter {
     if (ex && o.auto) { ex.count = (ex.count || 1) + 1; ex.last = Date.now(); if (ex.state !== 'draft' && ex.state !== 'queued') ex.again = true; ex.seen = false; this.saveSoon(); return ex; }
     const x = {
       id: idOf(), code: codeOf(), sig, kind: KINDS[o.kind] ? o.kind : 'bug', section: SECTIONS.includes(o.section) ? o.section : guessSection(o.where, o.title),
-      title: String(o.title || '').slice(0, 140), msg: String(o.msg || ''), report: String(o.report || ''), where: o.where || '',
+      title: String(o.title || '').slice(0, 140), msg: o.auto ? autoDraft({ ...o, site: o.site || hostOf(o.page) }, this.T || (s => s)) : String(o.msg || ''), report: String(o.report || ''), where: o.where || '',
       auto: !!o.auto, count: 1, at: Date.now(), last: Date.now(), state: 'draft',
       site: o.site || hostOf(o.page), page: o.page || '', pageOn: !!o.page, shotOn: false, tr: o.tr || null,
     };
@@ -245,4 +270,4 @@ class Reports extends EventEmitter {
   }
 }
 
-module.exports = { Reports, PHRASES, SECTIONS, SECTION_FR, KINDS, guessSection, sigOf };
+module.exports = { autoDraft, Reports, PHRASES, SECTIONS, SECTION_FR, KINDS, guessSection, sigOf };

@@ -483,6 +483,75 @@ function pageFeatures() {
     new MutationObserver(kick).observe(document, { childList: true, subtree: true });
   })();
 
+  // ---------- 1.7.3 : sous-titres instantanés et traduction instantanée (Contrôle multimédia) ----------
+  // Les paroles viennent des sous-titres de la vidéo (pistes de la page, sous-titres automatiques des grands sites,
+  // lecteurs courants) ; DrYAE les affiche dans une bande sous la vidéo et, si demandé, les traduit dans votre langue.
+  const CC = { on: false, tr: false, box: null, last: '', shown: '', cache: new Map(), timer: 0, tracks: [], style: null, since: 0 };
+  const ccMark = v => { try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cc'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
+  const ccVideo = () => pickVideo(120) || [...document.querySelectorAll('video')].find(v => v.clientWidth > 160 && !v.paused) || null;
+  function ccRead(v) {
+    // 1) pistes de sous-titres de la page
+    let txt = '';
+    for (const t of v ? [...v.textTracks] : []) {
+      if (!/subtitles|captions/.test(t.kind)) continue;
+      if (t.mode !== 'hidden') { CC.tracks.push([t, t.mode]); t.mode = 'hidden'; } // nos sous-titres à la place de ceux de la page
+      if (t.activeCues && t.activeCues.length) { txt = [...t.activeCues].map(c => c.text || '').join(' '); break; }
+    }
+    // 2) sous-titres dessinés par le lecteur du site
+    if (!txt) {
+      const yt = document.querySelector('.ytp-subtitles-button[aria-pressed="false"]');
+      if (yt && !CC.ytClicked) { CC.ytClicked = true; try { yt.click(); } catch {} }
+      const segs = document.querySelectorAll('.ytp-caption-segment, .jw-text-track-cue, .vjs-text-track-cue div, .vjs-text-track-cue, .plyr__caption, .shaka-text-container span, .bmpui-ui-subtitle-label, [class*="caption-text"], [class*="subtitle-text"]');
+      txt = [...new Set([...segs].map(e => e.textContent.trim()).filter(Boolean))].join(' ');
+    }
+    return txt.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function ccPlace(v) {
+    if (!CC.box) return;
+    const r = v ? v.getBoundingClientRect() : null;
+    if (!r || r.width < 50) { CC.box.style.display = 'none'; return; }
+    CC.box.style.display = CC.shown ? '' : 'none';
+    CC.box.style.left = Math.max(4, r.left + r.width * 0.08) + 'px'; CC.box.style.width = Math.max(120, r.width * 0.84) + 'px';
+    CC.box.style.top = Math.max(4, Math.min(innerHeight, r.bottom) - CC.box.offsetHeight - Math.max(28, r.height * 0.1)) + 'px';
+  }
+  async function ccShow(txt, note) {
+    if (!CC.box) return;
+    let out = txt;
+    if (txt && CC.tr) {
+      if (CC.cache.has(txt)) out = CC.cache.get(txt);
+      else { try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(txt, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); } catch (e) { out = txt; note = pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')); } }
+      if (CC.last !== txt) return; // une autre phrase est arrivée pendant la traduction
+    }
+    CC.shown = out || note || '';
+    CC.box.querySelector('.t').textContent = CC.shown; CC.box.classList.toggle('note', !out);
+    CC.box.title = CC.tr && txt ? txt : '';
+    ccPlace(ccVideo());
+  }
+  function ccTick() {
+    const v = ccVideo(); if (!v) { if (CC.box) CC.box.style.display = 'none'; return; }
+    const txt = ccRead(v);
+    if (txt !== CC.last) { CC.last = txt; if (txt) CC.since = Date.now(); ccShow(txt); }
+    else if (!txt && Date.now() - CC.since > 6000 && !CC.shown) { CC.since = Date.now() + 6e4; ccShow('', pt('Pas de sous-titres pour cette vidéo pour l\'instant')); setTimeout(() => { if (!CC.last) { CC.shown = ''; ccPlace(v); } }, 4000); }
+    ccPlace(v);
+  }
+  function ccSet(on, tr) {
+    const v = ccVideo();
+    if (on && !v) { if (TOP && !document.querySelector('iframe')) hint(pt('Aucune vidéo sur cette page'), 1600); return; }
+    CC.on = !!on; CC.tr = !!(on && tr); clearInterval(CC.timer);
+    if (!CC.on) {
+      CC.box?.remove(); CC.box = null; CC.style?.remove(); CC.style = null; CC.tracks.forEach(([t, m]) => { try { t.mode = m; } catch {} }); CC.tracks = []; CC.last = CC.shown = ''; CC.ytClicked = false; ccMark(''); return;
+    }
+    if (!CC.box) {
+      CC.box = el(`<div class="card dcc" style="position:fixed;z-index:2147483646;pointer-events:none;text-align:center;background:transparent;box-shadow:none;border:0;padding:0"><span class="t" style="display:inline-block;background:rgba(8,8,10,.82);color:#fff;font:600 clamp(15px,2.1vw,26px)/1.35 'Segoe UI',system-ui,sans-serif;padding:4px 12px;border-radius:8px;white-space:pre-wrap;text-shadow:0 1px 2px #000"></span></div>`);
+      try { CC.style = document.createElement('style'); CC.style.textContent = '.ytp-caption-window-container,.jw-captions,.vjs-text-track-display,.plyr__captions{visibility:hidden!important}'; (document.head || document.documentElement).appendChild(CC.style); } catch {}
+    }
+    CC.cache.clear(); CC.last = ''; CC.shown = ''; CC.since = Date.now();
+    ccMark(CC.tr ? 'tr' : 'cc');
+    CC.timer = setInterval(ccTick, 250); ccTick();
+  }
+  // la vidéo est souvent dans un cadre (lecteur d'un autre site) : les cadres reçoivent cette commande eux aussi
+  if (!TOP) ipcRenderer.on('dryae-cmd', (_e, c = {}) => { if (c.cmd === 'cc') ccSet(!!c.on, !!c.tr); });
+
   if (!TOP) return;
 
   // ---------- 5a. masquer un élément à la main (sélecteur) ----------
@@ -1753,6 +1822,7 @@ function pageFeatures() {
       case 'lights-set': return lightsLook(c);
       case 'eye': return eye(!!c.on, c.level);
       case 'video': return videoAct(c.act);
+      case 'cc': return ccSet(!!c.on, !!c.tr);
       case 'night': return night(c.on === undefined ? !nightKey : !!c.on) || ipcRenderer.invoke('lights:night', !!nightKey).catch(() => {});
       case 'picker': return picker(c.x, c.y);
       case 'hl': return TOP && hlCreate(c.color || 'yellow', !!c.note);

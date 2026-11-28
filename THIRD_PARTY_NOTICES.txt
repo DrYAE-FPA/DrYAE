@@ -44,6 +44,16 @@ aria2 1.37.0 (aria2c.exe — torrent engine), by Tatsuhiro Tsujikawa
   Source: https://www.7-zip.org
   (7za.exe also comes through the npm package 7zip-bin, MIT.)
 
+7-Zip 25.01 (7z.exe and 7z.dll), by Igor Pavlov — used to read .lzh and .arj archives
+  License: GNU LGPL v2.1; some code of 7z.dll under the GNU LGPL with the "unRAR license
+  restriction" (the RAR code may be used to extract RAR archives only), BSD 3-clause and BSD 2-clause.
+  Full license: resources/bin/7-Zip.License.txt
+  Source: https://www.7-zip.org — https://github.com/ip7z/7zip/releases/tag/25.01
+
+UTIF.js (TIFF decoder), by Photopea (Ivan Kutskir)
+  License: MIT
+  Source: https://github.com/photopea/UTIF.js
+
 ------------------------------------------------------------------------
 Application framework / Cadre de l'application
 ------------------------------------------------------------------------
