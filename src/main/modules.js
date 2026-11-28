@@ -12,7 +12,7 @@ const MODULES = [
   { id: 'translate', name: 'Traducteur', desc: 'Traduit le texte sélectionné dans une bulle, ou la page entière, dans votre langue.', icon: 'translate', key: 'Ctrl+Maj+E' },
   { id: 'scan', name: 'Traducteur de scans', desc: 'Lit le texte des images (mangas, manhwas, webtoons, captures) et affiche la traduction par-dessus chaque bulle.', icon: 'scan', key: 'Ctrl+Maj+S' },
   { id: 'lights', name: 'Lumières tamisées', desc: 'Assombrit toute la page autour de la vidéo pour la regarder comme au cinéma. Comprend aussi un mode nuit qui fonce les pages claires.', icon: 'bulb', key: 'Ctrl+Maj+L' },
-  { id: 'pip', name: 'Image dans l\'image', desc: 'Ajoute un bouton sur les vidéos pour les détacher dans une petite fenêtre qui reste au premier plan.', icon: 'pip', key: 'Ctrl+Maj+U' },
+  { id: 'pip', name: 'Contrôle multimédia', desc: 'Commande les vidéos et les sons de tous les onglets depuis la barre d\'outils (lecture, pause, avancer, reculer, couper le son, aller à l\'onglet) et détache une vidéo dans une petite fenêtre qui reste au premier plan.', icon: 'media', key: 'Ctrl+Maj+U' },
 ];
 const MOD_DEFAULT = { installed: true, enabled: true, pinned: true };
 

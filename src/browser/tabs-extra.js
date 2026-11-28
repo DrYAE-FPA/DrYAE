@@ -317,29 +317,49 @@ async function energyTick() {
 setInterval(energyTick, 30000); setTimeout(energyTick, 3000);
 
 // ---------------------------------------------------------------- contrôle des médias
+// 1.7.2 : Contrôle multimédia (comme la commande multimédia de Chrome) : chaque onglet qui a une vidéo ou un son
+// en cours (ou mis en pause) est suivi ; le bouton de la barre et son panneau permettent de le commander de loin
+const MJS = act => `(() => { const L = [...document.querySelectorAll('video,audio')].filter(m => (m.duration > 5 || m.duration === Infinity) && (m.currentTime > 0 || !m.paused) && !(m.muted && !m.paused && m.autoplay && m.tagName === 'VIDEO' && !m.controls && m.currentTime < 1));
+  const m = L.sort((a, b) => (b.paused ? 0 : 2) - (a.paused ? 0 : 2) || (b.currentTime > 0) - (a.currentTime > 0) || (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight))[0]; if (!m) return null;
+  const H = window[Symbol.for('dryae.ms')] || {}, ms = navigator.mediaSession, md = ms && ms.metadata, yt = /(^|\\.)youtube\\.com$/.test(location.hostname);
+  const nx = H.nexttrack || (yt && document.querySelector('.ytp-next-button:not([aria-disabled=true])') ? () => document.querySelector('.ytp-next-button').click() : null);
+  const pv = H.previoustrack || (yt && document.querySelector('.ytp-prev-button[style*="display: block"], .ytp-prev-button:not([aria-disabled=true]):not([style*="display: none"])') ? () => document.querySelector('.ytp-prev-button').click() : null);
+  ${act}
+  const art = md && md.artwork && md.artwork.length ? md.artwork[md.artwork.length - 1].src : (m.poster || '');
+  return { paused: m.paused, muted: m.muted, t: m.currentTime, d: isFinite(m.duration) ? m.duration : 0, live: m.duration === Infinity, video: m.tagName === 'VIDEO', rate: m.playbackRate,
+    title: (md && md.title) || document.title || '', artist: (md && md.artist) || '', art: /^(https?:|data:image)/.test(art) ? art : '', next: !!nx, prev: !!pv, pip: document.pictureInPictureElement === m };
+})()`;
 async function mediaTick() {
-  const playing = tabs.filter(t => { try { return t.wv && t.wv.isCurrentlyAudible(); } catch { return false; } });
-  tabs.forEach(t => t.el.classList.toggle('audible', playing.includes(t)));
+  const audible = tabs.filter(t => { try { return t.wv && t.wv.isCurrentlyAudible(); } catch { return false; } });
+  tabs.forEach(t => t.el.classList.toggle('audible', audible.includes(t)));
+  // pages suivies : celles qui font du son, l'onglet affiché, et celles où une vidéo a déjà été vue
+  if (!modOn('pip')) { if (tabs.some(t => t.ms)) { tabs.forEach(t => (t.ms = null)); drawMods(); } return; }
+  const watch = tabs.filter(t => t.wv && t.wcId && /^https?:/.test(t.url || '') && (audible.includes(t) || t === cur || t.ms)).slice(0, 14);
+  let changed = false;
+  await Promise.all(watch.map(async t => {
+    const s = await t.wv.executeJavaScript(MJS('')).catch(() => null);
+    if (!!s !== !!t.ms || (s && t.ms && s.paused !== t.ms.paused)) changed = true;
+    t.ms = s;
+  }));
+  tabs.forEach(t => { if (t.ms && !watch.includes(t)) { t.ms = null; changed = true; } });
+  if (changed) drawMods();
+  if (POP.kind === 'media') drawMediaPop(true);
 }
-setInterval(mediaTick, 1500);
-const mjs = act => `(() => { const m = [...document.querySelectorAll('video,audio')].sort((a, b) => (b.paused ? 0 : 1) - (a.paused ? 0 : 1) || b.duration - a.duration)[0]; if (!m) return null; ${act}; return { paused: m.paused, muted: m.muted, title: document.title, t: m.currentTime, d: m.duration }; })()`;
-async function mediaPop(anchor) {
-  const list = tabs.filter(t => t.wv && (t.el.classList.contains('audible') || t.mediaPaused));
-  const rows = await Promise.all(list.map(async t => ({ t, s: await t.wv.executeJavaScript(mjs('')).catch(() => null) })));
-  const fmtT = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  menu(anchor.getBoundingClientRect().left - 180, anchor.getBoundingClientRect().bottom + 4, [
-    { title: 'Lecture en cours' },
-    ...rows.flatMap(({ t, s }) => [
-      { label: (t.title || hostOf(t.url)) + (s && isFinite(s.d) ? ` · ${fmtT(s.t)} / ${fmtT(s.d)}` : ''), img: t.fav, icon: 'music', fn: () => select(t) },
-      { label: s && s.paused ? 'Lecture' : 'Pause', icon: s && s.paused ? 'play' : 'pause', fn: () => { t.mediaPaused = !(s && s.paused); t.wv.executeJavaScript(mjs('m.paused ? m.play() : m.pause()')); } },
-      { label: 'Reculer de 10 s', icon: 'back', fn: () => t.wv.executeJavaScript(mjs('m.currentTime = Math.max(0, m.currentTime - 10)')) },
-      { label: 'Avancer de 10 s', icon: 'fwd', fn: () => t.wv.executeJavaScript(mjs('m.currentTime = Math.min(m.duration || 1e9, m.currentTime + 10)')) },
-      { label: t.wv.isAudioMuted() ? 'Réactiver le son' : 'Couper le son', icon: 'sound', fn: () => { t.wv.setAudioMuted(!t.wv.isAudioMuted()); } },
-      '-',
-    ]),
-  ].slice(0, -1));
+setInterval(mediaTick, 1200);
+// action sur la vidéo / le son d'un onglet (sans y aller)
+async function mediaAct(t, act) {
+  const A = {
+    pp: 'm.paused ? m.play() : m.pause();', b10: 'm.currentTime = Math.max(0, m.currentTime - 10);', f10: 'm.currentTime = Math.min(m.duration || 1e9, m.currentTime + 10);',
+    next: 'nx && nx({ action: "nexttrack" });', prev: 'pv && pv({ action: "previoustrack" });',
+    speed: 'm.playbackRate = [1, 1.25, 1.5, 2, 0.5, 0.75][([1, 1.25, 1.5, 2, 0.5, 0.75].indexOf(m.playbackRate) + 1) % 6];',
+  };
+  if (act === 'mute') { t.muted = await B.call('br:mute', t.wcId); updMute(t); updTab(t); }
+  else if (act === 'pip') { await B.call('br:pip', t.wcId); }
+  else if (act === 'go') { select(t); popClose(); return; }
+  else if (/^seek:/.test(act)) { const f = +act.slice(5); await t.wv.executeJavaScript(MJS(`if (isFinite(m.duration)) m.currentTime = m.duration * ${Math.max(0, Math.min(1, f))};`)).catch(() => null); }
+  else if (A[act]) await t.wv.executeJavaScript(MJS(A[act])).catch(() => null);
+  setTimeout(mediaTick, act === 'next' || act === 'prev' ? 900 : 150);
 }
-
 // ---------------------------------------------------------------- panneau latéral
 const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['tr', 'translate', 'Traducteur']];
 let sideTab = localStorage.getItem('dryae-side') || 'bm';

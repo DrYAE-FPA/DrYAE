@@ -93,7 +93,7 @@ function drawThemes() {
 function drawKeys() {
   const rows = [
     ['Ctrl+Maj+E', 'Traducteur', 'Traduire la sélection ou la page'], ['Ctrl+Maj+S', 'Traducteur de scans', 'Traduire les images de la page'],
-    ['Ctrl+Maj+L', 'Lumières tamisées', 'Assombrir la page autour de la vidéo'], ['Ctrl+Maj+U', "Image dans l'image", 'Détacher la vidéo dans une petite fenêtre'],
+    ['Ctrl+Maj+L', 'Lumières tamisées', 'Assombrir la page autour de la vidéo'], ['Ctrl+Maj+U', 'Contrôle multimédia', 'Détacher la vidéo dans une petite fenêtre'],
     ['Ctrl+Maj+Y', 'Téléchargements par DrYAE', 'Fichiers détectés sur cette page'], ['Ctrl+Maj+A', 'DrYAE', 'Ouvrir cette page'],
   ];
   $('#wrap').innerHTML = `<div class="phead"><h2>${esc(TR('Raccourcis clavier'))}</h2><p>${esc(TR('Raccourcis des extensions intégrées. Les extensions Chrome gardent les leurs.'))}</p></div>

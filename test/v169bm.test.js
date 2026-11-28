@@ -34,7 +34,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const fav = await b.evaluate(() => { const i = document.querySelector('.tab.on img, #tabs .tab img'); return i ? { src: i.src.slice(0, 30), w: i.naturalWidth } : null; });
   ok('icône de l\'onglet affichée (même interdite d\'affichage ailleurs)', fav && fav.src.startsWith('data:image/png') && fav.w === 1, fav);
   // fenêtre intégrée (lumières) puis clic dans la page -> fermée
-  await b.evaluate(() => { const btn = document.querySelector('#tbItems [data-mod="lights"]') || document.querySelector('#tbItems button'); btn && btn.click(); }); await wait(600);
+  // 1.7.2 : le bouton des lumières s'ouvre en 2 clics ; on ouvre directement sa fenêtre
+  await b.evaluate(() => { const btn = document.querySelector('#tbItems [data-mod="lights"]') || document.querySelector('#tbItems button'); popOpen('lights', btn); }); await wait(600);
   const open1 = await b.evaluate(() => document.querySelector('#pop')?.classList.contains('on'));
   const wv = await b.$('webview'); const bx = await wv.boundingBox();
   await b.mouse.click(bx.x + 200, bx.y + 300); await wait(600);

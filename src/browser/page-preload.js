@@ -21,6 +21,16 @@ try {
   addEventListener('mouseup', e => { if (e.button === 3 || e.button === 4) { e.preventDefault(); toHost('dryae-nav', e.button === 3 ? -1 : 1); } }, true);
 } catch {}
 
+// ---------- 1b. 1.7.2 : Contrôle multimédia : DrYAE retient les boutons « morceau suivant / précédent » que la page
+// déclare pour les touches multimédia (comme le fait Chrome pour sa commande multimédia), pour les proposer dans la barre
+if (CFG.pip && !CFG.internal) try {
+  webFrame.executeJavaScript(`(() => { try { const P = window.MediaSession && MediaSession.prototype; if (!P) return; const o = P.setActionHandler, H = {};
+    Object.defineProperty(window, Symbol.for('dryae.ms'), { value: H });
+    const f = { setActionHandler(a, h) { try { H[a] = typeof h === 'function' ? h : null; } catch {} return o.call(this, a, h); } }.setActionHandler;
+    Object.defineProperty(f, 'toString', { value: () => o.toString() }); Object.defineProperty(P, 'setActionHandler', { value: f, writable: true, configurable: true });
+  } catch {} })()`).catch(() => {});
+} catch {}
+
 // ---------- 2. pages internes ----------
 if (CFG.internal) {
   if (TOP && location.protocol === 'dryae:' && location.hostname !== 'pdf') {

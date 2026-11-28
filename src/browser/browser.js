@@ -393,7 +393,7 @@ $('#bStar').onclick = () => starClick();
 $('#bShield').onclick = e => popOpen('adblock', e.currentTarget);
 // ---------- menu ⋮ (raccourcis à droite, sous-menus, zoom) ----------
 const modOn = id => !!(CFG.mods && CFG.mods[id] && CFG.mods[id].on);
-const MODS = [['adblock', 'Bloqueur de publicités', 'shield'], ['capture', 'Téléchargements par DrYAE', 'dl'], ['translate', 'Traducteur', 'translate'], ['scan', 'Traducteur de scans', 'scan'], ['lights', 'Lumières tamisées', 'bulb'], ['pip', "Image dans l'image", 'pip']];
+const MODS = [['adblock', 'Bloqueur de publicités', 'shield'], ['capture', 'Téléchargements par DrYAE', 'dl'], ['translate', 'Traducteur', 'translate'], ['scan', 'Traducteur de scans', 'scan'], ['lights', 'Lumières tamisées', 'bulb'], ['pip', 'Contrôle multimédia', 'media']];
 function openPage(name, hash) { B.call('br:openPage', name, hash || ''); }
 function pageCmd(cmd, extra = {}, tab = cur) { if (tab?.wv && tab.wcId && /^(https?:|file:|dryae:\/\/(bd|pdf)\/)/i.test(tab.url)) tab.wv.send('dryae-cmd', { cmd, ...extra }); else toast('Ouvre une page web d\'abord'); }
 // 1.7.0 : dans une fenêtre ouverte avec « Nouvelle fenêtre », les téléchargements s'affichent dans cette fenêtre
@@ -804,7 +804,7 @@ const BR_SHORTCUTS = [
   ['F5  /  Ctrl + R', 'Actualiser'], ['Ctrl + F5  /  Ctrl + Maj + R', 'Actualiser sans le cache'], ['Alt + ←  /  Alt + →', 'Précédent / suivant'], ['Alt + Début', "Page d'accueil"],
   ['Ctrl + D', 'Ajouter cet onglet aux favoris'], ['Ctrl + Maj + D', 'Ajouter tous les onglets aux favoris'], ['Ctrl + Maj + B', 'Afficher / masquer la barre de favoris'], ['Ctrl + Maj + O', 'Gestionnaire de favoris'],
   ['Ctrl + H', 'Historique'], ['Ctrl + J', 'Téléchargements'], ['Ctrl + Maj + Y', 'Fichiers détectés sur cette page'],
-  ['Ctrl + Maj + A', 'Extensions'], ['Ctrl + Maj + E', 'Traduire la sélection ou la page'], ['Ctrl + Maj + S', 'Traduire les images de la page (scans)'], ['Ctrl + Maj + L', 'Lumières tamisées'], ['Ctrl + Maj + U', "Image dans l'image"], ['Ctrl + P', 'Imprimer'], ['Ctrl + S', 'Enregistrer sous'], ['Ctrl + U', 'Code source de la page'], ['Ctrl + M', "Couper / réactiver le son de l'onglet"],
+  ['Ctrl + Maj + A', 'Extensions'], ['Ctrl + Maj + E', 'Traduire la sélection ou la page'], ['Ctrl + Maj + S', 'Traduire les images de la page (scans)'], ['Ctrl + Maj + L', 'Lumières tamisées'], ['Ctrl + Maj + U', "Détacher la vidéo (image dans l'image)"], ['Ctrl + P', 'Imprimer'], ['Ctrl + S', 'Enregistrer sous'], ['Ctrl + U', 'Code source de la page'], ['Ctrl + M', "Couper / réactiver le son de l'onglet"],
   ['Ctrl + +  /  Ctrl + −  /  Ctrl + 0', 'Zoom avant / arrière / normal'], ['F11', 'Plein écran'], ['F12  /  Ctrl + Maj + I', 'Outils de développement'],
   ['Ctrl + Maj + Suppr', 'Effacer les données de navigation'], ['Ctrl + Maj + Q', 'Quitter DrYAE'], ['F1', 'Afficher ces raccourcis'],
   ['Boutons latéraux de la souris', 'Page précédente / suivante'], ['Clic du milieu ou Ctrl + clic sur un lien', 'Ouvrir dans un nouvel onglet en arrière-plan'],
@@ -1561,10 +1561,11 @@ function drawMods() {
   const box = $('#tbItems'); if (!box) return;
   const M = CFG.mods || {};
   const t = cur || {};
-  const want = [['translate', 'translate', 'Traduire (Ctrl+Maj+E)', t.tr && ['done', 'working'].includes(t.tr.state)], ['scan', 'scan', 'Traducteur de scans', false], ['lights', 'bulb', 'Lumières tamisées (Ctrl+Maj+L)', t.lit], ['pip', 'pip', "Image dans l'image (Ctrl+Maj+U)", false]];
+  const want = [['translate', 'translate', 'Traduire (Ctrl+Maj+E)', t.tr && ['done', 'working'].includes(t.tr.state)], ['scan', 'scan', 'Traducteur de scans', false], ['lights', 'bulb', 'Lumières tamisées : 1 clic pour éteindre ou rallumer, 2 clics pour les réglages (Ctrl+Maj+L)', t.lit], ['pip', 'media', 'Contrôle multimédia', tabs.some(x => x.ms && !x.ms.paused)]];
   for (const [id, icon, title, act] of want) {
     let b = box.querySelector(`[data-mod="${id}"]`);
-    const show = M[id]?.on && M[id]?.pinned !== false;
+    // 1.7.2 : comme dans Chrome, le bouton Contrôle multimédia n'apparaît que s'il y a une vidéo ou un son dans un onglet
+    const show = M[id]?.on && M[id]?.pinned !== false && (id !== 'pip' || tabs.some(x => x.ms));
     if (!show) { b?.remove(); continue; }
     if (!b) { b = document.createElement('button'); b.className = 'tb mod adv'; b.dataset.mod = id; b.dataset.key = 'mod:' + id; b.innerHTML = `<svg><use href="#i-${icon}"/></svg>`; b.title = T(title); box.appendChild(b); }
     b.classList.toggle('act', !!act);
@@ -1604,14 +1605,22 @@ async function saveOrder(keys) {
 $('#tbItems').addEventListener('click', e => {
   const b = e.target.closest('[data-mod]'); if (!b) return;
   const id = b.dataset.mod;
-  if (id === 'pip') return cur?.wcId && B.call('br:pip', cur.wcId);
+  if (id === 'pip') return popOpen('media', b);
+  // 1.7.2 : Lumières tamisées : 1 clic éteint ou rallume, 2 clics ouvrent les réglages
+  if (id === 'lights') {
+    if (b._lt) { clearTimeout(b._lt); b._lt = 0; return popOpen('lights', b); }
+    b._lt = setTimeout(() => { b._lt = 0; if (POP.kind === 'lights') popClose(); if (modOn('lights')) pageCmd('lights'); }, 260);
+    return;
+  }
   popOpen(id, b);
 });
 $('#tbItems').addEventListener('contextmenu', e => {
   const b = e.target.closest('[data-mod]'); if (!b) return; e.preventDefault();
   const id = b.dataset.mod;
   menu(e.clientX - 200, e.clientY + 8, [
+    id === 'lights' && { label: 'Réglages (opacité, couleur…)', icon: 'bulb', fn: () => popOpen('lights', b) },
     id === 'lights' && { label: 'Mode nuit sur ce site', icon: 'moon', check: !!cur?.night, fn: () => pageCmd('night') },
+    id === 'pip' && { label: "Détacher la vidéo (image dans l'image)", icon: 'pip', key: 'Ctrl+Maj+U', fn: () => cur?.wcId && B.call('br:pip', cur.wcId) },
     { label: 'Paramètres', icon: 'gear', fn: () => openPage('settings', id) },
     { label: 'Retirer de la barre d\'outils', icon: 'x', fn: () => setModule(id, { pinned: false }) },
     { label: 'Gérer les extensions', icon: 'puzzle', fn: () => openPage('extensions') },

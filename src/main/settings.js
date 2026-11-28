@@ -72,7 +72,7 @@ function defaults(app) {
         translate: { installed: true, enabled: true, pinned: true },
         scan: { installed: true, enabled: true, pinned: true },
         lights: { installed: true, enabled: true, pinned: false },
-        pip: { installed: true, enabled: true, pinned: false },
+        pip: { installed: true, enabled: true, pinned: true },
       },
       adLists: { privacy: true, cookies: false, annoyances: false, regional: true, malware: true, peterLowe: true },
       adModes: {}, adDefaultMode: 'optimal', extUnpinned: [], tbOrder: [],
@@ -112,6 +112,9 @@ class Settings extends EventEmitter {
     // 1.7.1 : torrents plus rapides — l'ancien réglage par défaut (55 pairs) passe à 150
     // 1.7.2 : au démarrage, DrYAE ouvre la page d'accueil ; les anciens onglets reviennent seulement si on l'a choisi soi-même
     if (!saved.v172) { const b = this.data.browser || {}; if (!b.startupChosen && b.startup === 'restore') { b.startup = 'newtab'; this.data.restoreSession = false; } this.data.v172 = true; try { fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2)); } catch {} }
+    // 1.7.2 : « Image dans l'image » devient « Contrôle multimédia » : son bouton se montre dans la barre (seulement
+    // quand un onglet a une vidéo ou un son, comme dans Chrome)
+    if (!saved.v172media) { const m = this.data.browser?.modules?.pip; if (m) m.pinned = true; this.data.v172media = true; try { fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2)); } catch {} }
     if (!saved.v171) { if (this.data.torrent && this.data.torrent.maxConns === 55) this.data.torrent.maxConns = 150; this.data.v171 = true; }
     // 1.7.2 : traduction IA retirée : la clé Gemini enregistrée est effacée de ce PC
     if (this.data.browser && this.data.browser.scan && this.data.browser.scan.ai) { delete this.data.browser.scan.ai; try { fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2)); } catch {} }

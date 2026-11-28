@@ -30,7 +30,7 @@ function popPlace() {
 }
 function popClose() { POP.kind = null; popEl.classList.remove('on'); popEl.innerHTML = ''; }
 function popRender() {
-  const f = { site: drawSitePop, ext: drawExtPop, translate: drawTrPop, scan: drawScanPop, lights: drawLightsPop, adblock: drawAdPop }[POP.kind];
+  const f = { site: drawSitePop, ext: drawExtPop, translate: drawTrPop, scan: drawScanPop, lights: drawLightsPop, adblock: drawAdPop, media: () => drawMediaPop() }[POP.kind];
   if (!f) return popClose();
   f(); if (window.I18N?.translateDom) try { I18N.translateDom(popEl); } catch {}
   popPlace();
@@ -92,7 +92,7 @@ loadExts();
 // ---------- menu des extensions ----------
 const MOD_ACTION = {
   adblock: a => popOpen('adblock', a), translate: a => popOpen('translate', a), scan: a => popOpen('scan', a), lights: a => popOpen('lights', a),
-  capture: () => { popClose(); togglePanel('media', true); }, pip: () => { popClose(); if (cur?.wcId) B.call('br:pip', cur.wcId); },
+  capture: () => { popClose(); togglePanel('media', true); }, pip: a => popOpen('media', a),
 };
 function drawExtPop() {
   const M = CFG.mods || {};
@@ -286,6 +286,56 @@ async function drawScanPop() {
   popPlace();
 }
 
+// ---------- 1.7.2 : Contrôle multimédia (vidéos et sons de tous les onglets) ----------
+const fmtMT = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+function drawMediaPop(live) {
+  const list = tabs.filter(t => t.ms).sort((a, b) => (a === cur ? -1 : 0) - (b === cur ? -1 : 0) || (a.ms.paused - b.ms.paused));
+  // mise à jour en direct : seulement le temps et les boutons, sans tout redessiner (le curseur reste attrapable)
+  if (live) {
+    const ids = [...popEl.querySelectorAll('.mcard')].map(c => c.dataset.tab).join(',');
+    if (ids !== list.map(t => t.id).join(',')) return drawMediaPop();
+    for (const t of list) { const c = popEl.querySelector(`.mcard[data-tab="${t.id}"]`), s = t.ms; if (!c) continue;
+      c.querySelector('.mplay use').setAttribute('href', s.paused ? '#i-play' : '#i-pause'); c.querySelector('.mplay').title = T(s.paused ? 'Lecture' : 'Pause');
+      const r = c.querySelector('.mseek'); if (r && !r.matches(':active')) r.value = s.d ? Math.round(s.t / s.d * 1000) : 0;
+      c.querySelector('.mt.a').textContent = fmtMT(s.t); c.querySelector('.mt.b').textContent = s.live ? T('direct') : fmtMT(s.d);
+      c.querySelector('[data-a=prev]').disabled = !s.prev; c.querySelector('[data-a=next]').disabled = !s.next;
+      const mu = c.querySelector('[data-a=mute] use'); if (mu) mu.setAttribute('href', t.muted ? '#i-sound-off' : '#i-sound');
+      const sp = c.querySelector('[data-a=speed]'); if (sp) sp.textContent = '×' + (s.rate || 1);
+    }
+    return;
+  }
+  popEl.innerHTML = `<div class="ph">${ic('media')}<b>${esc(T('Contrôle multimédia'))}</b><button class="icon-btn" data-set title="${esc(T('Paramètres'))}">${ic('gear')}</button></div>
+    ${list.length ? list.map(t => { const s = t.ms, host = hostOf(t.url);
+      return `<div class="mcard ${t === cur ? 'cur' : ''}" data-tab="${t.id}">
+        <div class="mtop">
+          ${s.art ? `<img class="mart" data-a="go" src="${esc(s.art)}" alt="" referrerpolicy="no-referrer" title="${esc(T('Aller à l\'onglet'))}">` : `<span class="mart" data-a="go" title="${esc(T('Aller à l\'onglet'))}">${ic(s.video ? 'video' : 'music')}</span>`}
+          <div class="minfo" data-a="go" title="${esc(T('Aller à l\'onglet'))}"><small>${t.fav ? `<img src="${esc(t.fav)}" alt="">` : ''}<span class="notr">${esc(host)}</span></small><b class="notr">${esc(s.title || t.title || host)}</b>${s.artist ? `<span class="notr">${esc(s.artist)}</span>` : ''}</div>
+          <div class="mside">
+            ${s.video ? `<button class="mbtn ${s.pip ? 'on' : ''}" data-a="pip" title="${esc(T('Détacher la vidéo (image dans l\'image)'))}">${ic('pip')}</button>` : ''}
+            <button class="mbtn" data-a="mute" title="${esc(T(t.muted ? 'Réactiver le son de l\'onglet' : 'Couper le son de l\'onglet'))}"><svg><use href="#i-${t.muted ? 'sound-off' : 'sound'}"/></svg></button>
+          </div>
+          <button class="mplay" data-a="pp" title="${esc(T(s.paused ? 'Lecture' : 'Pause'))}"><svg><use href="#i-${s.paused ? 'play' : 'pause'}"/></svg></button>
+        </div>
+        <div class="mbar">
+          <button class="mbtn" data-a="prev" title="${esc(T('Précédent'))}" ${s.prev ? '' : 'disabled'}>${ic('prevtr')}</button>
+          <button class="mbtn" data-a="b10" title="${esc(T('Reculer de 10 s'))}">${ic('rew10')}</button>
+          <span class="mt a">${fmtMT(s.t)}</span>
+          <input type="range" class="mseek" min="0" max="1000" value="${s.d ? Math.round(s.t / s.d * 1000) : 0}" ${s.d ? '' : 'disabled'} aria-label="${esc(T('Position de lecture'))}">
+          <span class="mt b">${s.live ? esc(T('direct')) : fmtMT(s.d)}</span>
+          <button class="mbtn" data-a="f10" title="${esc(T('Avancer de 10 s'))}">${ic('fwd10')}</button>
+          <button class="mbtn" data-a="next" title="${esc(T('Suivant'))}" ${s.next ? '' : 'disabled'}>${ic('nexttr')}</button>
+          ${s.video ? `<button class="mbtn" data-a="speed" title="${esc(T('Vitesse de lecture'))}">×${s.rate || 1}</button>` : ''}
+        </div>
+      </div>`; }).join('') : `<div class="prow"><span class="grow"><small style="white-space:normal">${esc(T('Aucune vidéo ni aucun son dans tes onglets pour l\'instant.'))}</small></span></div>`}
+    <div class="pfoot"><small style="color:var(--dim)">${esc(T('Ctrl+Maj+U : détacher la vidéo de l\'onglet affiché'))}</small></div>`;
+  popEl.querySelector('[data-set]').onclick = () => { popClose(); openPage('settings', 'pip'); };
+  popEl.querySelectorAll('.mcard').forEach(c => {
+    const t = tabs.find(x => String(x.id) === c.dataset.tab); if (!t) return;
+    c.querySelectorAll('[data-a]').forEach(b => { if (b.classList.contains('mseek')) return; b.onclick = e => { e.stopPropagation(); mediaAct(t, b.dataset.a); }; });
+    const r = c.querySelector('.mseek'); if (r) r.onchange = () => mediaAct(t, 'seek:' + (+r.value / 1000));
+  });
+}
+
 // ---------- lumières tamisées ----------
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2], FILTERS = ['', 'grayscale(1)', 'sepia(.8)', 'contrast(1.35)', 'saturate(1.8)', 'brightness(1.3)'];
 function drawLightsPop() {
@@ -293,7 +343,7 @@ function drawLightsPop() {
   const nightHere = L.nightAll ? !(L.nightExcept || []).includes(h) : !!t.night;
   const v = t.video || {};
   popEl.innerHTML = `<div class="ph">${ic('bulb')}<b>${esc(T('Lumières tamisées'))}</b><button class="icon-btn" data-set title="${esc(T('Paramètres'))}">${ic('gear')}</button></div>
-    <div class="big"><button class="pw ${t.lit ? 'on' : ''}" id="liPow" title="Ctrl+Maj+L">${ic('power')}</button><span class="grow" style="flex:1"><b>${esc(T(t.lit ? 'Lumières éteintes' : 'Lumières allumées'))}</b><small style="display:block;color:var(--dim);font-size:11px">${esc(T('Ctrl+Maj+L · Échap pour rallumer · Alt+↑ / Alt+↓ : opacité'))}</small></span></div>
+    <div class="prow"><span class="grow"><small style="white-space:normal">${esc(T('Bouton de la barre : 1 clic pour éteindre ou rallumer, 2 clics pour ces réglages. Ctrl+Maj+L · Échap pour rallumer · Alt+↑ / Alt+↓ : opacité'))}</small></span></div>
     <div class="prow"><span>${esc(T('Opacité'))}</span><input type="range" id="liOp" min="30" max="97" value="${+L.opacity || 85}"><b id="liOpV" style="min-width:38px;text-align:right">${+L.opacity || 85} %</b><input type="color" id="liCol" value="${/^#[0-9a-f]{6}$/i.test(L.color || '') ? L.color : '#000000'}" title="${esc(T('Couleur'))}"></div>
     <div class="prow"><span class="grow">${esc(T('Protection des yeux'))}<small>${esc(T('Filtre orangé sur toutes les pages (Alt+F10)'))}</small></span>${tg('liEye', !!L.eye)}</div>
     ${L.eye ? `<div class="prow"><span>${esc(T('Intensité'))}</span><input type="range" id="liEyeL" min="5" max="60" value="${+L.eyeLevel || 30}"></div>` : ''}
@@ -313,7 +363,6 @@ function drawLightsPop() {
     <div class="prow"><span class="grow">${esc(T('Volume avec la molette sur la vidéo'))}</span>${tg('liWheel', !!L.wheelVolume)}</div>
     <div class="prow"><span class="grow">${esc(T('Empêcher la lecture automatique'))}</span>${tg('liStop', !!L.stopAutoplay)}</div>
     <div class="prow"><span class="grow">${esc(T('Éteindre en lançant une vidéo'))}</span>${tg('liAuto', !!L.auto)}</div>`;
-  $('#liPow').onclick = () => { pageCmd('lights'); setTimeout(() => POP.kind === 'lights' && drawLightsPop(), 250); };
   const sendLook = () => pageCmd('lights-set', { opacity: +$('#liOp').value, color: $('#liCol').value });
   $('#liOp').oninput = () => { $('#liOpV').textContent = $('#liOp').value + ' %'; sendLook(); };
   $('#liOp').onchange = () => setB({ lights: { opacity: +$('#liOp').value } });

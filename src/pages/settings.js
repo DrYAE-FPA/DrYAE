@@ -5,7 +5,7 @@ const search = $('#q');
 const SECS = [
   ['startup', 'power', 'Au démarrage'], ['look', 'palette', 'Apparence'], ['a11y', 'eye', 'Accessibilité'], ['perf', 'power', 'Onglets et performances'], ['work', 'folder', 'Travail et études'], ['keys', 'kbd', 'Raccourcis clavier'], ['search', 'search', 'Moteur de recherche'], ['autofill', 'key', 'Saisie automatique et mots de passe'],
   ['privacy', 'shield', 'Confidentialité et sécurité'], ['downloads', 'dl', 'Téléchargements'], ['langs', 'lang', 'Langues'],
-  ['-', '', 'Extensions intégrées'], ['adblock', 'shield', 'Bloqueur de publicités'], ['translate', 'translate', 'Traducteur'], ['scan', 'scan', 'Traducteur de scans'], ['lexique', 'scan', 'Lexique des scans'], ['lights', 'bulb', 'Lumières tamisées'], ['pip', 'pip', "Image dans l'image"],
+  ['-', '', 'Extensions intégrées'], ['adblock', 'shield', 'Bloqueur de publicités'], ['translate', 'translate', 'Traducteur'], ['scan', 'scan', 'Traducteur de scans'], ['lexique', 'scan', 'Lexique des scans'], ['lights', 'bulb', 'Lumières tamisées'], ['pip', 'media', 'Contrôle multimédia'],
   ['-', '', ''], ['system', 'sys', 'Système'], ['reports', 'bug', 'Signalements'], ['reset', 'reload', 'Réinitialiser'], ['extensions', 'puzzle', 'Extensions et thèmes'], ['about', 'info', 'À propos de DrYAE'],
 ];
 $('#nav').innerHTML = SECS.map(([id, i, l]) => id === '-' ? (l ? `<h5>${esc(TR(l))}</h5>` : '<hr>') : `<button data-s="${id}">${ic(i)}<span>${esc(TR(l))}</span></button>`).join('');
@@ -209,7 +209,7 @@ function draw() {
       ${row('Sites exclus du mode nuit', '', '')}${sites('lights.nightExcept', L.nightExcept)}
       ${row('Sites en mode nuit', 'Fenêtre des lumières tamisées → « Mode nuit sur ce site ».', '')}
       ${(L.nightHosts || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-night="${esc(h)}">${ic('x')}</button></div>`).join('')}`, 'Assombrit la page autour de la vidéo. Cliquez à côté de la vidéo ou appuyez sur Échap pour rallumer.') +
-    sec('pip', "Image dans l'image", `
+    sec('pip', 'Contrôle multimédia', `
       ${modRow('pip')}
       ${row('Position du bouton sur les vidéos', '', sel('pipSide', [['left', 'En haut à gauche'], ['right', 'En haut à droite']], P.side || 'left'))}
       ${row('Sites où le bouton est masqué', '', '')}
