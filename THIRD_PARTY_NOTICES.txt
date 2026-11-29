@@ -50,6 +50,13 @@ aria2 1.37.0 (aria2c.exe — torrent engine), by Tatsuhiro Tsujikawa
   Full license: resources/bin/7-Zip.License.txt
   Source: https://www.7-zip.org — https://github.com/ip7z/7zip/releases/tag/25.01
 
+Transformers.js 4.3.2 (Hugging Face) — live captions: speech recognition on the PC (assets/transformers)
+  License: Apache License 2.0 (assets/transformers/LICENSE)
+  Source: https://github.com/huggingface/transformers.js
+
+Whisper "tiny" speech recognition model (OpenAI), ONNX files "Xenova/whisper-tiny" — downloaded on first use only
+  License: MIT (model weights by OpenAI); Source: https://github.com/openai/whisper — https://huggingface.co/Xenova/whisper-tiny
+
 UTIF.js (TIFF decoder), by Photopea (Ivan Kutskir)
   License: MIT
   Source: https://github.com/photopea/UTIF.js

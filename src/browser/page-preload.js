@@ -484,27 +484,56 @@ function pageFeatures() {
   })();
 
   // ---------- 1.7.3 : sous-titres instantanés et traduction instantanée (Contrôle multimédia) ----------
-  // Les paroles viennent des sous-titres de la vidéo (pistes de la page, sous-titres automatiques des grands sites,
-  // lecteurs courants) ; DrYAE les affiche dans une bande sous la vidéo et, si demandé, les traduit dans votre langue.
-  const CC = { on: false, tr: false, box: null, last: '', shown: '', cache: new Map(), timer: 0, tracks: [], style: null, since: 0 };
+  // 1) les sous-titres de la vidéo quand il y en a (pistes de la page, sous-titres automatiques des grands sites,
+  //    lecteurs courants) ; 2) sinon, la voix est reconnue sur le PC (Whisper, voir src/main/asr.js) à partir du son
+  //    de la vidéo, par morceaux de 4 secondes. DrYAE affiche le texte dans une bande sous la vidéo et le traduit si demandé.
+  const CC = { on: false, tr: false, to: '', box: null, last: '', shown: '', cache: new Map(), timer: 0, tracks: [], style: null, since: 0, asr: null, asrText: '', asrAt: 0 };
   const ccMark = v => { try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cc'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
   const ccVideo = () => pickVideo(120) || [...document.querySelectorAll('video')].find(v => v.clientWidth > 160 && !v.paused) || null;
   function ccRead(v) {
-    // 1) pistes de sous-titres de la page
     let txt = '';
     for (const t of v ? [...v.textTracks] : []) {
       if (!/subtitles|captions/.test(t.kind)) continue;
       if (t.mode !== 'hidden') { CC.tracks.push([t, t.mode]); t.mode = 'hidden'; } // nos sous-titres à la place de ceux de la page
       if (t.activeCues && t.activeCues.length) { txt = [...t.activeCues].map(c => c.text || '').join(' '); break; }
     }
-    // 2) sous-titres dessinés par le lecteur du site
     if (!txt) {
       const yt = document.querySelector('.ytp-subtitles-button[aria-pressed="false"]');
-      if (yt && !CC.ytClicked) { CC.ytClicked = true; try { yt.click(); } catch {} }
+      if (yt && !CC.ytClicked && !yt.closest('[aria-disabled="true"]')) { CC.ytClicked = true; try { yt.click(); } catch {} }
       const segs = document.querySelectorAll('.ytp-caption-segment, .jw-text-track-cue, .vjs-text-track-cue div, .vjs-text-track-cue, .plyr__caption, .shaka-text-container span, .bmpui-ui-subtitle-label, [class*="caption-text"], [class*="subtitle-text"]');
       txt = [...new Set([...segs].map(e => e.textContent.trim()).filter(Boolean))].join(' ');
     }
     return txt.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  }
+  // ---- reconnaissance de la voix (vidéo sans sous-titres) ----
+  function asrStop() { const a = CC.asr; CC.asr = null; if (!a) return; try { a.pr.disconnect(); a.src.disconnect(); a.ac.close(); } catch {} }
+  function asrStart(v) {
+    if (CC.asr && CC.asr.v === v) return;
+    asrStop();
+    let st = null; try { st = v.captureStream ? v.captureStream() : null; } catch {}
+    const tr = st && st.getAudioTracks()[0];
+    if (!tr) { CC.asrNote = pt('Le son de cette vidéo ne peut pas être lu par DrYAE (protégé par le site)'); return; }
+    const ac = new AudioContext({ sampleRate: 16000 }); try { ac.resume(); } catch {}
+    const src = ac.createMediaStreamSource(new MediaStream([tr])), pr = ac.createScriptProcessor(4096, 1, 1);
+    const a = { v, ac, src, pr, buf: [], n: 0, busy: false };
+    pr.onaudioprocess = e => {
+      if (v.paused || !CC.on) return;
+      const d = e.inputBuffer.getChannelData(0); a.buf.push(new Float32Array(d)); a.n += d.length;
+      if (a.n < 16000 * 4) return;
+      const all = new Float32Array(a.n); let o = 0; for (const x of a.buf) { all.set(x, o); o += x.length; } a.buf = []; a.n = 0;
+      let e2 = 0; for (let i = 0; i < all.length; i += 4) e2 += all[i] * all[i];
+      if (Math.sqrt(e2 / (all.length / 4)) < 0.004) return; // silence
+      if (a.busy) return; a.busy = true;
+      ipcRenderer.invoke('asr:chunk', all, null).then(r => {
+        if (!r) return;
+        if (r.wait) { const p = r.progress || {}; CC.asrNote = p.state === 'error' ? pt('Modèle de reconnaissance de la voix : téléchargement impossible ({0})').replace('{0}', p.error || '') : pt('Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %').replace('{0}', p.total ? Math.round(p.done / p.total * 100) : 0); return; }
+        CC.asrNote = '';
+        const t = String(r.text || '').replace(/^\s*[\[(][^\])]*[\])]\s*$/, '').trim(); // « [Musique] » seul : rien
+        if (t) { CC.asrText = t; CC.asrAt = Date.now(); }
+      }).catch(() => {}).finally(() => { a.busy = false; });
+    };
+    src.connect(pr); pr.connect(ac.destination); // la sortie reste muette (rien n'est écrit dedans)
+    CC.asr = a;
   }
   function ccPlace(v) {
     if (!CC.box) return;
@@ -518,39 +547,54 @@ function pageFeatures() {
     if (!CC.box) return;
     let out = txt;
     if (txt && CC.tr) {
-      if (CC.cache.has(txt)) out = CC.cache.get(txt);
-      else { try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(txt, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); } catch (e) { out = txt; note = pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')); } }
+      const k = CC.to + '|' + txt;
+      if (CC.cache.has(k)) out = CC.cache.get(k);
+      else { try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], CC.to ? { to: CC.to } : {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(k, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); } catch (e) { out = txt; note = pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')); } }
       if (CC.last !== txt) return; // une autre phrase est arrivée pendant la traduction
     }
     CC.shown = out || note || '';
-    CC.box.querySelector('.t').textContent = CC.shown; CC.box.classList.toggle('note', !out);
+    CC.box.querySelector('.t').textContent = CC.shown;
+    try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cctext'), { value: ${JSON.stringify(CC.shown)}, configurable: true }); } catch {}`); } catch {} // (lu par les tests)
     CC.box.title = CC.tr && txt ? txt : '';
     ccPlace(ccVideo());
   }
   function ccTick() {
-    const v = ccVideo(); if (!v) { if (CC.box) CC.box.style.display = 'none'; return; }
-    const txt = ccRead(v);
-    if (txt !== CC.last) { CC.last = txt; if (txt) CC.since = Date.now(); ccShow(txt); }
-    else if (!txt && Date.now() - CC.since > 6000 && !CC.shown) { CC.since = Date.now() + 6e4; ccShow('', pt('Pas de sous-titres pour cette vidéo pour l\'instant')); setTimeout(() => { if (!CC.last) { CC.shown = ''; ccPlace(v); } }, 4000); }
+    const v = ccVideo(); if (!v) { if (CC.box) CC.box.style.display = 'none'; asrStop(); return; }
+    let txt = ccRead(v);
+    if (txt) { CC.subs = Date.now(); if (CC.asr) asrStop(); }
+    // pas de sous-titres depuis 2,5 s pendant la lecture : la voix est reconnue
+    else if (!v.paused && Date.now() - (CC.subs || CC.started) > 2500) {
+      asrStart(v);
+      txt = Date.now() - CC.asrAt < 7000 ? CC.asrText : '';
+    }
+    if (txt !== CC.last) { CC.last = txt; ccShow(txt); }
+    else if (!txt && CC.asrNote && CC.shown !== CC.asrNote) { CC.shown = CC.asrNote; CC.box.querySelector('.t').textContent = CC.shown; }
+    else if (!txt && !CC.asrNote && CC.shown && Date.now() - CC.asrAt > 7000 && !ccRead(v)) { CC.shown = ''; }
     ccPlace(v);
   }
-  function ccSet(on, tr) {
-    const v = ccVideo();
-    if (on && !v) { if (TOP && !document.querySelector('iframe')) hint(pt('Aucune vidéo sur cette page'), 1600); return; }
-    CC.on = !!on; CC.tr = !!(on && tr); clearInterval(CC.timer);
+  function ccLook(k = {}) {
+    if (!CC.box) return; const t = CC.box.querySelector('.t');
+    t.style.fontSize = { s: 'clamp(12px,1.5vw,18px)', m: 'clamp(15px,2.1vw,26px)', l: 'clamp(18px,2.8vw,34px)', xl: 'clamp(22px,3.6vw,44px)' }[k.size] || 'clamp(15px,2.1vw,26px)';
+    t.style.background = { dark: 'rgba(8,8,10,.82)', soft: 'rgba(8,8,10,.5)', none: 'transparent' }[k.bg] || 'rgba(8,8,10,.82)';
+    t.style.textShadow = k.bg === 'none' ? '0 0 3px #000,0 0 3px #000,0 1px 2px #000' : '0 1px 2px #000';
+  }
+  function ccSet(on, tr, to, look) {
+    CC.on = !!on; CC.tr = !!(on && tr); CC.to = to || ''; clearInterval(CC.timer);
     if (!CC.on) {
-      CC.box?.remove(); CC.box = null; CC.style?.remove(); CC.style = null; CC.tracks.forEach(([t, m]) => { try { t.mode = m; } catch {} }); CC.tracks = []; CC.last = CC.shown = ''; CC.ytClicked = false; ccMark(''); return;
+      asrStop(); CC.box?.remove(); CC.box = null; CC.style?.remove(); CC.style = null; CC.tracks.forEach(([t, m]) => { try { t.mode = m; } catch {} }); CC.tracks = []; CC.last = CC.shown = CC.asrText = CC.asrNote = ''; CC.ytClicked = false; ccMark(''); return;
     }
+    if (!document.querySelector('video')) { ccMark(CC.tr ? 'tr' : 'cc'); CC.timer = setInterval(() => { if (document.querySelector('video')) ccSet(CC.on, CC.tr, CC.to, look); }, 2000); return; }
     if (!CC.box) {
       CC.box = el(`<div class="card dcc" style="position:fixed;z-index:2147483646;pointer-events:none;text-align:center;background:transparent;box-shadow:none;border:0;padding:0"><span class="t" style="display:inline-block;background:rgba(8,8,10,.82);color:#fff;font:600 clamp(15px,2.1vw,26px)/1.35 'Segoe UI',system-ui,sans-serif;padding:4px 12px;border-radius:8px;white-space:pre-wrap;text-shadow:0 1px 2px #000"></span></div>`);
       try { CC.style = document.createElement('style'); CC.style.textContent = '.ytp-caption-window-container,.jw-captions,.vjs-text-track-display,.plyr__captions{visibility:hidden!important}'; (document.head || document.documentElement).appendChild(CC.style); } catch {}
     }
-    CC.cache.clear(); CC.last = ''; CC.shown = ''; CC.since = Date.now();
+    ccLook(look || {});
+    CC.cache.clear(); CC.last = ''; CC.shown = ''; CC.started = Date.now(); CC.subs = 0;
     ccMark(CC.tr ? 'tr' : 'cc');
     CC.timer = setInterval(ccTick, 250); ccTick();
   }
   // la vidéo est souvent dans un cadre (lecteur d'un autre site) : les cadres reçoivent cette commande eux aussi
-  if (!TOP) ipcRenderer.on('dryae-cmd', (_e, c = {}) => { if (c.cmd === 'cc') ccSet(!!c.on, !!c.tr); });
+  if (!TOP) ipcRenderer.on('dryae-cmd', (_e, c = {}) => { if (c.cmd === 'cc') ccSet(!!c.on, !!c.tr, c.to, c.look); });
 
   if (!TOP) return;
 
@@ -894,23 +938,35 @@ function pageFeatures() {
     if (lights) return;
     const t = lightsTarget();
     const fade = L.fade !== false ? 'opacity .45s ease' : 'none';
-    const panes = [0, 1, 2, 3].map(() => el(`<div style="position:fixed;pointer-events:${L.clickOff === false ? 'none' : 'auto'};background:${LC.color};opacity:0;transition:${fade};cursor:pointer"></div>`));
+    // 1.7.3 : un seul voile qui couvre toujours toute la fenêtre (inset: 0), avec un trou à la place de la vidéo :
+    // il suit tout seul les changements de taille (fenêtre réduite, plein écran…)
+    const panes = [el(`<div style="position:fixed;inset:0;pointer-events:${L.clickOff === false ? 'none' : 'auto'};background:${LC.color};opacity:0;transition:${fade};cursor:pointer"></div>`)];
     const glow = el('<div style="position:fixed;pointer-events:none;border-radius:6px;opacity:0;transition:opacity .6s,box-shadow 1s"></div>');
     const tip = el(`<div class="card" style="left:50%;top:14px;transform:translateX(-50%);padding:6px 12px;font-size:12px;opacity:.85">${esc(pt(L.clickOff === false ? 'Échap pour rallumer' : 'Cliquez à côté pour rallumer'))}</div>`);
     setTimeout(() => tip.remove(), 2200);
     let raf = 0;
-    let t2 = 0;
+    let t2 = 0, lastKey = '';
     const lay = () => {
       // la vidéo arrive après coup (nouvelle page) : on la retrouve
       if ((!t || !t.isConnected) && ++t2 % 30 === 0) t = lightsTarget();
-      const r = t && t.isConnected ? t.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
-      const W = innerWidth, H = innerHeight, l = Math.max(0, r.left), rt = Math.min(W, r.right), tp = Math.max(0, r.top), bt = Math.min(H, r.bottom);
-      const set = (p, x, y, w, h) => Object.assign(p.style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
-      set(panes[0], 0, 0, W, tp); set(panes[1], 0, bt, W, H - bt); set(panes[2], 0, tp, l, bt - tp); set(panes[3], rt, tp, W - rt, bt - tp);
-      set(glow, l, tp, rt - l, bt - tp);
-      const fs = !!document.fullscreenElement; panes.forEach(p => { p.style.display = fs ? 'none' : ''; }); glow.style.display = fs ? 'none' : '';
+      const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
+      let r = t && t.isConnected ? t.getBoundingClientRect() : null;
+      // pas de trou si la « vidéo » est cachée, minuscule ou couvre presque toute la page
+      if (r && (r.width < 120 || r.height < 70 || r.right <= 0 || r.bottom <= 0 || r.left >= W || r.top >= H || (r.width * r.height) > W * H * 0.9)) r = null;
+      const fs = !!document.fullscreenElement;
+      const k = r ? [r.left, r.top, r.right, r.bottom].map(Math.round).join(',') + fs : 'none' + fs;
+      if (k !== lastKey) {
+        lastKey = k;
+        if (r) { const l = Math.max(0, r.left), rt = Math.min(W, r.right), tp = Math.max(0, r.top), bt = Math.min(H, r.bottom);
+          panes[0].style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l}px ${tp}px, ${rt}px ${tp}px, ${rt}px ${bt}px, ${l}px ${bt}px, ${l}px ${tp}px)`;
+          Object.assign(glow.style, { left: l + 'px', top: tp + 'px', width: Math.max(0, rt - l) + 'px', height: Math.max(0, bt - tp) + 'px', display: fs ? 'none' : '' });
+        } else { panes[0].style.clipPath = 'none'; glow.style.display = 'none'; }
+        panes[0].style.display = fs ? 'none' : '';
+      }
       raf = requestAnimationFrame(lay);
     };
+    const relay = () => { lastKey = ''; };
+    addEventListener('resize', relay); document.addEventListener('fullscreenchange', relay);
     lay();
     // voile du début du chargement déjà là : le vrai voile apparaît d'un coup, sans clignoter
     if (earlyKey) { panes.forEach(p => { p.style.transition = 'none'; p.style.opacity = opNow(); }); requestAnimationFrame(() => requestAnimationFrame(() => { earlyOff(); panes.forEach(p => { p.style.transition = fade; }); })); }
@@ -927,7 +983,7 @@ function pageFeatures() {
       }
       gt = setTimeout(tint, 700);
     };
-    lights = { panes, glow, off: () => { cancelAnimationFrame(raf); clearTimeout(gt); panes.concat(glow).forEach(p => { p.style.opacity = 0; setTimeout(() => p.remove(), L.fade !== false ? 450 : 0); }); tip.remove(); }, tint };
+    lights = { panes, glow, off: () => { cancelAnimationFrame(raf); clearTimeout(gt); removeEventListener('resize', relay); document.removeEventListener('fullscreenchange', relay); panes.concat(glow).forEach(p => { p.style.opacity = 0; setTimeout(() => p.remove(), L.fade !== false ? 450 : 0); }); tip.remove(); }, tint };
     tint();
     autoLit = !!auto;
     toHost('dryae-lights', true);
@@ -1822,7 +1878,7 @@ function pageFeatures() {
       case 'lights-set': return lightsLook(c);
       case 'eye': return eye(!!c.on, c.level);
       case 'video': return videoAct(c.act);
-      case 'cc': return ccSet(!!c.on, !!c.tr);
+      case 'cc': return ccSet(!!c.on, !!c.tr, c.to, c.look);
       case 'night': return night(c.on === undefined ? !nightKey : !!c.on) || ipcRenderer.invoke('lights:night', !!nightKey).catch(() => {});
       case 'picker': return picker(c.x, c.y);
       case 'hl': return TOP && hlCreate(c.color || 'yellow', !!c.note);

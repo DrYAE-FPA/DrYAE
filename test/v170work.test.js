@@ -32,6 +32,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok('barre de favoris cachée sans favori, visible dès qu\'un favori y est placé', !bar0.on && bar0.h === 0 && !/Autres favoris/.test(bar0.txt) && bar1.on && /Mon favori/.test(bar1.txt) && !/Autres favoris/.test(bar1.txt), { bar0, bar1 });
   ok('« Autres favoris » seulement dans le menu', await b.evaluate(() => bmMenu().some(e => e && e.label === 'Autres favoris')));
   await b.evaluate(() => B.call('br:bmRemove', [BM.bar.children[0].id])); await wait(600);
+  // 1.7.3 : « Autres marque-pages » au bout de la barre (sa demande) : la barre reste là tant qu'il y en a
+  ok('barre vide mais « Autres marque-pages » non vide : seulement « Autres marque-pages », à droite', await b.evaluate(() => { const b = document.querySelector('#bmbar'); return b.classList.contains('on') && b.querySelectorAll('[data-bm]').length === 1 && !!b.querySelector('[data-bm=other]'); }));
+  await b.evaluate(() => B.call('br:bmRemove', BM.other.children.map(n => n.id))); await wait(600);
   ok('barre de favoris de nouveau cachée quand elle est vide', !(await b.evaluate(() => document.querySelector('#bmbar').classList.contains('on'))));
 
   // --- espaces de travail

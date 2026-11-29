@@ -31,6 +31,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await open('Integrale.cbz'); s = await state();
   ok('archives dans l\'archive : 2 chapitres, 5 pages', s.n === 5 && !s.chapHidden && s.chap.length === 2, s);
   ok('ComicInfo.xml : série, numéro et sens manga', s.dir === 'rtl' && /Ma série #3/.test(s.title), s);
+  let ui = await inTab(() => ({ ch: document.querySelector('.navb .chn').textContent, prevDis: document.querySelector('#navTop .chp[data-ch="-1"]').disabled, nextDis: document.querySelector('#navTop .chp[data-ch="1"]').disabled, seg: document.querySelector('#segDir .on')?.dataset.v }));
+  ok('lecteur : chapitre affiché, « Suivant » actif, sens manga coché', /Chapitre 1/.test(ui.ch) && !ui.nextDis && ui.seg === 'rtl', ui);
+  await inTab(() => document.querySelector('#navTop .chp[data-ch="1"]').click()); await wait(400);
+  s = await state(); ok('« Suivant » : chapitre 2', s.num.startsWith('4 /'), s);
+  await inTab(() => document.querySelector('#navTop .chp[data-ch="-1"]').click()); await wait(400);
+  if (process.env.SHOT) { await inTab(() => scrollTo(0, 0)); await wait(500); const r = await b.evaluate(() => { const x = cur.wv.getBoundingClientRect(); return { x: x.x, y: x.y, width: x.width, height: Math.min(x.height, 420) }; }); await b.screenshot({ path: '/tmp/reader.png', clip: r }); }
   // confort : miniatures, double page intelligente, marque-page, réglages image, loupe
   await inTab(() => { document.querySelector('#bThumbs').click(); });
   await wait(500); let th = await inTab(() => ({ n: document.querySelectorAll('#thumbs button').length, open: !document.querySelector('#thumbs').hidden, h: document.querySelectorAll('#thumbs h5').length }));
@@ -84,8 +90,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const t1 = L.items.find(x => /Tome 01/.test(x.name));
   ok('bibliothèque : fichiers ouverts gardés, page atteinte retenue (lu)', L.items.length >= 6 && t1 && t1.read && t1.pages === 4, L.items.map(x => [x.name, x.pos, x.pages, x.read]));
   await b.evaluate(() => TABSX.toggleSide('lib')); await wait(1500);
-  const side = await b.evaluate(() => ({ cards: document.querySelectorAll('#sideBody .lib-card').length, covers: document.querySelectorAll('#sideBody img.cv').length, bar: !!document.querySelector('#bmbar [data-lib]') }));
-  ok('panneau « Mes BD » : couvertures ; bouton « Mes BD » dans la barre des favoris', side.cards >= 6 && side.covers >= 3 && side.bar, side);
+  const side = await b.evaluate(() => ({ cards: document.querySelectorAll('#sideBody .lib-card').length, covers: document.querySelectorAll('#sideBody img.cv').length, bar: document.querySelector('#sideBar button:last-child')?.dataset.st, on: document.querySelector('#sideBar [data-st=lib]')?.classList.contains('on') }));
+  ok('panneau « Mes BD » : couvertures ; « Mes BD » en dernier dans la barre latérale de droite', side.cards >= 6 && side.covers >= 3 && side.bar === 'lib' && side.on, side);
   if (process.env.SHOT) await b.screenshot({ path: '/tmp/lib.png' });
   await app.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });

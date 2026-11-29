@@ -49,8 +49,8 @@ async function bdRequest(url) {
     }
     // 1.7.3 : bibliothèque (page où l'on s'est arrêté, marque-pages) et fichier suivant du même dossier
     if (x.pathname === '/_progress' || x.pathname === '/_mark') { if (!C.info(id)) return new Response('', { status: 404 }); const L = require('./library'); if (x.pathname === '/_progress') L.progress(id, +x.searchParams.get('i') || 0, +x.searchParams.get('n') || 0); else L.mark(id, +x.searchParams.get('i') || 0, x.searchParams.get('on') === '1'); return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
-    if (x.pathname === '/_next') {
-      const i = C.info(id); const nf = i && i.file && !i.image ? require('./library').nextOf(i.file) : null;
+    if (x.pathname === '/_next' || x.pathname === '/_prev') {
+      const i = C.info(id); const Lb = require('./library'); const nf = i && i.file && !i.image ? (x.pathname === '/_next' ? Lb.nextOf(i.file) : Lb.prevOf(i.file)) : null;
       if (!nf) return new Response('{}', { headers: { 'content-type': 'application/json' } });
       // ouvert seulement quand on y va (le lecteur demande « _next » puis suit le lien) : numéro donné maintenant
       try { const r = await C.register(nf); return new Response(JSON.stringify({ id: r.id, name: r.name, book: !!r.book }), { headers: { 'content-type': 'application/json' } }); } catch { return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
@@ -72,6 +72,18 @@ async function bdRequest(url) {
   } catch (e) { return new Response(String(e.message || e), { status: 500 }); }
 }
 
+const ASR_DIRS = { '': path.join(ROOT, 'pages', 'asr'), tf: path.join(ROOT, '..', 'assets', 'transformers'), ort: (() => { try { return path.dirname(require.resolve('onnxruntime-web')); } catch { return path.join(ROOT, '..', 'node_modules', 'onnxruntime-web', 'dist'); } })() };
+async function asrRequest(url) {
+  const x = new URL(url); const parts = decodeURIComponent(x.pathname).split('/').filter(Boolean);
+  let base = ASR_DIRS[''];
+  if (parts[0] === 'models') { base = path.join(require('electron').app.getPath('userData'), 'asr-models'); parts.shift(); }
+  else if (ASR_DIRS[parts[0]] && parts[0]) { base = ASR_DIRS[parts[0]]; parts.shift(); }
+  const f = path.normalize(path.join(base, ...parts));
+  if (!f.startsWith(base + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return new Response('', { status: 404 });
+  const ext = path.extname(f).toLowerCase();
+  const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.json': 'application/json' }[ext] || 'application/octet-stream';
+  return new Response(await fs.promises.readFile(f), { headers: { 'content-type': type, 'cache-control': 'no-store', 'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' data: blob:; worker-src 'self' blob:" } });
+}
 function handleSession(ses) {
   if (ses._dryaePages) return;
   ses._dryaePages = true;
@@ -85,6 +97,8 @@ function handleSession(ses) {
       }
       // 1.7.0 refaite : lecteur de BD (dryae://bd/…) : seulement les fichiers ouverts par l'utilisateur
       if (/^dryae:\/\/bd\//.test(req.url)) return bdRequest(req.url);
+      // 1.7.3 : reconnaissance de la parole (fenêtre cachée) : page, transformers.js, ONNX Runtime, modèle téléchargé
+      if (/^dryae:\/\/asr\//.test(req.url)) return asrRequest(req.url);
       const f = resolve(req.url);
       if (!f || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       const body = await fs.promises.readFile(f);

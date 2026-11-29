@@ -345,10 +345,17 @@ async function mediaTick() {
     t.ms = s;
   }));
   tabs.forEach(t => { if (t.ms && !watch.includes(t)) { t.ms = null; changed = true; } });
+  // 1.7.3 : sous-titres instantanés pour toutes les vidéos (réglage commun, comme Chrome) : appliqués aux nouvelles pages
+  const want = ccWant();
+  for (const t of tabs) if (t.ms && (t.ms.cc || '') !== want && Date.now() - (t.ccAt || 0) > 3000) { t.ccAt = Date.now(); ccSend(t); }
   if (changed) drawMods();
   if (POP.kind === 'media') drawMediaPop(true);
 }
 setInterval(mediaTick, 1200);
+const LC = () => CFG.liveCaption || {};
+B.on('cfg', c => { if (c && c.liveCaption) setTimeout(() => tabs.forEach(t => { if (t.ms) { t.ccAt = Date.now(); ccSend(t); } }), 50); });
+const ccWant = () => (LC().on ? (LC().tr ? 'tr' : 'cc') : '');
+const ccSend = t => B.call('br:frameCmd', t.wcId, { cmd: 'cc', on: !!LC().on, tr: !!LC().tr, to: LC().to || '', look: { size: LC().size, bg: LC().bg } }).catch(() => {});
 // action sur la vidéo / le son d'un onglet (sans y aller)
 async function mediaAct(t, act) {
   const A = {
@@ -359,39 +366,82 @@ async function mediaAct(t, act) {
   if (act === 'mute') { t.muted = await B.call('br:mute', t.wcId); updMute(t); updTab(t); }
   else if (act === 'pip') { await B.call('br:pip', t.wcId); }
   else if (act === 'go') { select(t); popClose(); return; }
-  else if (act === 'dl') { popClose(); return openQuick(t, { page: t.url, title: t.ms?.title || t.title, duration: t.ms?.d || 0 }); }
-  else if (act === 'cc' || act === 'cctr') {
-    // cc : sous-titres seuls ; tr : sous-titres traduits (la traduction allume les sous-titres ; les éteindre l'arrête aussi)
-    const now = t.ms?.cc || ''; let on, tr;
-    if (act === 'cc') { on = !now; tr = false; } else { tr = now !== 'tr'; on = tr || now === 'cc'; }
-    await B.call('br:frameCmd', t.wcId, { cmd: 'cc', on, tr });
-    if (t.ms) t.ms.cc = on ? (tr ? 'tr' : 'cc') : ''; drawMediaPop(); setTimeout(mediaTick, 300); return;
+  else if (act === 'shot') {
+    // image de la vidéo à l'instant affiché, enregistrée dans Images\DrYAE (et copiée)
+    const f = await B.call('br:frameShot', t.wcId, MJS('')).catch(() => '');
+    toast(f ? T('Image de la vidéo enregistrée dans Images › DrYAE (et copiée)') : T('Impossible de prendre l\'image de cette vidéo'), f ? { label: T('Ouvrir'), fn: () => B.call('br:showItem', f) } : undefined); return;
+  }
+  else if (act === 'cc' || act === 'cctr' || act === 'cclang') {
+    // réglage commun à toutes les vidéos ; la traduction allume les sous-titres, les éteindre arrête aussi la traduction
+    const L = { ...LC() };
+    if (act === 'cc') { L.on = !L.on; if (!L.on) L.tr = false; }
+    else if (act === 'cctr') { L.tr = !L.tr; if (L.tr) L.on = true; }
+    await setB({ liveCaption: L });
+    for (const x of tabs) if (x.ms) { x.ccAt = Date.now(); ccSend(x); if (x.ms) x.ms.cc = ccWant(); }
+    drawMediaPop(); setTimeout(mediaTick, 400); return;
   }
   else if (/^seek:/.test(act)) { const f = +act.slice(5); await B.call('br:media', t.wcId, MJS(''), MJS(`if (isFinite(m.duration)) m.currentTime = m.duration * ${Math.max(0, Math.min(1, f))};`)).catch(() => null); }
   else if (A[act]) await B.call('br:media', t.wcId, MJS(''), MJS(A[act])).catch(() => null);
   setTimeout(mediaTick, act === 'next' || act === 'prev' ? 900 : 150);
 }
 // ---------------------------------------------------------------- panneau latéral
-const SIDE_TABS = [['lib', 'book', 'Mes BD'], ['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['tr', 'translate', 'Traducteur']];
+// 1.7.3 : comme Firefox : une barre d'icônes toujours visible tout à droite ; Favoris en premier, Historique ensuite,
+// « Mes BD » en dernier (le traducteur n'y est plus : bouton de la barre d'outils)
+const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['lib', 'book', 'Mes BD']];
 let sideTab = localStorage.getItem('dryae-side') || 'bm';
+if (!SIDE_TABS.some(x => x[0] === sideTab)) sideTab = 'bm';
+const SIDEQ = { bm: '', hist: '', histSort: localStorage.getItem('dryae-hsort') || 'date', shut: new Set() };
+function drawSideBar() {
+  const on = $('#side').classList.contains('on');
+  $('#sideBar').innerHTML = SIDE_TABS.map(([k, i, l]) => `<button data-st="${k}" class="${on && k === sideTab ? 'on' : ''}" title="${esc(T(l))}" aria-label="${esc(T(l))}">${ic(i)}${k === 'lib' && window.LIBNEWS ? `<b class="nb">${window.LIBNEWS}</b>` : ''}</button>`).join('');
+}
+$('#sideBar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) toggleSide(b.dataset.st); });
+$('#sideX').onclick = () => toggleSide();
 function toggleSide(tabName) {
   const S = $('#side');
-  if (S.classList.contains('on') && (!tabName || tabName === sideTab)) { S.classList.remove('on'); return; }
+  if (S.classList.contains('on') && (!tabName || tabName === sideTab)) { S.classList.remove('on'); drawSideBar(); return; }
   if (tabName) sideTab = tabName;
-  S.classList.add('on'); drawSide();
+  S.classList.add('on'); drawSide(); drawSideBar();
+}
+setTimeout(drawSideBar, 0);
+const chev = () => `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
+const sideSearch = (id, ph, v, extra = '') => `<div class="sq"><label>${ic('search')}<input id="${id}" type="search" placeholder="${esc(T(ph))}" value="${esc(v)}"></label>${extra}</div>`;
+function bindSideSearch(id, key) {
+  const i = $('#' + id); if (!i) return; let tm = 0;
+  i.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { SIDEQ[key] = i.value; drawSide().then(() => { const n = $('#' + id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 220); };
 }
 async function drawSide() {
   const S = $('#side'); if (!S.classList.contains('on')) return;
   localStorage.setItem('dryae-side', sideTab);
-  $('#sideNav').innerHTML = SIDE_TABS.map(([k, i, l]) => `<button data-st="${k}" class="${k === sideTab ? 'on' : ''}" title="${esc(T(l))}" aria-label="${esc(T(l))}">${ic(i)}</button>`).join('') + `<span style="flex:1"></span><button data-st="x" title="${esc(T('Fermer le panneau'))}" aria-label="${esc(T('Fermer le panneau'))}">${ic('x')}</button>`;
+  $('#sideTitle').textContent = T((SIDE_TABS.find(x => x[0] === sideTab) || [])[2] || '');
   const body = $('#sideBody');
   const link = (u, t, f, extra = '') => `<button class="sl" data-u="${esc(u)}" title="${esc(u)}">${f ? `<img src="${esc(f)}" alt="">` : `<span class="fav">•</span>`}<span class="notr">${esc(t || u)}</span>${extra}</button>`;
   if (sideTab === 'bm') {
-    const walk = (l, d) => l.map(n => n.type === 'folder' ? `<details ${d < 1 ? 'open' : ''} style="padding-left:${d * 10}px"><summary class="notr">${esc(['bar', 'other'].includes(n.id) ? T(n.title) : n.title)}</summary>${walk(n.children, d + 1)}</details>` : `<div style="padding-left:${d * 10}px">${link(n.url, n.title, n.fav)}</div>`).join('');
-    body.innerHTML = `<h4>${esc(T('Favoris'))}</h4>` + walk([BM.bar, BM.other], 0);
+    const q = SIDEQ.bm.trim().toLowerCase();
+    const FN = { bar: 'Barre personnelle', other: 'Autres marque-pages' };
+    const walk = (l, d) => l.map(n => n.type === 'folder' || n.children ? `<details ${d > 0 && !q ? '' : q ? 'open' : ''} style="padding-left:${d ? 12 : 0}px"><summary>${chev()}${ic(n.id === 'bar' ? 'star' : 'folder')}<span class="notr">${esc(FN[n.id] ? T(FN[n.id]) : n.title)}</span></summary>${walk(n.children || [], d + 1) || `<p class="hint" style="padding-left:28px">${esc(T('Dossier vide'))}</p>`}</details>` : `<div style="padding-left:${d ? 12 : 0}px">${link(n.url, n.title, n.fav)}</div>`).join('');
+    const flat = []; const f = l => l.forEach(n => (n.children ? f(n.children) : flat.push(n))); f([BM.bar, BM.other]);
+    body.innerHTML = sideSearch('sbQ', 'Rechercher dans les marque-pages', SIDEQ.bm) + `<div class="tree">` + (q ? (flat.filter(n => ((n.title || '') + ' ' + (n.url || '')).toLowerCase().includes(q)).map(n => link(n.url, n.title, n.fav)).join('') || `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`) : walk([BM.bar, BM.other], 0)) + `</div>`;
+    bindSideSearch('sbQ', 'bm');
   } else if (sideTab === 'hist') {
-    const h = (await B.call('br:historyRecent', 60).catch(() => [])) || [];
-    body.innerHTML = `<h4>${esc(T('Historique récent'))}</h4>` + h.map(x => link(x.url, x.title, x.fav)).join('') + `<button class="btn sm" data-page="history" style="margin-top:8px">${esc(T('Tout l\'historique'))}</button>`;
+    const h = (await B.call('br:historySide', SIDEQ.hist).catch(() => [])) || [];
+    const mode = SIDEQ.histSort;
+    const day = t => { const d = new Date(t), n = new Date(); const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()), n0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()); const k = Math.round((n0 - d0) / 864e5); const full = d.toLocaleDateString(CFG.lang || 'fr', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return k === 0 ? T('Aujourd\'hui') + ' – ' + full : k === 1 ? T('Hier') + ' – ' + full : full; };
+    const groups = new Map(), add = (g, x) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); };
+    let flat = null;
+    if (mode === 'site') { for (const x of h) add(hostOf(x.url) || x.url, x); }
+    else if (mode === 'datesite') { for (const x of h) add(day(x.t) + '\u0000' + (hostOf(x.url) || ''), x); }
+    else if (mode === 'visit') flat = h.slice(0, 300);
+    else if (mode === 'most') { const c = new Map(); for (const x of h) { const k = x.url.split('#')[0]; const o = c.get(k) || { ...x, n: 0 }; o.n++; c.set(k, o); } flat = [...c.values()].sort((a, b) => b.n - a.n).slice(0, 200); }
+    else for (const x of h) add(day(x.t), x);
+    const MODES = [['date', 'Date'], ['site', 'Site'], ['datesite', 'Date et site'], ['visit', 'Date de visite'], ['most', 'Les plus visités']];
+    body.innerHTML = sideSearch('shQ', 'Rechercher dans l\'historique', SIDEQ.hist, `<button class="icon-btn" id="shSort" title="${esc(T('Trier par'))}">${ic('more')}</button>`) +
+      (flat ? flat.map(x => link(x.url, x.title, x.fav, mode === 'most' && x.n > 1 ? `<small style="margin-left:auto;color:var(--dim)">${x.n}</small>` : '')).join('')
+        : [...groups].slice(0, 120).map(([g, L]) => { const [a, b] = g.split('\u0000'); const shut = SIDEQ.shut.has(g); return `<div class="hday ${shut ? 'shut' : ''}" data-hg="${esc(g)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg><span class="notr">${esc(b !== undefined ? b + ' — ' + a : a)}</span></div>${shut ? '' : L.slice(0, 80).map(x => link(x.url, x.title, x.fav)).join('')}`; }).join(''))
+      + (h.length ? '' : `<p class="hint">${esc(T(SIDEQ.hist ? 'Rien ne correspond.' : 'Aucune page visitée pour l\'instant.'))}</p>`) + `<button class="btn sm" data-page="history" style="margin-top:10px">${esc(T('Tout l\'historique'))}</button>`;
+    bindSideSearch('shQ', 'hist');
+    $('#shSort').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left - 150, r.bottom + 4, () => [{ title: 'Trier par :' }, ...MODES.map(([k, l]) => ({ label: l, icon: 'clock', check: mode === k, fn: () => { SIDEQ.histSort = k; localStorage.setItem('dryae-hsort', k); drawSide(); } })), '-', { label: 'Effacer l\'historique', icon: 'trash', fn: () => openPage('history') }]); };
+    body.querySelectorAll('[data-hg]').forEach(d => { d.onclick = () => { const g = d.dataset.hg; SIDEQ.shut.has(g) ? SIDEQ.shut.delete(g) : SIDEQ.shut.add(g); drawSide(); }; });
   } else if (sideTab === 'off') {
     const l = await B.call('br:offlineList').catch(() => []);
     body.innerHTML = `<h4>${esc(T('Pages hors ligne'))}</h4><p class="hint">${esc(T('Pages gardées sur ce PC, lisibles sans internet.'))}</p>` + (cur?.url && /^https?:/.test(cur.url) ? `<button class="btn sm primary" data-act="saveoff" style="margin:6px 0">${ic('save')}${esc(T('Garder cette page'))}</button>` : '') + (l.map(x => `<div class="slr">${link('off:' + x.id, x.title, x.fav)}<button class="icon-btn" data-deloff="${x.id}" title="${esc(T('Supprimer'))}">${ic('trash')}</button></div>`).join('') || `<p class="hint">${esc(T('Aucune page gardée.'))}</p>`);
@@ -406,15 +456,10 @@ async function drawSide() {
     await WORK.drawSide(sideTab, body);
   } else if (sideTab === 'lib') {
     await drawLib(body);
-  } else if (sideTab === 'tr') {
-    body.innerHTML = `<h4>${esc(T('Traducteur'))}</h4><textarea id="sTrIn" rows="6" style="width:100%" placeholder="${esc(T('Texte à traduire'))}"></textarea><div class="row" style="margin:6px 0;gap:6px"><button class="btn sm primary" id="sTrGo">${esc(T('Traduire'))}</button><button class="btn sm" id="sTrSel">${esc(T('Texte sélectionné dans la page'))}</button></div><div id="sTrOut" class="notr" style="white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px;min-height:60px"></div>`;
-    $('#sTrGo').onclick = async () => { const t = $('#sTrIn').value.trim(); if (!t) return; $('#sTrOut').textContent = '…'; try { const r = await B.call('br:trText', t); $('#sTrOut').textContent = r.text || r; } catch (e) { $('#sTrOut').textContent = String(e.message || e); } };
-    $('#sTrSel').onclick = async () => { const s = await cur?.wv?.executeJavaScript('String(getSelection())').catch(() => ''); if (s) { $('#sTrIn').value = s; $('#sTrGo').click(); } };
   }
   if (window.I18N?.translateDom) try { I18N.translateDom(S); } catch {}
 }
 $('#side').addEventListener('click', async e => {
-  const st = e.target.closest('[data-st]'); if (st) { if (st.dataset.st === 'x') return toggleSide(); sideTab = st.dataset.st; return drawSide(); }
   if (e.target.closest('[data-w]')) return; // espaces, collections et surlignages : gérés par work.js
   const d = e.target.closest('[data-deloff]'); if (d) { await B.call('br:offlineDel', d.dataset.deloff); return drawSide(); }
   const a = e.target.closest('[data-act]'); if (a && a.dataset.act === 'saveoff') return saveOffline();
@@ -426,7 +471,7 @@ $('#side').addEventListener('click', async e => {
 });
 // ---------------------------------------------------------------- 1.7.3 : bibliothèque « Mes BD »
 let LIB = null; const LIBF = { q: '', f: 'all' }; const libCovers = new Map();
-async function libCount() { try { LIB = await B.call('br:lib'); window.LIBN = LIB.items.length + LIB.follows.length; window.LIBNEWS = LIB.follows.reduce((n, f) => n + (f.news || 0), 0); drawBmBar(); } catch {} }
+async function libCount() { try { LIB = await B.call('br:lib'); window.LIBN = LIB.items.length + LIB.follows.length; window.LIBNEWS = LIB.follows.reduce((n, f) => n + (f.news || 0), 0); drawBmBar(); drawSideBar(); } catch {} }
 B.on('lib-changed', async () => { await libCount(); if ($('#side').classList.contains('on') && sideTab === 'lib' && !$('#side').contains(document.activeElement?.matches?.('input') ? document.activeElement : null)) drawSide(); });
 setTimeout(libCount, 1500);
 async function drawLib(body) {
@@ -702,7 +747,6 @@ $('#ntPanel').addEventListener('change', async e => {
 function applyVertical() { document.body.classList.toggle('vtabs', !!XS().vertical); }
 
 // ---------------------------------------------------------------- boutons, raccourcis, menus
-$('#bSide').onclick = () => toggleSide();
 $('#bQr').onclick = () => showQrPop();
 async function showQrPop() {
   if (!cur?.url || !/^https?:/.test(cur.url)) return;

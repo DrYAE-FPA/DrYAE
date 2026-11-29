@@ -50,6 +50,9 @@ function nextOf(f) {
     const i = L.indexOf(path.basename(f)); return i >= 0 && i + 1 < L.length ? path.join(d, L[i + 1]) : null;
   } catch { return null; }
 }
+function prevOf(f) {
+  try { const d = path.dirname(f); const L = fs.readdirSync(d).filter(n => FILE_RE.test(n)).sort(natural); const i = L.indexOf(path.basename(f)); return i > 0 ? path.join(d, L[i - 1]) : null; } catch { return null; }
+}
 // dossiers de la bibliothèque : fichiers trouvés (3 niveaux), et dossiers d'images (un album par dossier)
 function scanFolder(root) {
   const out = [];
@@ -116,4 +119,4 @@ function seenOn(url, r) {
 function readNews(id) { const f = D().follows.find(x => x.id === id); if (f) { f.news = []; save(); } }
 function followsList() { return D().follows; }
 
-module.exports = { init, opened, progress, mark, setRead, forget, nextOf, addFolder, removeFolder, refresh, view, cover, follow, unfollow, seenOn, readNews, followsList, CHAP_JS, keyOf, saveNow, D };
+module.exports = { init, opened, progress, mark, setRead, forget, nextOf, prevOf, addFolder, removeFolder, refresh, view, cover, follow, unfollow, seenOn, readNews, followsList, CHAP_JS, keyOf, saveNow, D };

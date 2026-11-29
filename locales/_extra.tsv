@@ -1963,3 +1963,66 @@ Livre	Book	Libro	Livro	Книга	كتاب
 Mes BD : bibliothèque avec couvertures et « Continuer la lecture »	My comics: library with covers and “Continue reading”	Mis cómics: biblioteca con portadas y «Seguir leyendo»	As minhas BD: biblioteca com capas e «Continuar a ler»	Мои комиксы: библиотека с обложками и «Продолжить чтение»	قصصي المصورة: مكتبة بالأغلفة و«متابعة القراءة»
 Nouveaux formats : EPUB, PDF comme une BD, TIFF, CBT, TAR…	New formats: EPUB, PDF as a comic, TIFF, CBT, TAR…	Nuevos formatos: EPUB, PDF como cómic, TIFF, CBT, TAR…	Novos formatos: EPUB, PDF como BD, TIFF, CBT, TAR…	Новые форматы: EPUB, PDF как комикс, TIFF, CBT, TAR…	صيغ جديدة: EPUB وPDF كقصة مصورة وTIFF وCBT وTAR…
 Contrôle multimédia sur tous les sites, sous-titres instantanés	Media control on every site, live captions	Control multimedia en todos los sitios, subtítulos instantáneos	Controlo multimédia em todos os sites, legendas instantâneas	Управление мультимедиа на всех сайтах, субтитры в реальном времени	التحكم في الوسائط على كل المواقع، ترجمة مصاحبة فورية
+Autres marque-pages	Other bookmarks	Otros marcadores	Outros marcadores	Другие закладки	إشارات مرجعية أخرى
+Le son de cette vidéo ne peut pas être lu par DrYAE (protégé par le site)	DrYAE cannot read this video's sound (protected by the site)	DrYAE no puede leer el sonido de este vídeo (protegido por el sitio)	O DrYAE não consegue ler o som deste vídeo (protegido pelo site)	DrYAE не может прочитать звук этого видео (защищено сайтом)	لا يستطيع DrYAE قراءة صوت هذا الفيديو (محمي من الموقع)
+Modèle de reconnaissance de la voix : téléchargement impossible ({0})	Speech recognition model: download failed ({0})	Modelo de reconocimiento de voz: no se pudo descargar ({0})	Modelo de reconhecimento de voz: transferência impossível ({0})	Модель распознавания речи: загрузка не удалась ({0})	نموذج التعرف على الصوت: تعذّر التنزيل ({0})
+Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %	Preparing speech recognition (only once, 45 MB): {0} %	Preparando el reconocimiento de voz (solo una vez, 45 MB): {0} %	A preparar o reconhecimento de voz (só uma vez, 45 MB): {0} %	Подготовка распознавания речи (один раз, 45 МБ): {0} %	تجهيز التعرف على الصوت (مرة واحدة، 45 م.ب): {0} %
+Enregistrer l'image de la vidéo à cet instant	Save the video's picture at this moment	Guardar la imagen del vídeo en este instante	Guardar a imagem do vídeo neste instante	Сохранить кадр видео в этот момент	حفظ صورة الفيديو في هذه اللحظة
+Pour toutes les vidéos : sous-titres de la vidéo, sinon la voix est reconnue sur le PC	For all videos: the video's subtitles, otherwise the voice is recognised on the PC	Para todos los vídeos: subtítulos del vídeo; si no, la voz se reconoce en el PC	Para todos os vídeos: legendas do vídeo; senão, a voz é reconhecida no PC	Для всех видео: субтитры видео, иначе речь распознаётся на ПК	لكل الفيديوهات: ترجمة الفيديو، وإلا يتم التعرف على الصوت على الحاسوب
+Traduire en	Translate into	Traducir a	Traduzir para	Перевести на	ترجمة إلى
+Paramètres des sous-titres	Caption settings	Ajustes de subtítulos	Definições das legendas	Настройки субтитров	إعدادات الترجمة المصاحبة
+Image de la vidéo enregistrée dans Images › DrYAE (et copiée)	Video picture saved in Pictures › DrYAE (and copied)	Imagen del vídeo guardada en Imágenes › DrYAE (y copiada)	Imagem do vídeo guardada em Imagens › DrYAE (e copiada)	Кадр видео сохранён в Изображения › DrYAE (и скопирован)	حُفظت صورة الفيديو في الصور › DrYAE (ونُسخت)
+Impossible de prendre l'image de cette vidéo	Unable to take this video's picture	No se puede tomar la imagen de este vídeo	Não é possível obter a imagem deste vídeo	Не удалось сделать кадр этого видео	تعذّر أخذ صورة هذا الفيديو
+Fin du chapitre	End of chapter	Fin del capítulo	Fim do capítulo	Конец главы	نهاية الفصل
+C’est le dernier chapitre disponible pour l’instant.	This is the last chapter available for now.	Es el último capítulo disponible por ahora.	É o último capítulo disponível por agora.	Это последняя доступная глава на данный момент.	هذا آخر فصل متاح حاليًا.
+Auto : ON	Auto: ON	Auto: ON	Auto: ON	Авто: ВКЛ	تلقائي: تشغيل
+Auto : OFF	Auto: OFF	Auto: OFF	Auto: OFF	Авто: ВЫКЛ	تلقائي: إيقاف
+Trier par :	Sort by:	Ordenar por:	Ordenar por:	Сортировать по:	الترتيب حسب:
+français	French	francés	francês	французский	الفرنسية
+anglais	English	inglés	inglês	английский	الإنجليزية
+espagnol	Spanish	español	espanhol	испанский	الإسبانية
+portugais	Portuguese	portugués	português	португальский	البرتغالية
+allemand	German	alemán	alemão	немецкий	الألمانية
+italien	Italian	italiano	italiano	итальянский	الإيطالية
+arabe	Arabic	árabe	árabe	арабский	العربية
+russe	Russian	ruso	russo	русский	الروسية
+japonais	Japanese	japonés	japonês	японский	اليابانية
+coréen	Korean	coreano	coreano	корейский	الكورية
+chinois	Chinese	chino	chinês	китайский	الصينية
+Date et site	Date and site	Fecha y sitio	Data e site	Дата и сайт	التاريخ والموقع
+Date de visite	Visit date	Fecha de visita	Data da visita	Дата посещения	تاريخ الزيارة
+Les plus visités	Most visited	Los más visitados	Os mais visitados	Самые посещаемые	الأكثر زيارة
+Petite	Small	Pequeña	Pequena	Маленький	صغير
+Moyenne	Medium	Mediana	Média	Средний	متوسط
+Grande	Large	Grande	Grande	Крупный	كبير
+Très grande	Very large	Muy grande	Muito grande	Очень крупный	كبير جدًا
+Noir	Black	Negro	Preto	Чёрный	أسود
+Noir transparent	Transparent black	Negro transparente	Preto transparente	Прозрачный чёрный	أسود شفاف
+Aucun (contour)	None (outline)	Ninguno (contorno)	Nenhum (contorno)	Нет (контур)	بلا (حدود)
+Taille des sous-titres	Caption size	Tamaño de los subtítulos	Tamanho das legendas	Размер субтитров	حجم الترجمة المصاحبة
+Fond des sous-titres	Caption background	Fondo de los subtítulos	Fundo das legendas	Фон субтитров	خلفية الترجمة المصاحبة
+Réglages	Settings	Ajustes	Definições	Настройки	الإعدادات
+Défilement	Scrolling	Desplazamiento	Deslocamento	Прокрутка	التمرير
+Sens	Direction	Sentido	Sentido	Направление	الاتجاه
+BD →	Comic →	Cómic →	BD →	Комикс →	قصة مصورة →
+← Manga	← Manga	← Manga	← Manga	← Манга	← مانغا
+Auto	Auto	Auto	Auto	Авто	تلقائي
+Fond	Background	Fondo	Fundo	Фон	الخلفية
+Hauteur de l'écran	Screen height	Altura de la pantalla	Altura do ecrã	Высота экрана	ارتفاع الشاشة
+▦ Miniatures	▦ Thumbnails	▦ Miniaturas	▦ Miniaturas	▦ Миниатюры	▦ مصغرات
+🔖 Marque-pages	🔖 Bookmarks	🔖 Marcapáginas	🔖 Marcadores	🔖 Закладки	🔖 العلامات
+🔍 Loupe	🔍 Magnifier	🔍 Lupa	🔍 Lupa	🔍 Лупа	🔍 المكبّر
+☀ Image	☀ Picture	☀ Imagen	☀ Imagem	☀ Изображение	☀ الصورة
+Astuce : un double-clic sur les pages lance ou arrête le défilement auto, sans revenir ici. Pour traduire : bouton « Traducteur de scans » de la barre d'outils.	Tip: double-click the pages to start or stop auto-scroll, without coming back here. To translate: “Scan translator” button in the toolbar.	Consejo: un doble clic en las páginas inicia o detiene el desplazamiento automático, sin volver aquí. Para traducir: botón «Traductor de escaneos» de la barra de herramientas.	Dica: um duplo clique nas páginas inicia ou para o deslocamento automático, sem voltar aqui. Para traduzir: botão «Tradutor de digitalizações» da barra de ferramentas.	Совет: двойной щелчок по страницам запускает или останавливает автопрокрутку. Для перевода: кнопка «Переводчик сканов» на панели инструментов.	نصيحة: النقر المزدوج على الصفحات يبدأ التمرير التلقائي أو يوقفه دون العودة إلى هنا. للترجمة: زر «مترجم الصفحات الممسوحة» في شريط الأدوات.
+‹ Précédent	‹ Previous	‹ Anterior	‹ Anterior	‹ Назад	‹ السابق
+Suivant ›	Next ›	Siguiente ›	Seguinte ›	Далее ›	التالي ›
+Plein écran (F) ; Échap pour sortir	Full screen (F); Esc to exit	Pantalla completa (F); Esc para salir	Ecrã inteiro (F); Esc para sair	Полный экран (F); Esc для выхода	ملء الشاشة (F)؛ Esc للخروج
+Vitesse du défilement automatique	Auto-scroll speed	Velocidad del desplazamiento automático	Velocidade do deslocamento automático	Скорость автопрокрутки	سرعة التمرير التلقائي
+Bleu nuit	Midnight blue	Azul noche	Azul-noite	Тёмно-синий	أزرق ليلي
+Crème	Cream	Crema	Creme	Кремовый	كريمي
+Taille des pages	Page size	Tamaño de las páginas	Tamanho das páginas	Размер страниц	حجم الصفحات
+Marque-page sur cette page (B) ; clic droit : ajouter ou retirer	Bookmark on this page (B); right-click: add or remove	Marcapáginas en esta página (B); clic derecho: añadir o quitar	Marcador nesta página (B); clique direito: adicionar ou retirar	Закладка на этой странице (B); правый клик: добавить или убрать	علامة على هذه الصفحة (B)؛ زر الفأرة الأيمن: إضافة أو إزالة
+Remonter en haut	Back to top	Volver arriba	Voltar ao topo	Наверх	العودة إلى الأعلى
+Rechercher dans les marque-pages	Search bookmarks	Buscar en los marcadores	Procurar nos marcadores	Поиск в закладках	البحث في الإشارات المرجعية
+Barre personnelle	Bookmarks toolbar	Barra personal	Barra pessoal	Панель закладок	الشريط الشخصي
+Aucune page visitée pour l'instant.	No pages visited yet.	Aún no hay páginas visitadas.	Ainda não há páginas visitadas.	Пока нет посещённых страниц.	لا توجد صفحات مزورة بعد.

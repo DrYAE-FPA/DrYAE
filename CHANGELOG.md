@@ -7,9 +7,9 @@
 Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bibliothèque « Mes BD » avec les couvertures, et un confort de lecture complet. Le nouveau « Contrôle multimédia » commande les vidéos et les sons de tous vos onglets, avec sous-titres instantanés.
 
 **Mes BD (bibliothèque)**
-- **Bibliothèque dans le panneau latéral**, ouverte par le bouton « Mes BD » tout à droite de la barre des favoris : les BD, mangas et livres ouverts avec DrYAE et ceux des dossiers que vous ajoutez, rangés par série, avec leur couverture.
+- **Bibliothèque « Mes BD »**, dernière icône de la nouvelle barre latérale de droite : les BD, mangas et livres ouverts avec DrYAE et ceux des dossiers que vous ajoutez, rangés par série, avec leur couverture.
 - **Continuer la lecture** : DrYAE retient la page où vous vous êtes arrêté ; lu, en cours, non lu ; recherche et filtres ; clic droit : marquer comme lu ou non lu, afficher dans le dossier, retirer.
-- **Suivre une série** : sur la page d'une série d'un site, « Suivre cette série ». DrYAE vérifie la page toutes les 6 heures et signale les nouveaux chapitres (pastille sur « Mes BD » et notification).
+- **Suivre une série** : sur la page d'une série d'un site, « Suivre cette série ». DrYAE vérifie la page toutes les 6 heures et signale les nouveaux chapitres (pastille sur l'icône « Mes BD » et notification).
 - **Télécharger ce chapitre (.cbz)** depuis le panneau, pour la page affichée.
 - Tout reste sur votre PC.
 
@@ -24,6 +24,7 @@ Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bi
 - « Ouvrir avec DrYAE » propose aussi ces formats. Les .zip, .rar et .7z sont seulement proposés dans « Ouvrir avec », jamais choisis par défaut.
 
 **Confort de lecture**
+- **Nouvelle présentation du lecteur** : chapitre, réglages (affichage, sens, défilement auto et vitesse, fond bleu nuit / crème / noir, largeur des pages, outils), plein écran, boutons « Précédent » et « Suivant » (chapitre ou tome), fin de chapitre et bouton rond pour remonter. Sur un écran étroit, les réglages se déroulent avec le bouton « Réglages ». Double-clic sur les pages : défilement auto.
 - **Miniatures** de toutes les pages, par chapitre (touche M).
 - **Chapitre suivant** : à la fin d'un fichier, le fichier suivant du dossier s'ouvre tout seul après quelques secondes (Échap pour rester).
 - **Double page intelligente** : la couverture seule, les pages déjà doubles seules.
@@ -31,13 +32,19 @@ Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bi
 - **Loupe** (touche Z), **réglages de l'image** (luminosité, contraste, couleurs, lumière chaude, inverser), **défilement automatique** pour les webtoons (touche A, + et − pour la vitesse), **plein écran sans barre** (touche F), **marque-pages** (touche B).
 
 **Contrôle multimédia (nouvelle extension, remplace « Image dans l'image »)**
-- Dès qu'un onglet a une vidéo ou un son, un bouton apparaît dans la barre. Une carte par onglet : image, site, titre, artiste, lecture / pause, reculer / avancer de 10 s, barre de progression, morceau précédent / suivant (quand le site les propose), couper le son, vitesse, et détacher la vidéo dans une petite fenêtre. Clic sur le titre : on va à l'onglet.
+- Dès qu'un onglet a une vidéo ou un son, un bouton apparaît dans la barre. Une carte par onglet, comme dans Chrome : image, site, titre, artiste, gros bouton lecture / pause, reculer / avancer de 10 s, barre de progression, morceau précédent / suivant (quand le site les propose), et détacher la vidéo dans une petite fenêtre. Clic sur le titre : on va à l'onglet.
+- **Image de la vidéo** : un bouton enregistre l'image de la vidéo à l'instant affiché (dans Images › DrYAE, et copiée).
 - **Sur tous les sites** : aussi les lecteurs intégrés dans un cadre d'un autre site, les flux en direct et les lecteurs sans boutons du navigateur.
-- **Télécharger** : bouton sur chaque carte pour télécharger la vidéo de l'onglet avec DrYAE.
-- **Sous-titres instantanés** et **Traduction instantanée** : les paroles de la vidéo s'affichent dans une bande sous la vidéo, traduites dans votre langue si vous le voulez. Ils viennent des sous-titres de la vidéo (y compris les sous-titres automatiques des grands sites).
+- **Sous-titres instantanés** et **Traduction instantanée** (avec le choix de la langue), pour toutes les vidéos : les paroles s'affichent dans une bande sous la vidéo. Elles viennent des sous-titres de la vidéo ; sans sous-titres, **la voix est reconnue sur votre PC** (modèle Whisper « tiny », licence MIT, environ 45 Mo téléchargés une seule fois ; le son n'est jamais envoyé). Taille et fond des sous-titres dans les paramètres.
+
+**Barre latérale à droite (comme Firefox)**
+- Une barre d'icônes toujours visible tout à droite : Favoris, Historique, Espaces de travail, Collections, Hors ligne, Notes, et Mes BD en dernier. Le bouton « Panneau latéral » de la barre d'outils disparaît (le traducteur reste dans la barre d'outils).
+- Favoris : recherche, « Barre personnelle » et « Autres marque-pages » en dossiers. Historique : recherche, groupé par jour, tri par date, site, date et site, date de visite ou pages les plus visitées.
+- « Autres marque-pages » tout à droite de la barre des favoris.
 
 **Lumières tamisées**
 - Le bouton de la barre éteint ou rallume en 1 clic ; 2 clics ouvrent les réglages (opacité, couleur, mode nuit, vidéo…). Le gros bouton du panneau disparaît.
+- Le voile suit maintenant la taille de la fenêtre (fenêtre réduite, agrandie, plein écran) : plus besoin d'éteindre et de rallumer.
 
 **Signalements**
 - Un problème détecté par DrYAE arrive avec une description déjà écrite (ce que DrYAE a vu, quand, sur quel site) et trois petites questions à compléter.
@@ -49,9 +56,9 @@ Ne téléchargez que ce que vous avez le droit de copier.
 A real reader for comics, manga and books: many more formats, a "My comics" library with covers, and full reading comfort. The new "Media control" commands the videos and sounds of all your tabs, with live captions.
 
 **My comics (library)**
-- **Library in the side panel**, opened by the "My comics" button at the far right of the bookmarks bar: comics, manga and books opened with DrYAE and those in the folders you add, sorted by series, with their cover.
+- **"My comics" library**, last icon of the new side bar on the right: comics, manga and books opened with DrYAE and those in the folders you add, sorted by series, with their cover.
 - **Continue reading**: DrYAE remembers the page where you stopped; read, in progress, unread; search and filters; right-click: mark as read or unread, show in folder, remove.
-- **Follow a series**: on a series page of a site, "Follow this series". DrYAE checks the page every 6 hours and tells you about new chapters (badge on "My comics" and notification).
+- **Follow a series**: on a series page of a site, "Follow this series". DrYAE checks the page every 6 hours and tells you about new chapters (badge on the "My comics" icon and notification).
 - **Download this chapter (.cbz)** from the panel, for the page shown.
 - Everything stays on your PC.
 
@@ -66,6 +73,7 @@ A real reader for comics, manga and books: many more formats, a "My comics" libr
 - "Open with DrYAE" also offers these formats. .zip, .rar and .7z are only offered in "Open with", never chosen by default.
 
 **Reading comfort**
+- **New reader layout**: chapter, settings (display, direction, auto-scroll and speed, midnight blue / cream / black background, page width, tools), full screen, "Previous" and "Next" buttons (chapter or volume), end of chapter and a round back-to-top button. On a narrow screen, the settings unfold with the "Settings" button. Double-click the pages: auto-scroll.
 - **Thumbnails** of all pages, by chapter (M key).
 - **Next chapter**: at the end of a file, the next file of the folder opens by itself after a few seconds (Esc to stay).
 - **Smart double page**: the cover alone, pages that are already double alone.
@@ -73,13 +81,19 @@ A real reader for comics, manga and books: many more formats, a "My comics" libr
 - **Magnifier** (Z key), **image settings** (brightness, contrast, colours, warm light, invert), **auto-scroll** for webtoons (A key, + and − for speed), **clean full screen** (F key), **bookmarks** (B key).
 
 **Media control (new extension, replaces "Picture in picture")**
-- As soon as a tab has a video or a sound, a button appears in the toolbar. One card per tab: picture, site, title, artist, play / pause, back / forward 10 s, progress bar, previous / next track (when the site offers them), mute, speed, and detach the video into a small window. Click the title to go to the tab.
+- As soon as a tab has a video or a sound, a button appears in the toolbar. One card per tab, as in Chrome: picture, site, title, artist, big play / pause button, back / forward 10 s, progress bar, previous / next track (when the site offers them), and detach the video into a small window. Click the title to go to the tab.
+- **Video picture**: a button saves the video's picture at the moment shown (in Pictures › DrYAE, and copied).
 - **On every site**: also players embedded in a frame from another site, live streams and players without the browser's buttons.
-- **Download**: a button on each card downloads the tab's video with DrYAE.
-- **Live captions** and **Live translate**: the video's words show in a band under the video, translated into your language if you want. They come from the video's subtitles (including the automatic subtitles of big sites).
+- **Live captions** and **Live translate** (with the choice of language), for all videos: the words show in a band under the video. They come from the video's subtitles; without subtitles, **the voice is recognised on your PC** (Whisper "tiny" model, MIT license, about 45 MB downloaded only once; the sound is never sent). Caption size and background in the settings.
+
+**Side bar on the right (as in Firefox)**
+- A bar of icons always visible at the far right: Bookmarks, History, Workspaces, Collections, Offline, Notes, and My comics last. The "Side panel" toolbar button is gone (the translator stays in the toolbar).
+- Bookmarks: search, "Bookmarks toolbar" and "Other bookmarks" as folders. History: search, grouped by day, sorted by date, site, date and site, visit date or most visited pages.
+- "Other bookmarks" at the far right of the bookmarks bar.
 
 **Dimmed lights**
 - The toolbar button dims or restores in 1 click; 2 clicks open the settings (opacity, colour, night mode, video…). The big button in the panel is gone.
+- The veil now follows the window size (smaller window, bigger window, full screen): no need to turn it off and on again.
 
 **Reports**
 - A problem detected by DrYAE comes with a description already written (what DrYAE saw, when, on which site) and three short questions to fill in.

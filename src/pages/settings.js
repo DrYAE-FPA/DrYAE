@@ -211,6 +211,10 @@ function draw() {
       ${(L.nightHosts || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-night="${esc(h)}">${ic('x')}</button></div>`).join('')}`, 'Assombrit la page autour de la vidéo. Cliquez à côté de la vidéo ou appuyez sur Échap pour rallumer.') +
     sec('pip', 'Contrôle multimédia', `
       ${modRow('pip')}
+      ${row('Sous-titres instantanés', 'Pour toutes les vidéos : les sous-titres de la vidéo quand il y en a, sinon la voix est reconnue sur ce PC (modèle de 45 Mo téléchargé une seule fois ; le son n\'est jamais envoyé).', swk('liveCaption.on', !!(b.liveCaption || {}).on))}
+      ${row('Traduction instantanée', '', swk('liveCaption.tr', !!(b.liveCaption || {}).tr))}
+      ${row('Taille des sous-titres', '', selk('liveCaption.size', [['s', 'Petite'], ['m', 'Moyenne'], ['l', 'Grande'], ['xl', 'Très grande']], (b.liveCaption || {}).size || 'm'))}
+      ${row('Fond des sous-titres', '', selk('liveCaption.bg', [['dark', 'Noir'], ['soft', 'Noir transparent'], ['none', 'Aucun (contour)']], (b.liveCaption || {}).bg || 'dark'))}
       ${row('Position du bouton sur les vidéos', '', sel('pipSide', [['left', 'En haut à gauche'], ['right', 'En haut à droite']], P.side || 'left'))}
       ${row('Sites où le bouton est masqué', '', '')}
       ${(P.hidden || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-piph="${esc(h)}">${ic('x')}</button></div>`).join('')}`, 'Un bouton apparaît quand la souris passe sur une vidéo : la vidéo continue dans une petite fenêtre au-dessus des autres.') +

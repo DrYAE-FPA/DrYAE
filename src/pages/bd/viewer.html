@@ -6,24 +6,34 @@
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
-<header id="bar">
-  <b id="title" class="notr">…</b>
-  <select id="chap" title="Chapitre" hidden></select>
-  <span class="grow"></span>
-  <button id="prev" title="Page précédente (←)">‹</button>
-  <span id="num" class="notr">0 / 0</span>
-  <button id="next" title="Page suivante (→)">›</button>
-  <select id="mode" title="Affichage"><option value="scroll">Défilement continu</option><option value="page">Page par page</option><option value="double">Deux pages</option></select>
-  <select id="dir" title="Sens de lecture"><option value="ltr">Gauche → droite (BD)</option><option value="rtl">Droite → gauche (manga)</option></select>
-  <select id="fit" title="Taille"><option value="width">Largeur</option><option value="height">Hauteur</option><option value="orig">Taille réelle</option></select>
-  <span class="sep"></span>
-  <button id="bThumbs" class="ib" title="Miniatures de toutes les pages (M)">▦</button>
-  <button id="bMark" class="ib" title="Marque-page sur cette page (B)">🔖</button>
-  <button id="bZoom" class="ib" title="Loupe (Z)">🔍</button>
-  <button id="bLook" class="ib" title="Réglages de l'image (luminosité, contraste…)">☀</button>
-  <button id="bAuto" class="ib" title="Défilement automatique, pour les webtoons (A) ; + et − : vitesse">▶</button>
-  <button id="bFull" class="ib" title="Plein écran sans barre (F) ; Échap pour sortir">⛶</button>
-</header>
+<div class="wrap">
+<section id="top" class="card">
+  <div class="r1">
+    <span class="cap">Chapitre</span>
+    <select id="chap" title="Chapitre"></select>
+    <b id="title" class="notr">…</b>
+    <span class="grow"></span>
+    <button id="bSet" class="big" aria-expanded="false"><span class="ico">⚙</span> Réglages</button>
+    <button id="bFull" class="big" title="Plein écran (F) ; Échap pour sortir"><span class="ico">⛶</span> Plein écran</button>
+  </div>
+  <div id="settings">
+    <div class="grp"><span class="cap">Affichage</span><span class="seg" id="segMode"><button data-v="scroll">Défilement</button><button data-v="page">Page par page</button><button data-v="double">Deux pages</button></span></div>
+    <div class="grp"><span class="cap">Sens</span><span class="seg" id="segDir"><button data-v="ltr">BD →</button><button data-v="rtl">← Manga</button></span></div>
+    <div class="grp"><span class="cap">Auto</span><button id="bAuto" title="Défilement automatique, pour les webtoons (A) ; + et − : vitesse">Auto : OFF</button><select id="autoSpd" title="Vitesse du défilement automatique"><option value="0.5">×0,5</option><option value="1">×1</option><option value="1.5">×1,5</option><option value="2">×2</option><option value="3">×3</option></select></div>
+    <div class="grp"><span class="cap">Fond</span><span class="dots" id="bg"><button data-v="blue" title="Bleu nuit"></button><button data-v="cream" title="Crème"></button><button data-v="black" title="Noir"></button></span></div>
+    <div class="grp"><span class="cap">Largeur</span><select id="fit" title="Taille des pages"><option value="100">100 %</option><option value="90">90 %</option><option value="80">80 %</option><option value="70">70 %</option><option value="60">60 %</option><option value="50">50 %</option><option value="height">Hauteur de l'écran</option><option value="orig">Taille réelle</option></select></div>
+    <div class="grp"><span class="cap">Outils</span><button id="bThumbs" title="Miniatures de toutes les pages (M)">▦ Miniatures</button><button id="bMark" title="Marque-page sur cette page (B) ; clic droit : ajouter ou retirer">🔖 Marque-pages</button><button id="bZoom" title="Loupe (Z)">🔍 Loupe</button><button id="bLook" title="Réglages de l'image (luminosité, contraste…)">☀ Image</button></div>
+    <p class="tip" id="hint">Astuce : un double-clic sur les pages lance ou arrête le défilement auto, sans revenir ici. Pour traduire : bouton « Traducteur de scans » de la barre d'outils.</p>
+  </div>
+  <select id="mode" hidden><option value="scroll">Défilement continu</option><option value="page">Page par page</option><option value="double">Deux pages</option></select>
+  <select id="dir" hidden><option value="ltr">Gauche → droite (BD)</option><option value="rtl">Droite → gauche (manga)</option></select>
+</section>
+<nav class="card navb" id="navTop">
+  <button class="chp" data-ch="-1">‹ Précédent</button>
+  <div class="mid"><b class="chn notr"></b><span class="pgs"><button id="prev" title="Page précédente (←)">‹</button><span id="num" class="notr">0 / 0</span><button id="next" title="Page suivante (→)">›</button></span></div>
+  <button class="chp" data-ch="1">Suivant ›</button>
+</nav>
+</div>
 <div id="look" class="panel" hidden>
   <label><span>Luminosité</span><input type="range" id="lkB" min="50" max="150" value="100"></label>
   <label><span>Contraste</span><input type="range" id="lkC" min="50" max="150" value="100"></label>
@@ -34,9 +44,16 @@
 </div>
 <div id="marks" class="panel" hidden></div>
 <div id="thumbs" hidden></div>
-<p id="hint">Pour traduire : bouton « Traducteur de scans » de la barre d'outils. Les pages suivantes sont traduites à l'avance pendant que vous lisez.</p>
 <main id="pages"></main>
-<div id="end" hidden><b>Fin</b><span id="endNext"></span><button id="endGo" hidden>Chapitre suivant →</button><small id="endCount"></small></div>
+<div class="wrap">
+<section id="end" class="card" hidden><b id="endTitle">Fin</b><span id="endNext"></span><button id="endGo" hidden>Chapitre suivant →</button><small id="endCount"></small></section>
+<nav class="card navb" id="navBot">
+  <button class="chp" data-ch="-1">‹ Précédent</button>
+  <div class="mid"><b class="chn notr"></b></div>
+  <button class="chp" data-ch="1">Suivant ›</button>
+</nav>
+</div>
+<button id="up" title="Remonter en haut" hidden>↑</button>
 <div id="lens" hidden></div>
 <script src="viewer.js"></script>
 </body>

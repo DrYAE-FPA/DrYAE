@@ -28,14 +28,16 @@ async function load() {
   for (let i = 0; i < count; i++) { const im = document.createElement('img'); im.alt = info.pages[i] || String(i + 1); im.dataset.i = i; im.decoding = 'async'; if (!pdf) { im.loading = i < 3 ? 'eager' : 'lazy'; im.src = '_img?id=' + id + '&i=' + i; } im.onload = () => { if (mode() === 'double') show(); }; box.appendChild(im); }
   if (pdf) { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && drawPdf(+e.target.dataset.i)), { rootMargin: '150% 0px' }); imgs().forEach(im => io.observe(im)); }
   // chapitres (dossiers ou archives dans l'archive)
+  $('#chap').hidden = !info.chapters?.length;
   if (info.chapters?.length) { const c = $('#chap'); c.hidden = false; c.innerHTML = info.chapters.map((x, k) => `<option value="${x.start}">${esc(x.name || tr('Chapitre') + ' ' + (k + 1))}</option>`).join(''); c.onchange = () => { go(+c.value, true); c.blur(); }; }
   // 1.7.1 : images ouvertes depuis l'ordinateur : une image à la fois, à la hauteur de l'écran (réglages gardés à part de ceux des BD)
   const K = info.image ? 'img.' : 'bd.';
   $('#mode').value = get(K + 'mode', info.image ? 'page' : 'scroll');
   $('#dir').value = get('bd.dir:' + info.key, info.meta?.rtl ? 'rtl' : get('bd.dir', 'ltr'));
-  $('#fit').value = get(K + 'fit', info.image ? 'height' : 'width');
+  const fv = get(K + 'fit', info.image ? 'height' : '100'); $('#fit').value = fv === 'width' ? '100' : fv; if (!$('#fit').value) $('#fit').value = '100';
+  setBg(get('bd.bg', 'blue')); $('#autoSpd').value = get('bd.autoMul', '1');
   look(); apply(); go(startAt != null ? startAt : +get('bd.pos:' + info.key, 0), true);
-  drawMarks(); nextInfo();
+  drawMarks(); nextInfo(); chapUi();
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const drawing = new Set();
@@ -52,9 +54,12 @@ async function drawPdf(i) {
 function apply() {
   const m = mode(), d = $('#dir').value, f = $('#fit').value;
   document.body.classList.remove(...[...document.body.classList].filter(c => /^(mode-|fit-|ltr$|rtl$)/.test(c)));
-  document.body.classList.add('mode-' + m, 'fit-' + f, d);
+  const fk = /^\d+$/.test(f) ? 'width' : f; $('#pages').style.setProperty('--w', /^\d+$/.test(f) ? f : 100);
+  document.body.classList.add('mode-' + m, 'fit-' + fk, d);
+  document.querySelectorAll('#segMode button').forEach(b => b.classList.toggle('on', b.dataset.v === m));
+  document.querySelectorAll('#segDir button').forEach(b => b.classList.toggle('on', b.dataset.v === d));
   const K = info?.image ? 'img.' : 'bd.'; set(K + 'mode', m); set(K + 'fit', f); if (info) set('bd.dir:' + info.key, d);
-  $('#bAuto').hidden = m !== 'scroll'; if (m !== 'scroll') autoStop();
+  $('#bAuto').disabled = m !== 'scroll'; if (m !== 'scroll') autoStop();
   show();
 }
 // ---------- double page intelligente : couverture seule, pages larges (double page déjà dessinée) seules ----------
@@ -66,6 +71,7 @@ function show() {
   L.forEach((im, i) => { const on = m === 'scroll' || (i >= cur && i < cur + n); im.classList.toggle('on', on); im.classList.toggle('solo', n === 1); const ah = m !== 'scroll' && i >= cur + n && i < cur + n + 3; im.classList.toggle('ahead', ah); if (ah && !pdf) im.loading = 'eager'; if ((on || ah) && pdf) drawPdf(i); });
   $('#num').textContent = `${cur + 1} / ${L.length}`;
   if (info?.chapters?.length) { const c = info.chapters.filter(x => x.start <= cur).pop(); if (c) $('#chap').value = String(c.start); }
+  chapUi();
   $('#bMark').classList.toggle('on', marks().includes(cur));
   if (info) { set('bd.pos:' + info.key, cur); progress(); }
   const last = cur + n >= L.length;
@@ -85,6 +91,37 @@ const back = () => { if (mode() !== 'double') return go(cur - 1, true); let j = 
 $('#next').onclick = () => (rtl() ? back() : fwd());
 $('#prev').onclick = () => (rtl() ? fwd() : back());
 ['#mode', '#dir', '#fit'].forEach(s => $(s).onchange = () => { if (s === '#dir') set('bd.dir', $('#dir').value); apply(); go(cur, true); $(s).blur(); });
+// boutons « Lecture » et « Sens » (les listes cachées #mode et #dir gardent la valeur)
+document.querySelectorAll('#segMode button').forEach(b => (b.onclick = () => { $('#mode').value = b.dataset.v; $('#mode').onchange(); }));
+document.querySelectorAll('#segDir button').forEach(b => (b.onclick = () => { $('#dir').value = b.dataset.v; $('#dir').onchange(); }));
+// fond : bleu nuit, crème, noir
+function setBg(v) { document.body.classList.remove('bg-blue', 'bg-cream', 'bg-black'); document.body.classList.add('bg-' + v); document.querySelectorAll('#bg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); set('bd.bg', v); }
+document.querySelectorAll('#bg button').forEach(b => (b.onclick = () => setBg(b.dataset.v)));
+// écran étroit : « Réglages » déroule les réglages
+$('#bSet').onclick = () => { const o = $('#settings').classList.toggle('open'); $('#bSet').setAttribute('aria-expanded', o); };
+// ---------- chapitres : précédent / suivant (chapitre dans le fichier, sinon fichier voisin du dossier) ----------
+let prv = null;
+const chapIdx = () => { const C = info?.chapters || []; let k = -1; C.forEach((c, i) => { if (c.start <= cur) k = i; }); return k; };
+function chapUi() {
+  if (!info) return;
+  const C = info.chapters || [], k = chapIdx();
+  const name = C.length && k >= 0 ? (C[k].name || tr('Chapitre') + ' ' + (k + 1)) : info.name;
+  document.querySelectorAll('.navb .chn').forEach(e => (e.textContent = name));
+  document.querySelectorAll('.chp[data-ch="-1"]').forEach(b => (b.disabled = !(C.length && k > 0) && !prv?.id));
+  document.querySelectorAll('.chp[data-ch="1"]').forEach(b => (b.disabled = !(C.length && k < C.length - 1) && !nxt?.id));
+  $('#endTitle').textContent = tr('Fin du chapitre') + ' ' + name;
+}
+function chapGo(d) {
+  const C = info.chapters || [], k = chapIdx();
+  if (C.length && C[k + d]) return go(C[k + d].start, true);
+  const o = d > 0 ? nxt : prv; if (!o?.id) return;
+  location.replace((o.book ? 'book.html#' : 'viewer.html#') + o.id); location.reload();
+}
+document.querySelectorAll('.chp').forEach(b => (b.onclick = () => chapGo(+b.dataset.ch)));
+$('#up').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+addEventListener('scroll', () => { $('#up').hidden = scrollY < 500; }, { passive: true });
+// double-clic sur les pages : lance ou arrête le défilement automatique
+$('#pages').addEventListener('dblclick', e => { if (mode() !== 'scroll' || lensOn) return; e.preventDefault(); getSelection()?.removeAllRanges?.(); autoToggle(); });
 
 // ---------- espace intelligent : descend d'un écran, puis passe à la page suivante quand on est en bas ----------
 function space(backward) {
@@ -128,9 +165,11 @@ function progress() { clearTimeout(progT); progT = setTimeout(() => fetch(`_prog
 let nxt = null, endT = 0, endN = 0;
 async function nextInfo() {
   try { nxt = await (await fetch('_next?id=' + id)).json(); } catch { nxt = null; }
+  try { prv = await (await fetch('_prev?id=' + id)).json(); } catch { prv = null; }
   $('#end').hidden = false;
   if (nxt && nxt.name) { $('#endNext').textContent = tr('Suivant :') + ' ' + nxt.name; $('#endGo').hidden = false; }
-  else $('#endNext').textContent = tr('Dernier fichier de ce dossier');
+  else $('#endNext').textContent = tr('C’est le dernier chapitre disponible pour l’instant.');
+  chapUi();
 }
 $('#endGo').onclick = () => endGo(true);
 function endGo(now) { if (!nxt?.id) return; if (!now) return; location.replace((nxt.book ? 'book.html#' : 'viewer.html#') + nxt.id); location.reload(); }
@@ -189,7 +228,6 @@ let lensOn = false;
 function lensToggle() { lensOn = !lensOn; $('#bZoom').classList.toggle('on', lensOn); if (!lensOn) $('#lens').hidden = true; document.body.style.cursor = lensOn ? 'crosshair' : ''; }
 $('#bZoom').onclick = lensToggle;
 addEventListener('mousemove', e => {
-  const bar = $('#bar'); if (document.body.classList.contains('clean')) bar.classList.toggle('peek', e.clientY < 40 || bar.matches(':hover'));
   if (!lensOn) return;
   const im = e.target.tagName === 'IMG' && e.target.closest('#pages') ? e.target : null, L = $('#lens');
   if (!im || !im.src) { L.hidden = true; return; }
@@ -201,11 +239,12 @@ addEventListener('mousemove', e => {
 
 // ---------- défilement automatique (webtoons) ----------
 let autoRaf = 0, autoLast = 0;
-const autoPx = () => +get('bd.autoSpeed', '60');
+const autoPx = () => 60 * (+$('#autoSpd').value || 1);
 function autoFrame(t) { if (!autoRaf) return; const dt = autoLast ? (t - autoLast) / 1000 : 0; autoLast = t; scrollBy(0, autoPx() * dt); if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { autoStop(); endArm(); return; } autoRaf = requestAnimationFrame(autoFrame); }
-function autoToggle() { if (mode() !== 'scroll') return; if (autoRaf) return autoStop(); autoLast = 0; autoRaf = requestAnimationFrame(autoFrame); $('#bAuto').classList.add('on'); $('#bAuto').textContent = '⏸'; }
-function autoStop() { cancelAnimationFrame(autoRaf); autoRaf = 0; $('#bAuto').classList.remove('on'); $('#bAuto').textContent = '▶'; }
-function autoSpeed(d) { const v = Math.max(15, Math.min(600, Math.round(autoPx() * (d > 0 ? 1.25 : 0.8)))); set('bd.autoSpeed', v); $('#bAuto').title = tr('Défilement automatique') + ' : ' + v + ' px/s'; }
+function autoToggle() { if (mode() !== 'scroll') return; if (autoRaf) return autoStop(); autoLast = 0; autoRaf = requestAnimationFrame(autoFrame); $('#bAuto').classList.add('on'); $('#bAuto').textContent = tr('Auto : ON'); }
+function autoStop() { cancelAnimationFrame(autoRaf); autoRaf = 0; $('#bAuto').classList.remove('on'); $('#bAuto').textContent = tr('Auto : OFF'); }
+function autoSpeed(d) { const o = [...$('#autoSpd').options], k = o.findIndex(x => x.selected); const n = Math.max(0, Math.min(o.length - 1, k + (d > 0 ? 1 : -1))); $('#autoSpd').value = o[n].value; set('bd.autoMul', o[n].value); }
+$('#autoSpd').onchange = () => { set('bd.autoMul', $('#autoSpd').value); $('#autoSpd').blur(); };
 $('#bAuto').onclick = autoToggle;
 addEventListener('wheel', () => { if (autoRaf) { autoLast = 0; } }, { passive: true });
 
@@ -214,6 +253,6 @@ function full() {
   if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
   document.documentElement.requestFullscreen().catch(() => {});
 }
-document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; document.body.classList.toggle('clean', on); $('#bFull').classList.toggle('on', on); $('#bar').classList.remove('peek'); });
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('#bFull').classList.toggle('on', on); });
 $('#bFull').onclick = full;
 load();

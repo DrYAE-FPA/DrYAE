@@ -1,0 +1,49 @@
+// 1.7.3 : barre latérale à droite comme Firefox (Favoris, Historique… Mes BD en dernier, plus de Traducteur),
+// recherche, tri de l'historique ; « Autres marque-pages » au bout de la barre des favoris ; lumières tamisées
+// qui suivent la taille de la fenêtre
+const { _electron } = require('playwright'); const fs = require('fs'); const path = require('path'); const http = require('http');
+const ROOT = path.resolve(__dirname, '..');
+const ok = (n, v, x) => console.log((v ? 'OK  ' : 'ÉCHEC ') + n, x !== undefined ? JSON.stringify(x).slice(0, 300) : '');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const srv = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(`<title>Page ${q.url}</title><h1>${q.url}</h1><video src="/none" style="width:400px;height:220px;background:#000"></video>`); }).listen(0);
+  const P = srv.address().port;
+  const HOME = '/tmp/claude-0/uihome-v173side'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
+  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'browser', browser: { showBookmarksBar: true, modules: { lights: { installed: true, enabled: true, pinned: true } } } }));
+  const app = await _electron.launch({ args: ['.', '--no-sandbox'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });
+  await app.firstWindow(); await wait(2500);
+  let b; for (let i = 0; i < 40 && !b; i++) { b = app.windows().find(x => x.url().includes('browser.html')); await wait(250); }
+  for (const p of ['/a', '/b', '/a', '/c']) { await b.evaluate(u => navigate(cur, u), `http://127.0.0.1:${P}${p}`); await wait(900); }
+  const strip = await b.evaluate(() => [...document.querySelectorAll('#sideBar [data-st]')].map(x => x.dataset.st));
+  ok('barre de droite : Favoris en premier, Historique ensuite, Mes BD en dernier, pas de Traducteur', strip[0] === 'bm' && strip[1] === 'hist' && strip[strip.length - 1] === 'lib' && !strip.includes('tr'), strip);
+  ok('plus de bouton « panneau latéral » dans la barre d\'outils', await b.evaluate(() => !document.querySelector('#bSide')));
+  await b.click('#sideBar [data-st=hist]'); await wait(900);
+  let h = await b.evaluate(() => ({ title: document.querySelector('#sideTitle').textContent, day: document.querySelector('#sideBody .hday')?.textContent, n: document.querySelectorAll('#sideBody .sl').length, search: !!document.querySelector('#shQ') }));
+  ok('Historique : titre, recherche, groupé par jour (« Aujourd\'hui – … »)', h.title === 'Historique' && h.search && /Aujourd'hui/.test(h.day) && h.n >= 3, h);
+  await b.click('#shSort'); await wait(400);
+  const menu = await b.evaluate(() => [...document.querySelectorAll('#menu .mi, #menu button, #menu .item')].map(x => x.textContent.trim()).filter(Boolean));
+  ok('menu « Trier par » : Date, Site, Date et site, Date de visite, Les plus visités, Effacer l\'historique', ['Date', 'Site', 'Date et site', 'Date de visite', 'Les plus visités', 'Effacer l\'historique'].every(x => menu.some(m => m.includes(x))), menu);
+  await b.evaluate(() => { const m = [...document.querySelectorAll('#menu .mi, #menu button, #menu .item')].find(x => /Les plus visités/.test(x.textContent)); m && m.click(); }); await wait(700);
+  h = await b.evaluate(() => [...document.querySelectorAll('#sideBody .sl')].map(x => x.textContent.trim()));
+  ok('« Les plus visités » : /a (2 visites) en premier', /\/a/.test(h[0] || '') && /2$/.test(h[0] || ''), h);
+  if (process.env.SHOT) await b.screenshot({ path: '/tmp/side-hist.png' });
+  await b.evaluate(() => { SIDEQ.histSort = 'date'; });
+  // favoris : arbre Barre personnelle / Autres marque-pages
+  await b.evaluate(() => B.call('br:bmAdd', { url: 'https://example.org/', title: 'Exemple', parentId: 'other' }).catch(() => null));
+  await b.click('#sideBar [data-st=bm]'); await wait(900);
+  const f = await b.evaluate(() => ({ title: document.querySelector('#sideTitle').textContent, folders: [...document.querySelectorAll('#sideBody .tree summary')].map(x => x.textContent.trim()), search: !!document.querySelector('#sbQ') }));
+  ok('Favoris : recherche, « Barre personnelle » et « Autres marque-pages »', f.title === 'Favoris' && f.search && f.folders.includes('Barre personnelle') && f.folders.includes('Autres marque-pages'), f);
+  if (process.env.SHOT) await b.screenshot({ path: '/tmp/side-bm.png' });
+  await b.click('#sideBar [data-st=bm]'); await wait(300);
+  ok('2e clic sur l\'icône : le panneau se ferme', await b.evaluate(() => !document.querySelector('#side').classList.contains('on')));
+  // lumières : voile sur toute la fenêtre, même après changement de taille
+  await b.evaluate(() => pageCmd('lights')); await wait(900);
+  // couleur du coin en bas à droite de la page (noir = voile)
+  const veil = () => b.evaluate(async () => { const img = await cur.wv.capturePage(); const u = img.toDataURL(); const sz = img.getSize(); const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = sz.width; c.height = sz.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(sz.width - 8, sz.height - 8, 1, 1).data; return { w: sz.width, top: d[0] + d[1] + d[2] < 150 ? 'DRYAE-UI' : 'clair' }; });
+  let v1 = await veil();
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().filter(x => x.isVisible()).pop(); const [W, H] = w.getSize(); w.setSize(W - 300, H - 150); setTimeout(() => w.setSize(W + 200, H + 100), 700); });
+  await wait(1800);
+  let v2 = await veil();
+  ok('lumières : le voile couvre aussi le coin après agrandissement de la fenêtre', v1.top === 'DRYAE-UI' && v2.top === 'DRYAE-UI' && v2.w > v1.w, [v1, v2]);
+  await app.close(); srv.close(); process.exit(0);
+})().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });

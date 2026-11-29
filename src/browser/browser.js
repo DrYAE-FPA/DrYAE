@@ -1401,19 +1401,17 @@ function drawBmBar() {
   if (bmDrag) { drawBmBar.later = true; return; } // pas de redessin pendant un glisser (il annulerait le déplacement)
   const bar = $('#bmbar');
   // 1.7.0 : la barre n'apparaît que si au moins un favori y est placé
-  // 1.7.3 : bouton « Mes BD » tout à droite de la barre (bibliothèque dans le panneau latéral) dès qu'il y a une BD
-  const lib = !!CFG.showBookmarksBar && (window.LIBN || 0) > 0;
-  const show = !!CFG.showBookmarksBar && (BM.bar.children.length > 0 || lib);
+  // 1.7.3 : « Autres marque-pages » tout à droite de la barre (Mes BD est dans la barre latérale de droite)
+  const other = !!CFG.showBookmarksBar && BM.other.children.length > 0;
+  const show = !!CFG.showBookmarksBar && (BM.bar.children.length > 0 || other);
   bar.classList.toggle('on', show);
   if (!show) { bar.innerHTML = ''; return; }
-  const libBtn = lib ? `<span class="sp"></span><button class="bi lib" data-lib title="${esc(T('Mes BD : bibliothèque, continuer la lecture, séries suivies'))}">${ic('book')}<span>${esc(T('Mes BD'))}</span>${window.LIBNEWS ? `<b class="nb">${window.LIBNEWS}</b>` : ''}</button>` : '';
+  const libBtn = other ? `<span class="sp"></span><button class="bi lib" data-bm="other" title="${esc(T('Autres marque-pages'))}">${ic('folder')}<span>${esc(T('Autres marque-pages'))}</span></button>` : '';
   const item = n => `<button class="bi" draggable="true" data-bm="${esc(n.id)}" title="${esc(n.title + (n.url ? '\n' + n.url : ''))}">${n.type === 'folder' ? ic('folder') : n.fav ? `<img src="${esc(n.fav)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i')))">` : ic('globe')}<span>${esc(n.title || n.url)}</span></button>`;
-  // « Autres favoris » n'est plus dans la barre : on y accède par le menu (⋮ → Favoris)
   bar.innerHTML = BM.bar.children.map(item).join('') + libBtn;
 }
 const bmNode = id => { let r = null; const w = l => l.forEach(n => { if (n.id === id) r = n; if (n.children) w(n.children); }); w([BM.bar, BM.other]); return r; };
 $('#bmbar').addEventListener('click', e => {
-  if (e.target.closest('[data-lib]')) return toggleSide('lib');
   const b = e.target.closest('[data-bm]'); if (!b) return;
   const n = bmNode(b.dataset.bm); if (!n) return;
   if (n.type === 'folder' || n.id === 'other') { const r = b.getBoundingClientRect(); return menu(r.left, r.bottom + 2, () => [...bmItems(n.children), ...(n.children.length ? ['-', { label: 'Tout ouvrir', icon: 'link', fn: () => openAll(n) }] : [{ title: 'Dossier vide' }])]); }

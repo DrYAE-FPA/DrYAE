@@ -230,6 +230,8 @@ app.whenReady().then(async () => {
   // 1.7.3 : DrYAE déjà choisi pour les images et les BD : nouveaux formats ajoutés à « Ouvrir avec » (une seule fois)
   try { const df = settings.get().browser?.defaultFiles; if (df && (df.images || df.torrent) && settings.get().filesReg !== '1.7.3') setTimeout(() => require('./defaultbrowser').registerFiles(df).then(() => settings.set({ filesReg: '1.7.3' })).catch(() => {}), 8000); } catch {}
   const userDir = app.getPath('userData');
+  // 1.7.3 : sous-titres instantanés (reconnaissance de la parole sur le PC)
+  try { require('./asr').init(); } catch (e) { console.error('asr', e.message); }
   // 1.7.3 : bibliothèque « Mes BD » (panneau latéral du navigateur)
   try { let lt = 0; require('./library').init(userDir, () => { clearTimeout(lt); lt = setTimeout(() => { try { browser?.wc?.send('lib-changed'); } catch {} }, 300); }); } catch {}
   manager = new Manager({ userDir, settings, decrypt: dec });
