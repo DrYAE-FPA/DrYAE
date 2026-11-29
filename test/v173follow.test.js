@@ -27,6 +27,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok('nouveaux chapitres : chapitres 4 et 5 (pas « Contact »)', news.length === 2 && news.every(x => /chapitre-[45]$/.test(x.h)), news);
   await wait(800);
   const badge = await b.evaluate(() => document.querySelector('#sideBar [data-st=lib] .nb')?.textContent);
-  ok('pastille « 2 » sur l'icône « Mes BD » de la barre de droite', badge === '2', badge);
+  ok('pastille « 2 » sur l\'icône « Mes BD » de la barre de droite', badge === '2', badge);
   await app.close(); srv.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });
