@@ -55,6 +55,7 @@ async function bdRequest(url) {
       // ouvert seulement quand on y va (le lecteur demande « _next » puis suit le lien) : numéro donné maintenant
       try { const r = await C.register(nf); return new Response(JSON.stringify({ id: r.id, name: r.name, book: !!r.book }), { headers: { 'content-type': 'application/json' } }); } catch { return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
     }
+    if (x.pathname === '/_theme') { let t = {}; try { t = global.DRYAE_THEMEFN ? global.DRYAE_THEMEFN() : {}; } catch {} return new Response(JSON.stringify({ mode: t.mode, accent: t.accent }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); }
     if (x.pathname === '/_book') { const i = C.bookInfo(id); return i ? new Response(JSON.stringify(i), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : new Response('{}', { status: 404 }); }
     // pdf.js (déjà fourni pour le lecteur PDF) servi aussi au lecteur de BD
     if (x.pathname.startsWith('/_pdfjs/')) { const f = path.normalize(path.join(PDFJS, 'build', decodeURIComponent(x.pathname.slice(8)))); if (!f.startsWith(path.join(PDFJS, 'build') + path.sep) || !fs.existsSync(f)) return new Response('', { status: 404 }); return new Response(await fs.promises.readFile(f), { headers: { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'text/javascript; charset=utf-8', 'cache-control': 'max-age=3600' } }); }

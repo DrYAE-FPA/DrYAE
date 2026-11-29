@@ -6,27 +6,24 @@
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="head">
 <section id="top" class="card">
   <div class="r1">
-    <span class="cap">Chapitre</span>
     <select id="chap" title="Chapitre"></select>
     <b id="title" class="notr">…</b>
     <span class="grow"></span>
-    <button id="bSet" class="big" aria-expanded="false"><span class="ico">⚙</span> Réglages</button>
+    <span class="dd"><button id="ddMode" class="ddb" aria-haspopup="true" title="Affichage"><span class="ico" id="icMode">▤</span><span id="lbMode">Défilement</span><span class="car">▾</span></button>
+      <div class="ddl" id="ddlMode" role="menu"><button data-v="scroll" role="menuitem"><span class="ico">▤</span>Défilement</button><button data-v="page" role="menuitem"><span class="ico">▯</span>Page par page</button><button data-v="double" role="menuitem"><span class="ico">▯▯</span>Deux pages</button></div></span>
+    <span class="dd"><button id="ddDir" class="ddb" aria-haspopup="true" title="Sens de lecture"><span id="lbDir">BD →</span><span class="car">▾</span></button>
+      <div class="ddl" id="ddlDir" role="menu"><button data-v="ltr" role="menuitem"><span class="ico">→</span>Gauche à droite (BD)</button><button data-v="rtl" role="menuitem"><span class="ico">←</span>Droite à gauche (manga)</button></div></span>
+    <span class="grp"><button id="bAuto" class="ib" title="Défilement automatique, pour les webtoons ; + et − : vitesse">▶</button><select id="autoSpd" title="Vitesse du défilement automatique"><option value="0.5">×0,5</option><option value="1">×1</option><option value="1.5">×1,5</option><option value="2">×2</option><option value="3">×3</option></select></span>
+    <button id="bMark" class="ib" title="Marque-page sur cette page (B) ; clic droit : ajouter ou retirer">🔖</button>
+    <button id="bZoom" class="ib" title="Loupe (Z)">🔍</button>
     <button id="bFull" class="big" title="Plein écran (F) ; Échap pour sortir"><span class="ico">⛶</span> Plein écran</button>
-  </div>
-  <div id="settings">
-    <div class="grp"><span class="cap">Affichage</span><span class="seg" id="segMode"><button data-v="scroll">Défilement</button><button data-v="page">Page par page</button><button data-v="double">Deux pages</button></span></div>
-    <div class="grp"><span class="cap">Sens</span><span class="seg" id="segDir"><button data-v="ltr">BD →</button><button data-v="rtl">← Manga</button></span></div>
-    <div class="grp"><span class="cap">Auto</span><button id="bAuto" title="Défilement automatique, pour les webtoons (A) ; + et − : vitesse">Auto : OFF</button><select id="autoSpd" title="Vitesse du défilement automatique"><option value="0.5">×0,5</option><option value="1">×1</option><option value="1.5">×1,5</option><option value="2">×2</option><option value="3">×3</option></select></div>
-    <div class="grp"><span class="cap">Fond</span><span class="dots" id="bg"><button data-v="blue" title="Bleu nuit"></button><button data-v="cream" title="Crème"></button><button data-v="black" title="Noir"></button></span></div>
-    <div class="grp"><span class="cap">Largeur</span><select id="fit" title="Taille des pages"><option value="100">100 %</option><option value="90">90 %</option><option value="80">80 %</option><option value="70">70 %</option><option value="60">60 %</option><option value="50">50 %</option><option value="height">Hauteur de l'écran</option><option value="orig">Taille réelle</option></select></div>
-    <div class="grp"><span class="cap">Outils</span><button id="bThumbs" title="Miniatures de toutes les pages (M)">▦ Miniatures</button><button id="bMark" title="Marque-page sur cette page (B) ; clic droit : ajouter ou retirer">🔖 Marque-pages</button><button id="bZoom" title="Loupe (Z)">🔍 Loupe</button><button id="bLook" title="Réglages de l'image (luminosité, contraste…)">☀ Image</button></div>
-    <p class="tip" id="hint">Astuce : un double-clic sur les pages lance ou arrête le défilement auto, sans revenir ici. Pour traduire : bouton « Traducteur de scans » de la barre d'outils.</p>
   </div>
   <select id="mode" hidden><option value="scroll">Défilement continu</option><option value="page">Page par page</option><option value="double">Deux pages</option></select>
   <select id="dir" hidden><option value="ltr">Gauche → droite (BD)</option><option value="rtl">Droite → gauche (manga)</option></select>
+  <select id="fit" hidden><option value="100">100 %</option><option value="90">90 %</option><option value="80">80 %</option><option value="70">70 %</option><option value="60">60 %</option><option value="50">50 %</option><option value="height">Hauteur de l'écran</option><option value="orig">Taille réelle</option></select>
 </section>
 <nav class="card navb" id="navTop">
   <button class="chp" data-ch="-1">‹ Précédent</button>
@@ -34,18 +31,11 @@
   <button class="chp" data-ch="1">Suivant ›</button>
 </nav>
 </div>
-<div id="look" class="panel" hidden>
-  <label><span>Luminosité</span><input type="range" id="lkB" min="50" max="150" value="100"></label>
-  <label><span>Contraste</span><input type="range" id="lkC" min="50" max="150" value="100"></label>
-  <label><span>Couleurs</span><input type="range" id="lkS" min="0" max="150" value="100"></label>
-  <label><span>Lumière chaude (moins de blanc)</span><input type="range" id="lkW" min="0" max="60" value="0"></label>
-  <label class="chk"><input type="checkbox" id="lkI"> <span>Inverser (texte blanc sur noir)</span></label>
-  <button id="lkReset">Par défaut</button>
-</div>
+<button id="showHead" class="fab" title="Afficher la barre du lecteur" hidden>☰</button>
 <div id="marks" class="panel" hidden></div>
 <div id="thumbs" hidden></div>
 <main id="pages"></main>
-<div class="wrap">
+<div class="wrap" id="foot">
 <section id="end" class="card" hidden><b id="endTitle">Fin</b><span id="endNext"></span><button id="endGo" hidden>Chapitre suivant →</button><small id="endCount"></small></section>
 <nav class="card navb" id="navBot">
   <button class="chp" data-ch="-1">‹ Précédent</button>
@@ -53,8 +43,59 @@
   <button class="chp" data-ch="1">Suivant ›</button>
 </nav>
 </div>
+<!-- barre de progression (page par page, deux pages) : fine ; au survol, plus grande avec les numéros ; arrêt sur une case : aperçu -->
+<div id="prog" hidden><span class="pn a">1</span><div class="segs" id="segs"></div><span class="pn b">1</span><div id="prev1" hidden><img alt=""><small></small></div></div>
 <button id="up" title="Remonter en haut" hidden>↑</button>
 <div id="lens" hidden></div>
+<!-- paramètres de BD : fenêtre au-dessus de la BD, arrière-plan comme une vitre -->
+<div id="cfg" hidden role="dialog" aria-modal="true" aria-labelledby="cfgT">
+  <div class="dlg">
+    <header><b id="cfgT">Paramètres de BD</b><button id="cfgX" class="x" title="Fermer (Échap)">✕</button></header>
+    <div class="body">
+      <nav class="tabs"><button data-tab="layout" class="on">Mise en page</button><button data-tab="fitt">Taille des pages</button><button data-tab="image">Image</button><button data-tab="keys">Raccourcis</button><button data-tab="beh">Comportement</button></nav>
+      <div class="pane" data-pane="layout">
+        <h4>Affichage</h4><div class="opts" data-k="mode"><button data-v="page"><span class="ico">▯</span>Page par page</button><button data-v="double"><span class="ico">▯▯</span>Deux pages</button><button data-v="scroll"><span class="ico">▤</span>Défilement continu</button></div>
+        <h4>Sens de lecture</h4><div class="opts" data-k="dir"><button data-v="ltr"><span class="ico">→</span>Gauche à droite</button><button data-v="rtl"><span class="ico">←</span>Droite à gauche</button></div>
+        <h4>Barre du lecteur</h4><div class="opts" data-k="header"><button data-v="0">Cachée</button><button data-v="1">Affichée</button></div>
+        <h4>Barre de progression</h4><div class="opts" data-k="prog"><button data-v="hidden">Cachée</button><button data-v="light">Fine</button><button data-v="normal">Normale</button></div>
+        <h4>Place de la barre de progression</h4><div class="opts" data-k="progPos"><button data-v="bottom"><span class="ico">⌃</span>En bas</button><button data-v="left"><span class="ico">›</span>À gauche</button><button data-v="right"><span class="ico">‹</span>À droite</button></div>
+        <h4>Épaisseur : <span id="psz">4</span> pixels</h4><input type="range" id="progSize" min="2" max="12" value="4">
+        <h4>Indication au passage de la souris</h4><div class="opts" data-k="hints"><button data-v="none">Aucune</button><button data-v="overlay">Zones</button><button data-v="cursor">Curseur</button></div>
+        <h4>En plus</h4>
+        <label class="chk"><input type="checkbox" data-c="pageNum"> Numéro de page quand la barre de progression est cachée</label>
+        <label class="chk"><input type="checkbox" data-c="grey"> Pages en niveaux de gris</label>
+        <label class="chk"><input type="checkbox" data-c="dim"> Assombrir les pages</label>
+        <h4>Couleur de fond</h4><div class="opts" data-k="bg"><button data-v="theme">Thème de DrYAE</button><button data-v="white">Blanc</button><button data-v="black">Noir</button></div>
+      </div>
+      <div class="pane" data-pane="fitt" hidden>
+        <h4>Taille des pages</h4><div class="opts" data-k="fitk"><button data-v="width">Toute la largeur</button><button data-v="height">Hauteur de l'écran</button><button data-v="orig">Taille réelle</button></div>
+        <label class="chk"><input type="checkbox" data-c="stretch"> Agrandir les petites pages</label>
+        <hr>
+        <label class="chk"><input type="checkbox" data-c="maxOn"> Limiter la largeur</label>
+        <h4>Largeur : <span id="mwv">100</span> %</h4><input type="range" id="maxW" min="30" max="100" step="5" value="100">
+      </div>
+      <div class="pane" data-pane="image" hidden>
+        <label><span>Luminosité</span><input type="range" id="lkB" min="50" max="150" value="100"></label>
+        <label><span>Contraste</span><input type="range" id="lkC" min="50" max="150" value="100"></label>
+        <label><span>Couleurs</span><input type="range" id="lkS" min="0" max="150" value="100"></label>
+        <label><span>Lumière chaude (moins de blanc)</span><input type="range" id="lkW" min="0" max="60" value="0"></label>
+        <label class="chk"><input type="checkbox" id="lkI"> <span>Inverser (texte blanc sur noir)</span></label>
+        <button id="lkReset">Par défaut</button>
+      </div>
+      <div class="pane" data-pane="keys" hidden>
+        <p class="tip">Ajoutez une touche avec + puis appuyez sur la touche voulue (Échap pour annuler). Une touche ne sert qu'à une action. Cliquez sur une touche pour la retirer ; ↺ remet les touches de départ.</p>
+        <div id="keys"></div>
+        <button id="keysReset">↺ Tout remettre par défaut</button>
+      </div>
+      <div class="pane" data-pane="beh" hidden>
+        <h4>Chapitre suivant tout seul à la dernière page</h4><div class="opts" data-k="autoNext"><button data-v="0">Non</button><button data-v="1">Oui</button></div>
+        <h4>Tourner les pages d'un clic</h4><div class="opts" data-k="tap"><button data-v="dir">Selon le côté</button><button data-v="fwd">Toujours en avant</button><button data-v="never">Jamais</button></div>
+        <h4>Tourner les pages avec la molette (page par page)</h4><div class="opts" data-k="wheel"><button data-v="off">Non</button><button data-v="on">Oui, en bas de la page</button></div>
+        <h4>Double-clic sur les pages</h4><div class="opts" data-k="dbl"><button data-v="auto">Défilement automatique</button><button data-v="full">Plein écran</button><button data-v="off">Rien</button></div>
+      </div>
+    </div>
+  </div>
+</div>
 <script src="viewer.js"></script>
 </body>
 </html>

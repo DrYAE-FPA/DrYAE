@@ -35,7 +35,8 @@ async function load() {
   $('#mode').value = get(K + 'mode', info.image ? 'page' : 'scroll');
   $('#dir').value = get('bd.dir:' + info.key, info.meta?.rtl ? 'rtl' : get('bd.dir', 'ltr'));
   const fv = get(K + 'fit', info.image ? 'height' : '100'); $('#fit').value = fv === 'width' ? '100' : fv; if (!$('#fit').value) $('#fit').value = '100';
-  setBg(get('bd.bg', 'blue')); $('#autoSpd').value = get('bd.autoMul', '1');
+  $('#autoSpd').value = get('bd.autoMul', '1');
+  cfgApply(); drawProg();
   look(); apply(); go(startAt != null ? startAt : +get('bd.pos:' + info.key, 0), true);
   drawMarks(); nextInfo(); chapUi();
 }
@@ -56,8 +57,12 @@ function apply() {
   document.body.classList.remove(...[...document.body.classList].filter(c => /^(mode-|fit-|ltr$|rtl$)/.test(c)));
   const fk = /^\d+$/.test(f) ? 'width' : f; $('#pages').style.setProperty('--w', /^\d+$/.test(f) ? f : 100);
   document.body.classList.add('mode-' + m, 'fit-' + fk, d);
-  document.querySelectorAll('#segMode button').forEach(b => b.classList.toggle('on', b.dataset.v === m));
-  document.querySelectorAll('#segDir button').forEach(b => b.classList.toggle('on', b.dataset.v === d));
+  // listes « Affichage » et « Sens »
+  const ML = { scroll: ['▤', tr('Défilement')], page: ['▯', tr('Page par page')], double: ['▯▯', tr('Deux pages')] };
+  $('#icMode').textContent = ML[m][0]; $('#lbMode').textContent = ML[m][1]; $('#lbDir').textContent = d === 'rtl' ? tr('← Manga') : tr('BD →');
+  document.querySelectorAll('#ddlMode button').forEach(b => b.classList.toggle('on', b.dataset.v === m));
+  document.querySelectorAll('#ddlDir button').forEach(b => b.classList.toggle('on', b.dataset.v === d));
+  cfgMarks();
   const K = info?.image ? 'img.' : 'bd.'; set(K + 'mode', m); set(K + 'fit', f); if (info) set('bd.dir:' + info.key, d);
   $('#bAuto').disabled = m !== 'scroll'; if (m !== 'scroll') autoStop();
   show();
@@ -77,7 +82,7 @@ function show() {
   const last = cur + n >= L.length;
   $('#end').classList.toggle('show', m !== 'scroll' && last && L.length > 0);
   if (m !== 'scroll' && last) endArm(); else if (m !== 'scroll') endDisarm();
-  thumbsCur();
+  thumbsCur(); progUpd();
 }
 function go(i, jump) {
   const L = imgs(); if (!L.length) return;
@@ -91,14 +96,13 @@ const back = () => { if (mode() !== 'double') return go(cur - 1, true); let j = 
 $('#next').onclick = () => (rtl() ? back() : fwd());
 $('#prev').onclick = () => (rtl() ? fwd() : back());
 ['#mode', '#dir', '#fit'].forEach(s => $(s).onchange = () => { if (s === '#dir') set('bd.dir', $('#dir').value); apply(); go(cur, true); $(s).blur(); });
-// boutons « Lecture » et « Sens » (les listes cachées #mode et #dir gardent la valeur)
-document.querySelectorAll('#segMode button').forEach(b => (b.onclick = () => { $('#mode').value = b.dataset.v; $('#mode').onchange(); }));
-document.querySelectorAll('#segDir button').forEach(b => (b.onclick = () => { $('#dir').value = b.dataset.v; $('#dir').onchange(); }));
-// fond : bleu nuit, crème, noir
-function setBg(v) { document.body.classList.remove('bg-blue', 'bg-cream', 'bg-black'); document.body.classList.add('bg-' + v); document.querySelectorAll('#bg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); set('bd.bg', v); }
-document.querySelectorAll('#bg button').forEach(b => (b.onclick = () => setBg(b.dataset.v)));
-// écran étroit : « Réglages » déroule les réglages
-$('#bSet').onclick = () => { const o = $('#settings').classList.toggle('open'); $('#bSet').setAttribute('aria-expanded', o); };
+// listes « Affichage » et « Sens » : une fenêtre qui glisse sous le bouton
+function ddClose() { document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open')); }
+[['#ddMode', '#ddlMode', '#mode'], ['#ddDir', '#ddlDir', '#dir']].forEach(([b, l, sel]) => {
+  $(b).onclick = e => { e.stopPropagation(); const d = $(b).parentElement, o = !d.classList.contains('open'); ddClose(); d.classList.toggle('open', o); };
+  $(l).onclick = e => { const x = e.target.closest('[data-v]'); if (!x) return; ddClose(); $(sel).value = x.dataset.v; $(sel).onchange(); };
+});
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) ddClose(); });
 // ---------- chapitres : précédent / suivant (chapitre dans le fichier, sinon fichier voisin du dossier) ----------
 let prv = null;
 const chapIdx = () => { const C = info?.chapters || []; let k = -1; C.forEach((c, i) => { if (c.start <= cur) k = i; }); return k; };
@@ -120,8 +124,8 @@ function chapGo(d) {
 document.querySelectorAll('.chp').forEach(b => (b.onclick = () => chapGo(+b.dataset.ch)));
 $('#up').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 addEventListener('scroll', () => { $('#up').hidden = scrollY < 500; }, { passive: true });
-// double-clic sur les pages : lance ou arrête le défilement automatique
-$('#pages').addEventListener('dblclick', e => { if (mode() !== 'scroll' || lensOn) return; e.preventDefault(); getSelection()?.removeAllRanges?.(); autoToggle(); });
+// double-clic sur les pages : défilement automatique (ou plein écran, selon les paramètres)
+$('#pages').addEventListener('dblclick', e => { if (lensOn || C.dbl === 'off') return; e.preventDefault(); getSelection()?.removeAllRanges?.(); if (C.dbl === 'full') return full(); if (mode() === 'scroll') autoToggle(); });
 
 // ---------- espace intelligent : descend d'un écran, puis passe à la page suivante quand on est en bas ----------
 function space(backward) {
@@ -131,31 +135,53 @@ function space(backward) {
   if (!backward) { if (atBottom) fwd(); else scrollBy({ top: H, behavior: 'smooth' }); }
   else { if (atTop) { back(); requestAnimationFrame(() => scrollTo(0, document.documentElement.scrollHeight)); } else scrollBy({ top: -H, behavior: 'smooth' }); }
 }
+// ---------- raccourcis (modifiables dans les paramètres de BD) ----------
+const ACTIONS = [['header', 'Afficher ou cacher la barre du lecteur', ['m']], ['next', 'Page suivante (à droite)', ['ArrowRight', 'd', 'Numpad6']], ['prev', 'Page précédente (à gauche)', ['ArrowLeft', 'a', 'Numpad4']],
+  ['up', 'Monter', ['w', 'Numpad8']], ['down', 'Descendre', ['s', 'Numpad2']], ['chapNext', 'Chapitre suivant', ['.']], ['chapPrev', 'Chapitre précédent', [',']],
+  ['full', 'Plein écran', ['f']], ['fit', 'Changer la taille des pages', ['i']], ['thumbs', 'Miniatures', ['t']], ['mark', 'Marque-page', ['b']], ['zoom', 'Loupe', ['z']], ['auto', 'Défilement automatique', ['q']], ['settings', 'Paramètres de BD', ['p']]];
+const keyOf = e => (/^Numpad\d$/.test(e.code) ? e.code : e.key.length === 1 ? e.key.toLowerCase() : e.key);
+const keysNow = () => { const k = {}; for (const [a, , d] of ACTIONS) k[a] = (C.keys && C.keys[a]) || d; return k; };
+const keyName = k => ({ ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', ' ': tr('Espace'), '.': tr('Point'), ',': tr('Virgule') }[k] || (/^Numpad(\d)$/.test(k) ? tr('Pavé') + ' ' + k.slice(6) : k.length === 1 ? k.toUpperCase() : k));
+function doAct(a) {
+  if (a === 'next') return rtl() ? back() : fwd();
+  if (a === 'prev') return rtl() ? fwd() : back();
+  if (a === 'up') return scrollBy({ top: -innerHeight * 0.3, behavior: 'smooth' });
+  if (a === 'down') return scrollBy({ top: innerHeight * 0.3, behavior: 'smooth' });
+  if (a === 'chapNext') return chapGo(1); if (a === 'chapPrev') return chapGo(-1);
+  if (a === 'full') return full(); if (a === 'thumbs') return toggleThumbs(); if (a === 'mark') return toggleMark(); if (a === 'zoom') return lensToggle(); if (a === 'auto') return autoToggle();
+  if (a === 'header') { C.header = C.header === '0' ? '1' : '0'; cfgSave(); return cfgApply(); }
+  if (a === 'settings') return openBdSettings();
+  if (a === 'fit') { const o = ['100', 'height', 'orig'], k = o.indexOf($('#fit').value); $('#fit').value = o[(k + 1) % o.length]; return $('#fit').onchange(); }
+}
+let keyWait = null;
 addEventListener('keydown', e => {
+  if (keyWait) { e.preventDefault(); e.stopPropagation(); const a = keyWait; keyWait = null; if (e.key !== 'Escape') { const k = keyOf(e), K = keysNow(); for (const x in K) K[x] = K[x].filter(y => y !== k); K[a] = [...K[a], k]; C.keys = K; cfgSave(); } drawKeys(); return; }
+  if (e.key === 'Escape') { if (!$('#cfg').hidden) return closeBdSettings(); if (!$('#thumbs').hidden) toggleThumbs(false); $('#marks').hidden = true; ddClose(); if (lensOn) lensToggle(); return; }
+  if (!$('#cfg').hidden) return;
   if (e.target && e.target.closest && e.target.closest('select,input')) return;
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   const k = e.key;
-  if (k === 'ArrowRight') { e.preventDefault(); rtl() ? back() : fwd(); }
-  else if (k === 'ArrowLeft') { e.preventDefault(); rtl() ? fwd() : back(); }
-  else if (k === ' ') { e.preventDefault(); space(e.shiftKey); }
-  else if (mode() !== 'scroll' && k === 'PageDown') { e.preventDefault(); fwd(); }
-  else if (mode() !== 'scroll' && k === 'PageUp') { e.preventDefault(); back(); }
-  else if (k === 'Home') { e.preventDefault(); go(0, true); }
-  else if (k === 'End') { e.preventDefault(); go(1e9, true); }
-  else if (k === 'm' || k === 'M') toggleThumbs();
-  else if (k === 'b' || k === 'B') toggleMark();
-  else if (k === 'z' || k === 'Z') lensToggle();
-  else if (k === 'a' || k === 'A') autoToggle();
-  else if (k === '+' || k === '=') autoSpeed(1);
-  else if (k === '-') autoSpeed(-1);
-  else if (k === 'f' || k === 'F') full();
-  else if (k === 'Escape') { if (!$('#thumbs').hidden) toggleThumbs(false); ['#look', '#marks'].forEach(s => ($(s).hidden = true)); if (lensOn) lensToggle(); }
+  if (k === ' ') { e.preventDefault(); return space(e.shiftKey); }
+  if (mode() !== 'scroll' && k === 'PageDown') { e.preventDefault(); return fwd(); }
+  if (mode() !== 'scroll' && k === 'PageUp') { e.preventDefault(); return back(); }
+  if (k === 'Home') { e.preventDefault(); return go(0, true); }
+  if (k === 'End') { e.preventDefault(); return go(1e9, true); }
+  if (k === '+' || k === '=') return autoSpeed(1);
+  if (k === '-') return autoSpeed(-1);
+  const K = keysNow(), kk = keyOf(e);
+  for (const [a] of ACTIONS) if (K[a].includes(kk)) { e.preventDefault(); return doAct(a); }
 });
 // en défilement continu : la page affichée est celle qui occupe le haut de l'écran
 let tick = 0;
 addEventListener('scroll', () => { if (mode() !== 'scroll') return; cancelAnimationFrame(tick); tick = requestAnimationFrame(() => { const L = imgs(); const k = L.findIndex(im => im.getBoundingClientRect().bottom > 80); if (k >= 0 && k !== cur) { cur = k; show(); } const e = $('#end'); if (!e.hidden && e.getBoundingClientRect().top < innerHeight - 40) endArm(); }); }, { passive: true });
 // clic sur la moitié gauche / droite de la page : précédente / suivante (page par page)
-$('#pages').addEventListener('click', e => { if (lensOn || mode() === 'scroll' || e.target.tagName !== 'IMG') return; const r = e.target.getBoundingClientRect(); const right = e.clientX > r.left + r.width / 2; rtl() !== right ? fwd() : back(); });
+$('#pages').addEventListener('click', e => { if (lensOn || mode() === 'scroll' || e.target.tagName !== 'IMG' || C.tap === 'never') return; if (C.tap === 'fwd') return fwd(); const r = e.target.getBoundingClientRect(); const right = e.clientX > r.left + r.width / 2; rtl() !== right ? fwd() : back(); });
+// molette en page par page : en bas de la page, la suivante ; en haut, la précédente
+let wheelT = 0;
+addEventListener('wheel', e => { if (C.wheel !== 'on' || mode() === 'scroll' || !$('#cfg').hidden || Date.now() - wheelT < 450) return; const bot = innerHeight + scrollY >= document.documentElement.scrollHeight - 4, topp = scrollY <= 2; if (e.deltaY > 0 && bot) { wheelT = Date.now(); doAct('next'); } else if (e.deltaY < 0 && topp) { wheelT = Date.now(); doAct('prev'); } }, { passive: true });
+// indication au passage de la souris : zone de gauche / de droite, ou curseur en flèche
+const zh = document.createElement('div'); zh.id = 'zoneHint'; document.body.appendChild(zh);
+addEventListener('mousemove', e => { if (C.hints === 'none' || mode() === 'scroll') { zh.classList.remove('on'); return; } const left = e.clientX < innerWidth / 2, onImg = e.target.tagName === 'IMG' && e.target.closest('#pages'); $('#pages').classList.toggle('lft', left); if (C.hints === 'overlay') { zh.className = (left ? 'l' : 'r') + (onImg ? ' on' : ''); } });
 
 // ---------- progression (bibliothèque : « Continuer la lecture », lu / non lu) ----------
 let progT = 0;
@@ -174,7 +200,7 @@ async function nextInfo() {
 $('#endGo').onclick = () => endGo(true);
 function endGo(now) { if (!nxt?.id) return; if (!now) return; location.replace((nxt.book ? 'book.html#' : 'viewer.html#') + nxt.id); location.reload(); }
 function endArm() {
-  if (!nxt?.id || endT || get('bd.autoNext', '1') !== '1') return;
+  if (!nxt?.id || endT || C.autoNext === '0') return;
   endN = 6; $('#endCount').textContent = '';
   endT = setInterval(() => { endN--; $('#endCount').textContent = tr('Ouverture automatique dans {0} s (Échap ou défiler vers le haut pour rester)').replace('{0}', endN); if (endN <= 0) { endDisarm(); endGo(true); } }, 1000);
 }
@@ -184,7 +210,7 @@ addEventListener('wheel', e => { if (e.deltaY < 0) endDisarm(); }, { passive: tr
 
 // ---------- miniatures ----------
 function toggleThumbs(on) {
-  const t = $('#thumbs'); on = on === undefined ? t.hidden : on; t.hidden = !on; $('#bThumbs').classList.toggle('on', on);
+  const t = $('#thumbs'); on = on === undefined ? t.hidden : on; t.hidden = !on;
   if (!on || t.dataset.done) return thumbsCur();
   t.dataset.done = 1;
   const ch = info.chapters || []; let html = '';
@@ -195,7 +221,6 @@ function toggleThumbs(on) {
   thumbsCur();
 }
 function thumbsCur() { const t = $('#thumbs'); if (t.hidden) return; t.querySelectorAll('button.cur').forEach(b => b.classList.remove('cur')); const b = t.querySelector(`button[data-i="${cur}"]`); if (b) { b.classList.add('cur'); b.scrollIntoView({ block: 'nearest' }); } }
-$('#bThumbs').onclick = () => toggleThumbs();
 
 // ---------- marque-pages ----------
 const marks = () => { try { return JSON.parse(get('bd.marks:' + info?.key, '[]')); } catch { return []; } };
@@ -205,7 +230,7 @@ function drawMarks() {
   p.innerHTML = `<b>${esc(tr('Marque-pages'))}</b><p><small>${esc(tr('Clic droit sur 🔖 ou touche B : ajouter ou retirer la page affichée.'))}</small></p>` + (L.length ? L.map(i => `<button class="mk" data-i="${i}"><span>${esc(tr('Page'))} ${i + 1}</span><small>✕</small></button>`).join('') : `<small>${esc(tr('Aucun marque-page pour ce fichier.'))}</small>`);
   p.onclick = e => { const b = e.target.closest('.mk'); if (!b) return; if (e.target.tagName === 'SMALL') { cur = +b.dataset.i; toggleMark(); return; } p.hidden = true; go(+b.dataset.i, true); };
 }
-$('#bMark').onclick = () => { const p = $('#marks'); $('#look').hidden = true; p.hidden = !p.hidden; drawMarks(); };
+$('#bMark').onclick = () => { const p = $('#marks'); p.hidden = !p.hidden; drawMarks(); };
 $('#bMark').oncontextmenu = e => { e.preventDefault(); toggleMark(); };
 
 // ---------- réglages de l'image ----------
@@ -216,12 +241,10 @@ function look() {
   const f = `brightness(${v('b', 100)}%) contrast(${v('c', 100)}%) saturate(${v('s', 100)}%) sepia(${v('w', 0)}%)${L.i ? ' invert(1) hue-rotate(180deg)' : ''}`;
   let el = $('#lookCss'); if (!el) { el = document.createElement('style'); el.id = 'lookCss'; document.head.appendChild(el); }
   el.textContent = f.replace(/brightness\(100%\) contrast\(100%\) saturate\(100%\) sepia\(0%\)/, '').trim() ? `#pages img{filter:${f}}` : '';
-  $('#bLook').classList.toggle('on', !!el.textContent);
 }
 const saveLook = () => { set('bd.look', JSON.stringify({ b: +$('#lkB').value, c: +$('#lkC').value, s: +$('#lkS').value, w: +$('#lkW').value, i: $('#lkI').checked })); look(); };
 ['#lkB', '#lkC', '#lkS', '#lkW', '#lkI'].forEach(s => ($(s).oninput = saveLook));
 $('#lkReset').onclick = () => { set('bd.look', '{}'); look(); };
-$('#bLook').onclick = () => { $('#marks').hidden = true; $('#look').hidden = !$('#look').hidden; };
 
 // ---------- loupe ----------
 let lensOn = false;
@@ -241,8 +264,8 @@ addEventListener('mousemove', e => {
 let autoRaf = 0, autoLast = 0;
 const autoPx = () => 60 * (+$('#autoSpd').value || 1);
 function autoFrame(t) { if (!autoRaf) return; const dt = autoLast ? (t - autoLast) / 1000 : 0; autoLast = t; scrollBy(0, autoPx() * dt); if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { autoStop(); endArm(); return; } autoRaf = requestAnimationFrame(autoFrame); }
-function autoToggle() { if (mode() !== 'scroll') return; if (autoRaf) return autoStop(); autoLast = 0; autoRaf = requestAnimationFrame(autoFrame); $('#bAuto').classList.add('on'); $('#bAuto').textContent = tr('Auto : ON'); }
-function autoStop() { cancelAnimationFrame(autoRaf); autoRaf = 0; $('#bAuto').classList.remove('on'); $('#bAuto').textContent = tr('Auto : OFF'); }
+function autoToggle() { if (mode() !== 'scroll') return; if (autoRaf) return autoStop(); autoLast = 0; autoRaf = requestAnimationFrame(autoFrame); $('#bAuto').classList.add('on'); $('#bAuto').textContent = '⏸'; }
+function autoStop() { cancelAnimationFrame(autoRaf); autoRaf = 0; $('#bAuto').classList.remove('on'); $('#bAuto').textContent = '▶'; }
 function autoSpeed(d) { const o = [...$('#autoSpd').options], k = o.findIndex(x => x.selected); const n = Math.max(0, Math.min(o.length - 1, k + (d > 0 ? 1 : -1))); $('#autoSpd').value = o[n].value; set('bd.autoMul', o[n].value); }
 $('#autoSpd').onchange = () => { set('bd.autoMul', $('#autoSpd').value); $('#autoSpd').blur(); };
 $('#bAuto').onclick = autoToggle;
@@ -255,4 +278,75 @@ function full() {
 }
 document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('#bFull').classList.toggle('on', on); });
 $('#bFull').onclick = full;
+
+// ---------- paramètres de BD (fenêtre au-dessus de la BD) ----------
+let C = {}; try { C = JSON.parse(get('bd.cfg', '{}')) || {}; } catch { C = {}; }
+C = { header: '1', prog: 'light', progPos: 'bottom', progSize: 4, hints: 'none', pageNum: false, grey: false, dim: false, bg: 'theme', stretch: false, maxOn: true, maxW: 100, autoNext: get('bd.autoNext', '1'), tap: 'dir', wheel: 'off', dbl: 'auto', keys: null, ...C };
+function cfgSave() { set('bd.cfg', JSON.stringify(C)); }
+function cfgApply() {
+  const B = document.body.classList;
+  B.toggle('nohead', C.header === '0'); $('#showHead').hidden = C.header !== '0';
+  B.toggle('grey', !!C.grey); B.toggle('dim', !!C.dim); B.toggle('stretch', !!C.stretch); B.toggle('nomax', !C.maxOn);
+  B.remove('bg-white', 'bg-black'); if (C.bg !== 'theme') B.add('bg-' + C.bg);
+  B.toggle('hint-cursor', C.hints === 'cursor');
+  const f = $('#fit').value; if (/^\d+$/.test(f) && String(C.maxW) !== f && C.maxOn) { /* largeur : réglée par le curseur */ }
+  progUpd(); cfgMarks();
+}
+function cfgMarks() {
+  const vals = { mode: mode(), dir: $('#dir').value, fitk: /^\d+$/.test($('#fit').value) ? 'width' : $('#fit').value, ...Object.fromEntries(Object.entries(C).map(([k, v]) => [k, String(v)])) };
+  document.querySelectorAll('#cfg .opts').forEach(o => o.querySelectorAll('button').forEach(b => b.classList.toggle('on', vals[o.dataset.k] === b.dataset.v)));
+  document.querySelectorAll('#cfg [data-c]').forEach(c => (c.checked = !!C[c.dataset.c]));
+  $('#progSize').value = C.progSize; $('#psz').textContent = C.progSize; $('#maxW').value = C.maxW; $('#mwv').textContent = C.maxW;
+}
+document.querySelectorAll('#cfg .opts').forEach(o => (o.onclick = e => {
+  const b = e.target.closest('[data-v]'); if (!b) return; const k = o.dataset.k, v = b.dataset.v;
+  if (k === 'mode') { $('#mode').value = v; $('#mode').onchange(); }
+  else if (k === 'dir') { $('#dir').value = v; $('#dir').onchange(); }
+  else if (k === 'fitk') { $('#fit').value = v === 'width' ? String(C.maxOn ? C.maxW : 100) : v; $('#fit').onchange(); }
+  else { C[k] = v; cfgSave(); cfgApply(); }
+  cfgMarks();
+}));
+document.querySelectorAll('#cfg [data-c]').forEach(c => (c.onchange = () => { C[c.dataset.c] = c.checked; cfgSave(); cfgApply(); if (c.dataset.c === 'maxOn' && /^\d+$/.test($('#fit').value)) { $('#fit').value = c.checked ? String(C.maxW) : '100'; $('#fit').onchange(); } }));
+$('#progSize').oninput = () => { C.progSize = +$('#progSize').value; cfgSave(); cfgApply(); };
+$('#maxW').oninput = () => { C.maxW = +$('#maxW').value; cfgSave(); cfgMarks(); if (/^\d+$/.test($('#fit').value) || $('#fit').value === 'width') { const o = $('#fit'); let op = [...o.options].find(x => x.value === String(C.maxW)); if (!op) { op = new Option(C.maxW + ' %', String(C.maxW)); o.add(op); } o.value = String(C.maxW); o.onchange(); } };
+document.querySelectorAll('#cfg .tabs button').forEach(b => (b.onclick = () => { document.querySelectorAll('#cfg .tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('#cfg .pane').forEach(p => (p.hidden = p.dataset.pane !== b.dataset.tab)); if (b.dataset.tab === 'keys') drawKeys(); }));
+function drawKeys() {
+  const K = keysNow();
+  $('#keys').innerHTML = ACTIONS.map(([a, l]) => `<div class="kr"><span>${esc(tr(l))}</span>${K[a].map(k => `<kbd data-a="${a}" data-k="${esc(k)}" title="${esc(tr('Retirer cette touche'))}">${esc(keyName(k))}</kbd>`).join('')}<button data-add="${a}" class="${keyWait === a ? 'wait' : ''}" title="${esc(tr('Ajouter une touche'))}">+</button><button data-rs="${a}" title="${esc(tr('Touches de départ'))}">↺</button></div>`).join('');
+}
+$('#keys').onclick = e => {
+  const kb = e.target.closest('kbd'), ad = e.target.closest('[data-add]'), rs = e.target.closest('[data-rs]'); const K = keysNow();
+  if (kb) { K[kb.dataset.a] = K[kb.dataset.a].filter(x => x !== kb.dataset.k); C.keys = K; cfgSave(); drawKeys(); }
+  else if (ad) { keyWait = ad.dataset.add; drawKeys(); }
+  else if (rs) { const d = ACTIONS.find(x => x[0] === rs.dataset.rs)[2]; for (const x in K) K[x] = K[x].filter(y => !d.includes(y)); K[rs.dataset.rs] = d; C.keys = K; cfgSave(); drawKeys(); }
+};
+$('#keysReset').onclick = () => { C.keys = null; cfgSave(); drawKeys(); };
+function openBdSettings(tab) { $('#cfg').hidden = false; cfgMarks(); if (tab) document.querySelector(`#cfg .tabs [data-tab="${tab}"]`)?.click(); }
+function closeBdSettings() { $('#cfg').hidden = true; keyWait = null; }
+window.openBdSettings = openBdSettings;
+$('#cfgX').onclick = closeBdSettings;
+$('#cfg').onclick = e => { if (e.target.id === 'cfg') closeBdSettings(); };
+$('#showHead').onclick = () => { C.header = '1'; cfgSave(); cfgApply(); };
+
+// ---------- barre de progression (page par page, deux pages) ----------
+function drawProg() { const n = imgs().length; $('#segs').innerHTML = Array.from({ length: n }, (_, i) => `<i data-i="${i}"></i>`).join(''); $('#prog .pn.b').textContent = n; progUpd(); }
+function progUpd() {
+  const P = $('#prog'); if (!P) return;
+  const on = info && mode() !== 'scroll' && C.prog !== 'hidden';
+  P.hidden = !on; P.style.setProperty('--ps', C.progSize + 'px');
+  P.classList.toggle('big', C.prog === 'normal'); P.classList.toggle('side', C.progPos !== 'bottom'); P.classList.toggle('right', C.progPos === 'right');
+  if (rtl() && C.progPos === 'bottom') P.style.flexDirection = 'row-reverse'; else P.style.flexDirection = '';
+  const n = spreadAt(cur); P.querySelectorAll('.segs i').forEach((s, i) => s.classList.toggle('done', i < cur + n));
+  $('#prog .pn.a').textContent = cur + 1;
+  let pn = $('#pageNum'); if (!pn) { pn = document.createElement('div'); pn.id = 'pageNum'; document.body.appendChild(pn); }
+  pn.hidden = !(info && mode() !== 'scroll' && C.prog === 'hidden' && C.pageNum); pn.textContent = `${cur + 1} / ${imgs().length}`;
+}
+let pvT = 0;
+$('#segs').addEventListener('mouseover', e => { const s = e.target.closest('i'); clearTimeout(pvT); if (!s) return; pvT = setTimeout(() => { const i = +s.dataset.i, r = s.getBoundingClientRect(), p = $('#prev1'), im = imgs()[i]; p.querySelector('img').src = im?.src || ''; p.querySelector('small').textContent = `${tr('Page')} ${i + 1}`; p.hidden = false; p.style.left = Math.max(70, Math.min(innerWidth - 70, r.left + r.width / 2)) + 'px'; if (C.progPos !== 'bottom') { p.style.left = (C.progPos === 'left' ? 90 : innerWidth - 90) + 'px'; p.style.top = Math.max(10, r.top - 90) + 'px'; p.style.bottom = 'auto'; } else { p.style.top = ''; p.style.bottom = '34px'; } if (pdf) drawPdf(i); }, 450); });
+$('#prog').addEventListener('mouseleave', () => { clearTimeout(pvT); $('#prev1').hidden = true; });
+$('#segs').addEventListener('click', e => { const s = e.target.closest('i'); if (s) { $('#prev1').hidden = true; go(+s.dataset.i, true); } });
+
+// ---------- couleurs du thème de DrYAE ----------
+async function theme() { try { const t = await (await fetch('_theme')).json(); let m = t.mode || 'dark'; if (m === 'system') m = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.body.classList.toggle('th-light', m === 'light'); if (t.accent && /^#[0-9a-f]{6}$/i.test(t.accent)) { document.documentElement.style.setProperty('--ac', t.accent); document.documentElement.style.setProperty('--acs', t.accent + '26'); } } catch {} }
+theme(); document.addEventListener('visibilitychange', () => { if (!document.hidden) theme(); });
 load();

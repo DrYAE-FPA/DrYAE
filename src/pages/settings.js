@@ -213,6 +213,7 @@ function draw() {
       ${modRow('pip')}
       ${row('Sous-titres instantanés', 'Pour toutes les vidéos : les sous-titres de la vidéo quand il y en a, sinon la voix est reconnue sur ce PC (modèle de 45 Mo téléchargé une seule fois ; le son n\'est jamais envoyé).', swk('liveCaption.on', !!(b.liveCaption || {}).on))}
       ${row('Traduction instantanée', '', swk('liveCaption.tr', !!(b.liveCaption || {}).tr))}
+      ${row('Reconnaissance de la voix', 'Pour les vidéos sans sous-titres. « Précise » se trompe moins mais télécharge 95 Mo une fois et demande un peu plus au PC.', selk('liveCaption.model', [['tiny', 'Rapide (45 Mo)'], ['base', 'Précise (95 Mo)']], (b.liveCaption || {}).model || 'tiny'))}
       ${row('Taille des sous-titres', '', selk('liveCaption.size', [['s', 'Petite'], ['m', 'Moyenne'], ['l', 'Grande'], ['xl', 'Très grande']], (b.liveCaption || {}).size || 'm'))}
       ${row('Fond des sous-titres', '', selk('liveCaption.bg', [['dark', 'Noir'], ['soft', 'Noir transparent'], ['none', 'Aucun (contour)']], (b.liveCaption || {}).bg || 'dark'))}
       ${row('Position du bouton sur les vidéos', '', sel('pipSide', [['left', 'En haut à gauche'], ['right', 'En haut à droite']], P.side || 'left'))}

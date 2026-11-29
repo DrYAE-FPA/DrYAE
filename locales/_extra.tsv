@@ -2026,3 +2026,77 @@ Remonter en haut	Back to top	Volver arriba	Voltar ao topo	Наверх	العو�
 Rechercher dans les marque-pages	Search bookmarks	Buscar en los marcadores	Procurar nos marcadores	Поиск в закладках	البحث في الإشارات المرجعية
 Barre personnelle	Bookmarks toolbar	Barra personal	Barra pessoal	Панель закладок	الشريط الشخصي
 Aucune page visitée pour l'instant.	No pages visited yet.	Aún no hay páginas visitadas.	Ainda não há páginas visitadas.	Пока нет посещённых страниц.	لا توجد صفحات مزورة بعد.
+Gauche à droite (BD)	Left to right (comic)	De izquierda a derecha (cómic)	Da esquerda para a direita (BD)	Слева направо (комикс)	من اليسار إلى اليمين (قصص مصورة)
+Droite à gauche (manga)	Right to left (manga)	De derecha a izquierda (manga)	Da direita para a esquerda (manga)	Справа налево (манга)	من اليمين إلى اليسار (مانغا)
+Paramètres de BD	Comic settings	Ajustes de cómics	Definições de BD	Настройки комиксов	إعدادات القصص المصورة
+Mise en page	Page layout	Diseño de página	Disposição da página	Макет страниц	تخطيط الصفحة
+Image	Image	Imagen	Imagem	Изображение	الصورة
+Comportement	Behaviour	Comportamiento	Comportamento	Поведение	السلوك
+Gauche à droite	Left to right	De izquierda a derecha	Da esquerda para a direita	Слева направо	من اليسار إلى اليمين
+Droite à gauche	Right to left	De derecha a izquierda	Da direita para a esquerda	Справа налево	من اليمين إلى اليسار
+Barre du lecteur	Reader bar	Barra del lector	Barra do leitor	Панель читалки	شريط القارئ
+Cachée	Hidden	Oculta	Oculta	Скрыта	مخفي
+Affichée	Shown	Visible	Visível	Показана	ظاهر
+Barre de progression	Progress bar	Barra de progreso	Barra de progresso	Индикатор прогресса	شريط التقدم
+Fine	Thin	Fina	Fina	Тонкая	رفيع
+Normale	Normal	Normal	Normal	Обычная	عادي
+Place de la barre de progression	Progress bar position	Posición de la barra de progreso	Posição da barra de progresso	Положение индикатора	موضع شريط التقدم
+En bas	Bottom	Abajo	Em baixo	Снизу	في الأسفل
+À gauche	Left	A la izquierda	À esquerda	Слева	على اليسار
+À droite	Right	A la derecha	À direita	Справа	على اليمين
+Épaisseur :	Thickness:	Grosor:	Espessura:	Толщина:	السماكة:
+pixels	pixels	píxeles	píxeis	пикселей	بكسل
+Indication au passage de la souris	Hint on mouse hover	Indicación al pasar el ratón	Indicação ao passar o rato	Подсказка при наведении	تلميح عند تمرير الفأرة
+Zones	Zones	Zonas	Zonas	Зоны	المناطق
+Curseur	Cursor	Cursor	Cursor	Курсор	المؤشر
+En plus	Extras	Además	Extras	Дополнительно	إضافات
+Numéro de page quand la barre de progression est cachée	Page number when the progress bar is hidden	Número de página cuando la barra de progreso está oculta	Número da página quando a barra de progresso está oculta	Номер страницы, когда индикатор скрыт	رقم الصفحة عند إخفاء شريط التقدم
+Pages en niveaux de gris	Greyscale pages	Páginas en escala de grises	Páginas em tons de cinzento	Страницы в оттенках серого	صفحات بتدرج الرمادي
+Assombrir les pages	Dim the pages	Oscurecer las páginas	Escurecer as páginas	Затемнить страницы	تعتيم الصفحات
+Couleur de fond	Background colour	Color de fondo	Cor de fundo	Цвет фона	لون الخلفية
+Thème de DrYAE	DrYAE theme	Tema de DrYAE	Tema do DrYAE	Тема DrYAE	سمة DrYAE
+Blanc	White	Blanco	Branco	Белый	أبيض
+Toute la largeur	Full width	Todo el ancho	Largura total	Во всю ширину	كامل العرض
+Agrandir les petites pages	Enlarge small pages	Ampliar las páginas pequeñas	Ampliar as páginas pequenas	Увеличивать маленькие страницы	تكبير الصفحات الصغيرة
+Limiter la largeur	Limit the width	Limitar el ancho	Limitar a largura	Ограничить ширину	تحديد العرض
+Largeur :	Width:	Ancho:	Largura:	Ширина:	العرض:
+Ajoutez une touche avec + puis appuyez sur la touche voulue (Échap pour annuler). Une touche ne sert qu'à une action. Cliquez sur une touche pour la retirer ; ↺ remet les touches de départ.	Add a key with + then press the key you want (Esc to cancel). A key can only do one action. Click a key to remove it; ↺ restores the default keys.	Añade una tecla con + y pulsa la tecla deseada (Esc para cancelar). Una tecla solo sirve para una acción. Haz clic en una tecla para quitarla; ↺ restaura las teclas iniciales.	Adiciona uma tecla com + e depois prime a tecla pretendida (Esc para cancelar). Uma tecla só serve para uma ação. Clica numa tecla para a retirar; ↺ repõe as teclas iniciais.	Добавьте клавишу кнопкой +, затем нажмите нужную клавишу (Esc — отмена). Одна клавиша — одно действие. Нажмите на клавишу, чтобы убрать её; ↺ возвращает исходные клавиши.	أضف مفتاحًا بالزر + ثم اضغط المفتاح المطلوب (Esc للإلغاء). المفتاح الواحد لإجراء واحد فقط. انقر على مفتاح لإزالته؛ ↺ يعيد المفاتيح الأصلية.
+↺ Tout remettre par défaut	↺ Reset everything	↺ Restablecer todo	↺ Repor tudo	↺ Сбросить всё	↺ إعادة الكل إلى الافتراضي
+Chapitre suivant tout seul à la dernière page	Open the next chapter automatically on the last page	Abrir el capítulo siguiente solo en la última página	Abrir o capítulo seguinte sozinho na última página	Автоматически открывать следующую главу на последней странице	فتح الفصل التالي تلقائيًا في الصفحة الأخيرة
+Non	No	No	Não	Нет	لا
+Oui	Yes	Sí	Sim	Да	نعم
+Tourner les pages d'un clic	Turn pages with a click	Pasar páginas con un clic	Virar as páginas com um clique	Листать страницы щелчком	تقليب الصفحات بنقرة
+Selon le côté	Depending on the side	Según el lado	Conforme o lado	В зависимости от стороны	حسب الجهة
+Toujours en avant	Always forward	Siempre hacia delante	Sempre para a frente	Всегда вперёд	دائمًا إلى الأمام
+Tourner les pages avec la molette (page par page)	Turn pages with the mouse wheel (single page)	Pasar páginas con la rueda (página por página)	Virar as páginas com a roda (página a página)	Листать колёсиком мыши (по одной странице)	تقليب الصفحات بعجلة الفأرة (صفحة بصفحة)
+Oui, en bas de la page	Yes, at the bottom of the page	Sí, al final de la página	Sim, no fundo da página	Да, внизу страницы	نعم، في أسفل الصفحة
+Double-clic sur les pages	Double-click on pages	Doble clic en las páginas	Duplo clique nas páginas	Двойной щелчок по страницам	النقر المزدوج على الصفحات
+Rien	Nothing	Nada	Nada	Ничего	لا شيء
+Défilement automatique, pour les webtoons ; + et − : vitesse	Auto-scroll, for webtoons; + and −: speed	Desplazamiento automático, para webtoons; + y −: velocidad	Deslocamento automático, para webtoons; + e −: velocidade	Автопрокрутка для вебтунов; + и −: скорость	تمرير تلقائي لقصص الويب؛ + و −: السرعة
+Afficher la barre du lecteur	Show the reader bar	Mostrar la barra del lector	Mostrar a barra do leitor	Показать панель читалки	إظهار شريط القارئ
+Fermer (Échap)	Close (Esc)	Cerrar (Esc)	Fechar (Esc)	Закрыть (Esc)	إغلاق (Esc)
+Rechercher dans les mots de passe	Search passwords	Buscar en las contraseñas	Pesquisar nas palavras-passe	Поиск по паролям	البحث في كلمات المرور
+Reconnaissance de la voix	Speech recognition	Reconocimiento de voz	Reconhecimento de voz	Распознавание речи	التعرف على الصوت
+Pour les vidéos sans sous-titres. « Précise » se trompe moins mais télécharge 95 Mo une fois et demande un peu plus au PC.	For videos without subtitles. "Accurate" makes fewer mistakes but downloads 95 MB once and needs a bit more from the PC.	Para vídeos sin subtítulos. «Precisa» se equivoca menos, pero descarga 95 MB una vez y exige algo más al PC.	Para vídeos sem legendas. «Precisa» engana-se menos, mas descarrega 95 MB uma vez e exige um pouco mais do PC.	Для видео без субтитров. «Точная» ошибается реже, но один раз скачивает 95 МБ и сильнее нагружает ПК.	للفيديوهات بلا ترجمة. «الدقيق» يخطئ أقل لكنه ينزّل 95 ميغابايت مرة واحدة ويحتاج قدرة أكبر من الحاسوب.
+Rapide (45 Mo)	Fast (45 MB)	Rápida (45 MB)	Rápida (45 MB)	Быстрая (45 МБ)	سريع (45 ميغابايت)
+Précise (95 Mo)	Accurate (95 MB)	Precisa (95 MB)	Precisa (95 MB)	Точная (95 МБ)	دقيق (95 ميغابايت)
+Afficher ou cacher la barre du lecteur	Show or hide the reader bar	Mostrar u ocultar la barra del lector	Mostrar ou ocultar a barra do leitor	Показать или скрыть панель читалки	إظهار شريط القارئ أو إخفاؤه
+Page suivante (à droite)	Next page (right)	Página siguiente (derecha)	Página seguinte (direita)	Следующая страница (вправо)	الصفحة التالية (يمين)
+Page précédente (à gauche)	Previous page (left)	Página anterior (izquierda)	Página anterior (esquerda)	Предыдущая страница (влево)	الصفحة السابقة (يسار)
+Changer la taille des pages	Change page size	Cambiar el tamaño de las páginas	Mudar o tamanho das páginas	Изменить размер страниц	تغيير حجم الصفحات
+Miniatures	Thumbnails	Miniaturas	Miniaturas	Миниатюры	الصور المصغرة
+Marque-page	Bookmark	Marcador	Marcador	Закладка	إشارة مرجعية
+Loupe	Magnifier	Lupa	Lupa	Лупа	المكبّر
+Ajouter une touche	Add a key	Añadir una tecla	Adicionar uma tecla	Добавить клавишу	إضافة مفتاح
+Retirer cette touche	Remove this key	Quitar esta tecla	Retirar esta tecla	Убрать эту клавишу	إزالة هذا المفتاح
+Touches de départ	Default keys	Teclas iniciales	Teclas iniciais	Исходные клавиши	المفاتيح الأصلية
+Espace	Space	Espacio	Espaço	Пробел	مسافة
+Point	Period	Punto	Ponto	Точка	نقطة
+Virgule	Comma	Coma	Vírgula	Запятая	فاصلة
+Pavé	Numpad	Teclado numérico	Teclado numérico	Цифр. блок	لوحة الأرقام
+Aucun mot de passe enregistré pour l'instant.	No saved passwords yet.	Todavía no hay contraseñas guardadas.	Ainda não há palavras-passe guardadas.	Сохранённых паролей пока нет.	لا توجد كلمات مرور محفوظة بعد.
+Mise en page, taille des pages, image, raccourcis et comportement du lecteur	Layout, page size, image, shortcuts and reader behaviour	Diseño, tamaño de página, imagen, atajos y comportamiento del lector	Disposição, tamanho das páginas, imagem, atalhos e comportamento do leitor	Макет, размер страниц, изображение, клавиши и поведение читалки	التخطيط وحجم الصفحات والصورة والاختصارات وسلوك القارئ
+Ouvre d'abord une BD : les paramètres s'affichent au-dessus d'elle	Open a comic first: the settings appear on top of it	Abre primero un cómic: los ajustes aparecen encima	Abre primeiro uma BD: as definições aparecem por cima dela	Сначала откройте комикс: настройки появятся поверх него	افتح قصة مصورة أولًا: تظهر الإعدادات فوقها
+Saturation	Saturation	Saturación	Saturação	Насыщенность	التشبع
+Chaleur	Warmth	Calidez	Calor	Теплота	الدفء
+Inverser	Invert	Invertir	Inverter	Инвертировать	عكس الألوان

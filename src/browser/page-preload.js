@@ -524,7 +524,7 @@ function pageFeatures() {
       let e2 = 0; for (let i = 0; i < all.length; i += 4) e2 += all[i] * all[i];
       if (Math.sqrt(e2 / (all.length / 4)) < 0.004) return; // silence
       if (a.busy) return; a.busy = true;
-      ipcRenderer.invoke('asr:chunk', all, null).then(r => {
+      ipcRenderer.invoke('asr:chunk', all, null, CC.model || 'tiny').then(r => {
         if (!r) return;
         if (r.wait) { const p = r.progress || {}; CC.asrNote = p.state === 'error' ? pt('Modèle de reconnaissance de la voix : téléchargement impossible ({0})').replace('{0}', p.error || '') : pt('Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %').replace('{0}', p.total ? Math.round(p.done / p.total * 100) : 0); return; }
         CC.asrNote = '';
@@ -549,17 +549,22 @@ function pageFeatures() {
     if (txt && CC.tr) {
       const k = CC.to + '|' + txt;
       if (CC.cache.has(k)) out = CC.cache.get(k);
-      else { try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], CC.to ? { to: CC.to } : {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(k, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); } catch (e) { out = txt; note = pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')); } }
+      else { // le texte d'origine tout de suite (en plus clair), remplacé par la traduction dès qu'elle arrive
+        CC.shown = txt; CC.box.querySelector('.t').textContent = txt; CC.box.querySelector('.t').style.opacity = '.7'; ccPlace(ccVideo());
+        try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], CC.to ? { to: CC.to } : {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(k, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); } catch (e) { out = txt; note = pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')); } }
       if (CC.last !== txt) return; // une autre phrase est arrivée pendant la traduction
     }
     CC.shown = out || note || '';
-    CC.box.querySelector('.t').textContent = CC.shown;
+    CC.box.querySelector('.t').textContent = CC.shown; CC.box.querySelector('.t').style.opacity = '';
     try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cctext'), { value: ${JSON.stringify(CC.shown)}, configurable: true }); } catch {}`); } catch {} // (lu par les tests)
     CC.box.title = CC.tr && txt ? txt : '';
     ccPlace(ccVideo());
   }
   function ccTick() {
     const v = ccVideo(); if (!v) { if (CC.box) CC.box.style.display = 'none'; asrStop(); return; }
+    // autre vidéo (vidéo suivante, Shorts, page qui change sans se recharger) : on repart de zéro
+    const vk = location.href + '|' + (v.currentSrc || v.src || '');
+    if (vk !== CC.vk) { CC.vk = vk; CC.ytClicked = false; CC.subs = 0; CC.started = Date.now(); CC.asrText = ''; CC.asrAt = 0; CC.last = ''; CC.shown = ''; CC.tracks = []; }
     let txt = ccRead(v);
     if (txt) { CC.subs = Date.now(); if (CC.asr) asrStop(); }
     // pas de sous-titres depuis 2,5 s pendant la lecture : la voix est reconnue
@@ -579,6 +584,7 @@ function pageFeatures() {
     t.style.textShadow = k.bg === 'none' ? '0 0 3px #000,0 0 3px #000,0 1px 2px #000' : '0 1px 2px #000';
   }
   function ccSet(on, tr, to, look) {
+    CC.model = (look && look.model) || 'tiny';
     CC.on = !!on; CC.tr = !!(on && tr); CC.to = to || ''; clearInterval(CC.timer);
     if (!CC.on) {
       asrStop(); CC.box?.remove(); CC.box = null; CC.style?.remove(); CC.style = null; CC.tracks.forEach(([t, m]) => { try { t.mode = m; } catch {} }); CC.tracks = []; CC.last = CC.shown = CC.asrText = CC.asrNote = ''; CC.ytClicked = false; ccMark(''); return;

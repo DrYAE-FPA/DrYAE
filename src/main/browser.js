@@ -227,6 +227,7 @@ class WebBrowser {
 
   async init() {
     const B = this.B();
+    global.DRYAE_THEMEFN = () => this.theme(); // thème pour le lecteur de BD (page sans accès à DrYAE)
     // 1.7.3 : séries suivies : vérifiées un peu après le démarrage, puis toutes les heures (chacune toutes les 6 h)
     setTimeout(() => this.checkFollows(false).catch(() => {}), 120e3); setInterval(() => this.checkFollows(false).catch(() => {}), 3600e3).unref?.();
     // liste des sites dangereux : lue sur le disque un peu après le démarrage, mise à jour une fois par semaine

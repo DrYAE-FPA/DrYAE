@@ -355,7 +355,7 @@ setInterval(mediaTick, 1200);
 const LC = () => CFG.liveCaption || {};
 B.on('cfg', c => { if (c && c.liveCaption) setTimeout(() => tabs.forEach(t => { if (t.ms) { t.ccAt = Date.now(); ccSend(t); } }), 50); });
 const ccWant = () => (LC().on ? (LC().tr ? 'tr' : 'cc') : '');
-const ccSend = t => B.call('br:frameCmd', t.wcId, { cmd: 'cc', on: !!LC().on, tr: !!LC().tr, to: LC().to || '', look: { size: LC().size, bg: LC().bg } }).catch(() => {});
+const ccSend = t => B.call('br:frameCmd', t.wcId, { cmd: 'cc', on: !!LC().on, tr: !!LC().tr, to: LC().to || '', look: { size: LC().size, bg: LC().bg, model: LC().model || 'tiny' } }).catch(() => {});
 // action sur la vidéo / le son d'un onglet (sans y aller)
 async function mediaAct(t, act) {
   const A = {
@@ -387,7 +387,7 @@ async function mediaAct(t, act) {
 // ---------------------------------------------------------------- panneau latéral
 // 1.7.3 : comme Firefox : une barre d'icônes toujours visible tout à droite ; Favoris en premier, Historique ensuite,
 // « Mes BD » en dernier (le traducteur n'y est plus : bouton de la barre d'outils)
-const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['lib', 'book', 'Mes BD']];
+const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['pw', 'key', 'Mots de passe'], ['lib', 'book', 'Mes BD']];
 let sideTab = localStorage.getItem('dryae-side') || 'bm';
 if (!SIDE_TABS.some(x => x[0] === sideTab)) sideTab = 'bm';
 const SIDEQ = { bm: '', hist: '', histSort: localStorage.getItem('dryae-hsort') || 'date', shut: new Set() };
@@ -454,6 +454,16 @@ async function drawSide() {
     const tx = $('#noteTx'); if (tx) { let tm = 0; tx.oninput = () => { clearTimeout(tm); tm = setTimeout(() => B.call('br:noteSet', k, tx.value), 500); }; }
   } else if ((sideTab === 'ws' || sideTab === 'col') && window.WORK) {
     await WORK.drawSide(sideTab, body);
+  } else if (sideTab === 'pw') {
+    // 1.7.3 : mots de passe enregistrés (sites et identifiants ; le mot de passe reste dans le gestionnaire)
+    const r = await B.call('br:pwList').catch(() => null); const L = (r && r.logins) || []; const q = (SIDEQ.pw || '').toLowerCase();
+    const F = L.filter(x => !q || (x.host + ' ' + x.username).toLowerCase().includes(q)).sort((a, b) => (b.used || b.t || 0) - (a.used || a.t || 0));
+    body.innerHTML = sideSearch('spQ', 'Rechercher dans les mots de passe', SIDEQ.pw || '') +
+      (F.length ? F.slice(0, 300).map(x => `<div class="lib-row"><button class="sl grow" data-pwo="${esc(x.origin)}" title="${esc(x.origin)}">${ic('key')}<span class="notr">${esc(x.host)}</span><small style="margin-left:6px;color:var(--dim)" class="notr">${esc(x.username || '')}</small></button>${x.username ? `<button class="icon-btn" data-pwu="${esc(x.username)}" title="${esc(T('Copier l\'identifiant'))}">${ic('copy')}</button>` : ''}</div>`).join('') : `<p class="hint">${esc(T(L.length ? 'Rien ne correspond.' : 'Aucun mot de passe enregistré pour l\'instant.'))}</p>`) +
+      `<button class="btn sm" data-page="passwords" style="margin-top:10px">${esc(T('Gestionnaire de mots de passe'))}</button>`;
+    bindSideSearch('spQ', 'pw');
+    body.querySelectorAll('[data-pwo]').forEach(b => (b.onclick = () => newTab(b.dataset.pwo)));
+    body.querySelectorAll('[data-pwu]').forEach(b => (b.onclick = () => { navigator.clipboard.writeText(b.dataset.pwu).catch(() => {}); toast(T('Identifiant copié')); }));
   } else if (sideTab === 'lib') {
     await drawLib(body);
   }
@@ -483,7 +493,8 @@ async function drawLib(body) {
   const F = LIBF, q = F.q.toLowerCase();
   const items = LIB.items.filter(x => (!q || (x.name + ' ' + x.series).toLowerCase().includes(q)) && (F.f === 'all' || (F.f === 'unread' && !x.read && !x.pos) || (F.f === 'reading' && !x.read && x.pos > 0) || (F.f === 'read' && x.read)));
   const groups = new Map(); for (const x of items) { const g = x.series || T('Sans série'); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
-  body.innerHTML = `<h4>${esc(T('Mes BD'))}</h4>
+  const onBd = /^dryae:\/\/bd\/viewer\.html/.test(cur?.url || '');
+  body.innerHTML = `<button class="btn sm ${onBd ? 'primary' : ''}" data-la="bdcfg" style="width:100%;margin-bottom:8px" title="${esc(T('Mise en page, taille des pages, image, raccourcis et comportement du lecteur'))}">${ic('gear')} ${esc(T('Paramètres de BD'))}</button>
     <div class="lib-tools"><button class="btn sm primary" data-la="open">${esc(T('Ouvrir un fichier…'))}</button><button class="btn sm" data-la="folder">${esc(T('Ajouter un dossier'))}</button>${LIB.folders.length ? `<button class="btn sm" data-la="refresh" title="${esc(T('Chercher les nouveaux fichiers dans les dossiers'))}">${ic('reload')}</button>` : ''}</div>
     ${web ? `<div class="lib-tools">${followed ? `<button class="btn sm" data-la="unfollow" data-fid="${esc(followed.id)}">${esc(T('Ne plus suivre cette série'))}</button>` : `<button class="btn sm" data-la="follow" title="${esc(T('DrYAE vérifie cette page toutes les 6 heures et vous signale les nouveaux chapitres'))}">${esc(T('Suivre cette série'))}</button>`}<button class="btn sm" data-la="cbz" title="${esc(T('Les images de cette page dans un fichier .cbz (seulement ce que vous avez le droit de copier)'))}">${esc(T('Télécharger ce chapitre (.cbz)'))}</button></div>` : ''}
     ${LIB.cont.length ? `<h4 style="margin-top:10px">${esc(T('Continuer la lecture'))}</h4><div class="lib-grid">${LIB.cont.map(card).join('')}</div>` : ''}
@@ -513,6 +524,7 @@ $('#side').addEventListener('click', async e => {
   else if (k === 'follow') { const f = await B.call('br:follow', cur.wcId).catch(() => null); toast(f ? T('Série suivie : DrYAE vous signalera les nouveaux chapitres') : T('Impossible de lire cette page')); drawSide(); }
   else if (k === 'unfollow') { await B.call('br:unfollow', a.dataset.fid); drawSide(); }
   else if (k === 'check') { toast(T('Vérification des séries suivies…')); await B.call('br:followCheck'); await libCount(); drawSide(); }
+  else if (k === 'bdcfg') { const t = tabs.find(x => /^dryae:\/\/bd\/viewer\.html/.test(x.url || '')); if (!t) return toast(T('Ouvre d\'abord une BD : les paramètres s\'affichent au-dessus d\'elle')); if (t !== cur) select(t); setTimeout(() => t.wv.executeJavaScript('openBdSettings()').catch(() => {}), 150); }
   else if (k === 'cbz') { if (!modOn('scan')) return toast(T('Active d\'abord l\'extension « Traducteur de scans »')); pageCmd('scan-export', { fmt: 'cbz', original: true }); }
 });
 $('#side').addEventListener('contextmenu', e => {
