@@ -120,7 +120,7 @@ Les vidéos protégées par DRM (Netflix, Disney+…) ne peuvent pas être tél�
 
 - **Rechercher dans les onglets :** Ctrl+Maj+A, ou la loupe au bout de la barre d'onglets (tapez quelques lettres, Entrée). **Clic droit sur « + »** : onglet privé ou onglet dans un conteneur.
 - **Aperçu au survol d'un onglet :** image de la page, adresse et mémoire utilisée.
-- **Panneau latéral** (bouton à droite de la barre d'outils) : favoris, historique, pages hors ligne, **notes** liées à chaque page, traducteur.
+- **Panneau latéral** (barre d'icônes tout à droite de la fenêtre) : favoris, historique, espaces de travail, collections, pages hors ligne, **notes** liées à chaque page, Mes BD.
 - **Mode lecture** (F9) : seulement le texte de l'article, sans publicités, avec la taille, les couleurs et la police au choix. **Lire à voix haute** (F8) utilise les voix de Windows.
 
 ![Mode lecture](images/mode-lecture.jpg)
@@ -163,7 +163,7 @@ Les vidéos protégées par DRM (Netflix, Disney+…) ne peuvent pas être tél�
 - **Traducteur de scans :** les noms des personnages et les cris ne sont plus traduits ; dans **Lexique**, la case **Ne jamais traduire** garde une expression telle quelle. Pour l'anglais et le français, le **modèle de lecture « langues latines »** (proposé une fois) lit mieux les bulles. Le traducteur ne voit plus le voile des **lumières tamisées** : elles restent allumées à l'écran pendant la traduction.
 - **Traducteur de scans, corriger depuis la page :** une fois le traducteur activé, double-cliquez sur un mot d'une bulle (ou sélectionnez plusieurs mots) : **Ajouter au lexique**, **Ne jamais traduire** ou **Corriger la bulle**. Le bouton **Texte lu** de la barre du traducteur affiche le texte d'origine dans toutes les bulles.
 - Le panneau du bouton **Extensions** n'affiche plus que les extensions activées ; les autres se réactivent dans **Gérer les extensions**.
-- La **barre de favoris** (Ctrl+Maj+B) reste cachée tant qu'aucun favori n'y est placé ; elle apparaît dès que vous y ajoutez un favori. **Autres favoris** : menu ⋮ → Favoris.
+- La **barre de favoris** (Ctrl+Maj+B) reste cachée tant qu'aucun favori n'y est placé ; elle apparaît dès que vous y ajoutez un favori. **Autres marque-pages** : au bout de la barre des favoris (1.7.3).
 - **Nouvelle fenêtre** : Ctrl+N (ou menu ⋮ → Nouvelle fenêtre). Pour envoyer un onglet dans une nouvelle fenêtre : clic droit sur l'onglet → **Déplacer vers une nouvelle fenêtre**.
 
 ## 5 bis++. BD, mangas et traduction sur le PC (1.7.0)
@@ -173,6 +173,17 @@ Les vidéos protégées par DRM (Netflix, Disney+…) ne peuvent pas être tél�
 - **Traduire** : bouton « Traducteur de scans » de la barre d'outils. Les pages suivantes sont traduites à l'avance.
 - **Enregistrer la traduction** : fenêtre du Traducteur de scans → « Enregistrer la traduction (.cbz) » ou « (PDF) ». Seulement pour vos fichiers, ou ceux que vous avez le droit de copier.
 - **Traduction sur le PC** : Paramètres → Traduction → « Traduction sur le PC ». Rien n'est envoyé sur internet. Un modèle est téléchargé une seule fois par paire de langues (bouton « Télécharger » pour le préparer à l'avance).
+
+## 5 bis+++. Mes BD, livres, Contrôle multimédia et barre latérale (1.7.3)
+
+- **Barre latérale à droite** (comme Firefox) : une colonne d'icônes toujours visible tout à droite : Favoris, Historique, Espaces de travail, Collections, Hors ligne, Notes, et **Mes BD** en dernier. Un clic ouvre le panneau, un 2e clic le ferme. Favoris : recherche, « Barre personnelle » et « Autres marque-pages ». Historique : recherche, pages groupées par jour, bouton ⋮ pour trier (date, site, date et site, date de visite, les plus visités) ou effacer l'historique. **Autres marque-pages** est aussi au bout de la barre des favoris.
+- **Nouveaux formats** : .cbt, .tar, .tar.gz, .bz2, .xz, .cab, .lzh, .arj, .epub, .tif (aussi à plusieurs pages), archives dans une archive (un chapitre par archive) et dossiers de chapitres. Un **PDF** se lit comme une BD : clic droit dans le PDF → « Lire comme une BD ». Un .epub en texte s'ouvre dans le **lecteur de livres** (A− / A+, police, clair / sépia / sombre, largeur, table des matières, position gardée). Les .cba (format ACE) ne sont pas pris en charge : convertissez-les en .cbz.
+- **Lecteur de BD** : en haut, le chapitre et « Plein écran » ; les réglages (affichage, sens BD ou manga, défilement automatique et vitesse, fond bleu nuit / crème / noir, largeur, outils : miniatures, marque-pages, loupe, image). Sur un petit écran, bouton « Réglages ». Puis « Précédent » et « Suivant » (chapitre ou tome). Double-clic sur les pages : défilement automatique. Touches : M miniatures, B marque-page, Z loupe, A défilement auto, F plein écran, Espace descend puis tourne la page. À la fin d'un tome, le suivant du dossier s'ouvre tout seul (Échap pour rester). Bouton rond ↑ pour remonter.
+- **Mes BD** (dernière icône de la barre de droite) : vos BD et livres avec leur couverture, par série ; « Ajouter un dossier » ; « Continuer la lecture » ; clic droit : lu / non lu, afficher dans le dossier, retirer. Sur la page d'une série en ligne : **Suivre cette série** (DrYAE vérifie toutes les 6 heures et signale les nouveaux chapitres) et **Télécharger ce chapitre (.cbz)** (seulement ce que vous avez le droit de copier).
+- **Contrôle multimédia** (remplace « Image dans l'image ») : dès qu'un onglet a une vidéo ou un son, un bouton apparaît dans la barre d'outils. Une carte par onglet : lecture / pause, ±10 s, barre de progression, précédent / suivant, image dans l'image, et **l'image de la vidéo à cet instant** (enregistrée dans Images › DrYAE et copiée).
+- **Sous-titres instantanés** et **Traduction instantanée** (dans le Contrôle multimédia, pour toutes les vidéos) : les paroles s'affichent sous la vidéo, traduites dans la langue choisie. Sans sous-titres dans la vidéo, la voix est reconnue sur votre PC (modèle de 45 Mo téléchargé une seule fois ; le son n'est jamais envoyé). Taille et fond : « Paramètres des sous-titres ».
+- **Lumières tamisées** : 1 clic sur l'ampoule éteint ou rallume, 2 clics ouvrent les réglages. Le voile suit la taille de la fenêtre.
+- **Signalements** : un problème détecté par DrYAE arrive avec une description déjà écrite et trois petites questions à compléter.
 
 ## 5 ter. Accessibilité
 Paramètres → **Accessibilité** : taille du texte de DrYAE (jusqu'à 200 %), **contraste élevé** (ou comme Windows), **lecture facilitée** (police simple et lettres plus espacées, utile pour la dyslexie), **réduire les animations**, **mode simple** (seulement les boutons essentiels). Tout se fait aussi au clavier : Tab, flèches, Échap, F6 (barre d'adresse → boutons → page), Alt+F (menu). DrYAE fonctionne avec les lecteurs d'écran (NVDA, Narrateur). Vos propres raccourcis : Paramètres → **Raccourcis clavier**.

@@ -36,7 +36,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await inTab(() => document.querySelector('#navTop .chp[data-ch="1"]').click()); await wait(400);
   s = await state(); ok('« Suivant » : chapitre 2', s.num.startsWith('4 /'), s);
   await inTab(() => document.querySelector('#navTop .chp[data-ch="-1"]').click()); await wait(400);
-  if (process.env.SHOT) { await inTab(() => scrollTo(0, 0)); await wait(500); const r = await b.evaluate(() => { const x = cur.wv.getBoundingClientRect(); return { x: x.x, y: x.y, width: x.width, height: Math.min(x.height, 420) }; }); await b.screenshot({ path: '/tmp/reader.png', clip: r }); }
+  if (process.env.SHOT) { await inTab(() => scrollTo(0, 0)); await wait(500); const r = await b.evaluate(() => { const x = cur.wv.getBoundingClientRect(); return { x: x.x, y: x.y, width: x.width, height: Math.min(x.height, 420) }; }); await b.screenshot({ path: '/tmp/reader.png', clip: r });
+    await b.screenshot({ path: '/tmp/reader-full.png' });
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().filter(x => x.isVisible()).pop(); w._sz = w.getSize(); w.setSize(700, 800); }); await wait(900);
+    await inTab(() => document.querySelector('#bSet').click()); await wait(400); await b.screenshot({ path: '/tmp/reader-narrow.png' });
+    await inTab(() => document.querySelector('#bSet').click());
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().filter(x => x.isVisible()).pop(); w.setSize(...w._sz); }); await wait(900); }
   // confort : miniatures, double page intelligente, marque-page, réglages image, loupe
   await inTab(() => { document.querySelector('#bThumbs').click(); });
   await wait(500); let th = await inTab(() => ({ n: document.querySelectorAll('#thumbs button').length, open: !document.querySelector('#thumbs').hidden, h: document.querySelectorAll('#thumbs h5').length }));

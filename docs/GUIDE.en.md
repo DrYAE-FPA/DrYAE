@@ -125,7 +125,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 
 - **Search tabs:** Ctrl+Shift+A (type a few letters, Enter). Or use the magnifier at the end of the tab bar. **Right-click "+"**: private tab or tab in a container.
 - **Tab hover preview:** page image, address and memory used.
-- **Side panel** (button on the right of the toolbar): bookmarks, history, offline pages, **notes** attached to each page, translator.
+- **Side panel** (icon bar at the far right of the window): bookmarks, history, workspaces, collections, offline pages, **notes** attached to each page, My comics.
 - **Reading mode** (F9): only the article text, without ads, with your choice of size, colours and font. **Read aloud** (F8) uses the Windows voices.
 
 ![Reading mode](images/mode-lecture.jpg)
@@ -168,7 +168,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Image text translator:** character names and shouts are no longer translated; in **Glossary**, **Never translate** keeps a phrase as it is. For English and French, the **"Latin-script languages" reading model** (offered once) reads bubbles better. The translator no longer sees the **dimmed lights** veil: the lights stay on screen during translation.
 - **Image text translator, fix from the page:** once the translator is on, double-click a word in a bubble (or select several words): **Add to glossary**, **Never translate** or **Fix the bubble**. The **Text read** button in the translator bar shows the original text in every bubble.
 - The **Extensions** button panel now only shows turned-on extensions; turn the others back on in **Manage extensions**.
-- The **bookmarks bar** (Ctrl+Shift+B) stays hidden as long as no bookmark is placed on it; it appears as soon as you add one. **Other bookmarks**: ⋮ menu → Bookmarks.
+- The **bookmarks bar** (Ctrl+Shift+B) stays hidden as long as no bookmark is placed on it; it appears as soon as you add one. **Other bookmarks**: at the end of the bookmarks bar (1.7.3).
 - **New window**: Ctrl+N (or ⋮ menu → New window). To send a tab to a new window: right-click the tab → **Move to a new window**.
 
 ## 5a++. Comics, manga and on-device translation (1.7.0)
@@ -178,6 +178,17 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Translate**: "Image text translator" button in the toolbar. The next pages are translated ahead.
 - **Save the translation**: Image text translator window → "Save the translation (.cbz)" or "(PDF)". Only for your own files, or files you have the right to copy.
 - **On-device translation**: Settings → Translation → "On-device translation". Nothing is sent online. A model is downloaded once per language pair.
+
+## 5a+++. My comics, books, Media control and side bar (1.7.3)
+
+- **Side bar on the right** (as in Firefox): a column of icons always visible at the far right: Bookmarks, History, Workspaces, Collections, Offline, Notes, and **My comics** last. One click opens the panel, a 2nd click closes it. Bookmarks: search, "Bookmarks toolbar" and "Other bookmarks". History: search, pages grouped by day, ⋮ button to sort (date, site, date and site, visit date, most visited) or clear the history. **Other bookmarks** is also at the end of the bookmarks bar.
+- **New formats**: .cbt, .tar, .tar.gz, .bz2, .xz, .cab, .lzh, .arj, .epub, .tif (multi-page too), archives inside an archive (one chapter per archive) and chapter folders. A **PDF** can be read as a comic: right-click in the PDF → "Read as a comic". A text .epub opens in the **book reader** (A− / A+, font, light / sepia / dark, width, table of contents, position kept). .cba files (ACE format) are not supported: convert them to .cbz.
+- **Comic reader**: at the top, the chapter and "Full screen"; the settings (display, comic or manga direction, auto-scroll and speed, midnight blue / cream / black background, width, tools: thumbnails, bookmarks, magnifier, picture). On a small screen, "Settings" button. Then "Previous" and "Next" (chapter or volume). Double-click the pages: auto-scroll. Keys: M thumbnails, B bookmark, Z magnifier, A auto-scroll, F full screen, Space scrolls then turns the page. At the end of a volume, the next one of the folder opens by itself (Esc to stay). Round ↑ button to go back up.
+- **My comics** (last icon of the right bar): your comics and books with their cover, by series; "Add a folder"; "Continue reading"; right-click: read / unread, show in folder, remove. On an online series page: **Follow this series** (DrYAE checks every 6 hours and tells you about new chapters) and **Download this chapter (.cbz)** (only what you have the right to copy).
+- **Media control** (replaces "Picture in picture"): as soon as a tab has a video or a sound, a button appears in the toolbar. One card per tab: play / pause, ±10 s, progress bar, previous / next, picture-in-picture, and **the video's picture at this moment** (saved in Pictures › DrYAE and copied).
+- **Live captions** and **Live translate** (in Media control, for all videos): the words show under the video, translated into the chosen language. Without subtitles in the video, the voice is recognised on your PC (45 MB model downloaded only once; the sound is never sent). Size and background: "Caption settings".
+- **Dimmed lights**: 1 click on the bulb dims or restores, 2 clicks open the settings. The veil follows the window size.
+- **Reports**: a problem detected by DrYAE comes with a description already written and three short questions to fill in.
 
 ## 5b. Accessibility
 Settings → **Accessibility**: DrYAE text size (up to 200%), **high contrast** (or as Windows), **easy reading** (simple font and wider letter spacing, helpful for dyslexia), **reduce animations**, **simple mode** (only the essential buttons). Everything also works from the keyboard: Tab, arrows, Esc, F6 (address bar → buttons → page), Alt+F (menu). DrYAE works with screen readers (NVDA, Narrator). Your own shortcuts: Settings → **Keyboard shortcuts**.
