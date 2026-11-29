@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Outils (écran virtuel, moteur torrent)
-        run: sudo apt-get update && sudo apt-get install -y xvfb aria2 fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y xvfb aria2 fonts-noto-cjk python3-pil
       - run: npm ci
       - run: npm i --no-save playwright@1.63.0
       - name: Electron (programme téléchargé à part)
