@@ -4,3 +4,4 @@ bin/linux/
 *.log
 bin/win/*.exe
 .tmp-crlf/
+assets/transformers/transformers.web.min.js

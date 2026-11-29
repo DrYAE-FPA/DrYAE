@@ -11,6 +11,7 @@ VER=$(node -p "require('./package.json').version")
 
 if [ "$STAGE" != "installer" ]; then
   node tools/build-locales.js && node tools/build-ext-locales.js
+  ./tools/fetch-transformers.sh assets/transformers
   rm -rf dist
   npx @electron/packager . DrYAE --platform=win32 --arch=x64 --out=dist --icon=assets/icon.ico \
     --app-version="$VER" --build-version="$VER" --app-copyright="DrYAE contributors — GPL-3.0" \
