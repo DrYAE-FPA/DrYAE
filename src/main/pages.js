@@ -96,7 +96,7 @@ function handleSession(ses) {
         if (!/^(https?|file):/.test(u)) return new Response('adresse refusée', { status: 400 });
         try { const r = await ses.fetch(u); return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/pdf' } }); } catch (e) { return new Response(String(e.message || e), { status: 502 }); }
       }
-      // 1.7.0 refaite : lecteur de BD (dryae://bd/…) : seulement les fichiers ouverts par l'utilisateur
+      // 1.7.0 : lecteur de BD (dryae://bd/…) : seulement les fichiers ouverts par l'utilisateur
       if (/^dryae:\/\/bd\//.test(req.url)) return bdRequest(req.url);
       // 1.7.3 : reconnaissance de la parole (fenêtre cachée) : page, transformers.js, ONNX Runtime, modèle téléchargé
       if (/^dryae:\/\/asr\//.test(req.url)) return asrRequest(req.url);

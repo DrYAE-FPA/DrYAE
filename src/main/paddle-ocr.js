@@ -245,7 +245,7 @@ function good(l, min = 0.6) {
   if (!s || l.score < min) return false;
   const letters = (s.match(/\p{L}/gu) || []).length;
   if (isCJK(s)) return letters >= 1;
-  // 1.7.0 refaite : la ponctuation ne compte pas (« ...NO. » était rejeté : 2 lettres sur 6 signes)
+  // 1.7.0 : la ponctuation ne compte pas (« ...NO. » était rejeté : 2 lettres sur 6 signes)
   const core = s.replace(/[.…!?,;:'’"“”«»\-–—~*]/g, '');
   return letters >= 2 && letters / Math.max(1, core.length) >= 0.5;
 }
@@ -651,7 +651,7 @@ async function readBubbles(img, opts = {}) {
     if (r.score < 0.85 && r.text.replace(/\s/g, '').length >= 1 && darkBg(img, b)) { const r6 = await recognize(img, b, R, true, 0, false, true); if (r6.score > r.score + 0.03) r = r6; }
     // 1.7.2 : texte penché (10 à 30°) : angle estimé sur la ligne, relue le long de cet angle
     if (r.score < 0.75 && b.x1 - b.x0 > (b.y1 - b.y0) * 1.8) { const a = tiltOf(img, b); if (a) { const r7 = await recognize(img, b, R, true, 0, false, false, a); if (r7.score > r.score + 0.04) r = r7; } }
-    // 1.7.0 refaite : ligne toujours peu sûre (« DOJO » lu « 0O30 ») : relue avec les autres modèles installés
+    // 1.7.0 : ligne toujours peu sûre (« DOJO » lu « 0O30 ») : relue avec les autres modèles installés
     // (modèle « langues latines » ou modèle de base) ; on garde la lecture la plus sûre
     // 1.7.2 : seulement le modèle de base et « langues latines » (avant : tous les modèles installés, très lent), arrêt dès que c'est assez sûr
     if (r.score < 0.75 && r.text.replace(/\s/g, '').length >= 2) for (const id of ['', ...installed().filter(x => x === 'latin')]) {

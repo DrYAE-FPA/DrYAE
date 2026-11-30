@@ -608,7 +608,7 @@ async function fullShot(tab = cur) {
   const f = await B.call('br:fullshot', tab.wcId).catch(() => '');
   if (f) toast(T('Capture enregistrée dans Images\\DrYAE (et copiée)'), { label: 'Ouvrir', fn: () => B.call('br:showItem', f) }); else toast('Capture impossible sur cette page');
 }
-// ---------------------------------------------------------------- page « Nouvel onglet » (1.7.2 : refaite)
+// ---------------------------------------------------------------- page « Nouvel onglet » (1.7.2 : nouvelle présentation)
 // Grand logo et nom au centre, barre de recherche claire, une ligne de raccourcis ronds choisis par l'utilisateur
 // (avec les icônes des sites), carte des nouveautés, widgets (minuteur, tâches) et panneau « Personnaliser » à droite.
 // Plus de favoris ni d'historique affichés tout seuls : les « sites les plus visités » sont désactivés par défaut.

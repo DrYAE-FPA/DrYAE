@@ -161,7 +161,7 @@ function handleArgs(argv) {
     else if (/^https?:\/\//i.test(a) && argv.includes('--browse')) pendingArgs.push({ browse: a });
     // PDF ou page enregistrée ouverts depuis l'Explorateur (« Ouvrir avec », application par défaut) : même sans --browse
     else if (/\.(html?|xhtml|svg|pdf)$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ browse: require('url').pathToFileURL(a).href });
-    // 1.7.0 refaite : BD et mangas (.cbz, .cbr, .cb7) ouverts avec DrYAE : lecteur de BD
+    // 1.7.0 : BD et mangas (.cbz, .cbr, .cb7) ouverts avec DrYAE : lecteur de BD
     // 1.7.3 : aussi .cbt, archives (.tar, .gz, .bz2, .lzh, .arj, .cab…), .epub, .tif ; .zip / .rar / .7z seulement par « Ouvrir avec »
     else if (/\.(cb[zr7ta]|zip|rar|7z|tar|tgz|tbz2?|txz|gz|bz2|xz|cab|lzh|lha|arj|epub|tiff?)$/i.test(a) && !a.startsWith('-') && fs.existsSync(a)) pendingArgs.push({ comic: a });
     // 1.7.1 : images ouvertes avec DrYAE (Explorateur, « Ouvrir avec ») : visionneuse des BD, avec les images du même dossier

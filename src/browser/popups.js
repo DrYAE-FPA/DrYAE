@@ -122,7 +122,7 @@ popEl.addEventListener('click', async e => {
     else { const x = EXTS.find(x => x.id === cx); if (!x?.enabled) return toast('Activez d\'abord cette extension'); CFG.extUnpinned = await B.call('br:extPin', cx, !extPinned(x)); drawExtPins(); }
     return popRender();
   }
-  // 1.7.0 refaite : menu ⋮ pour toutes les extensions (intégrées et Chrome) ; l'activation se fait seulement dans
+  // 1.7.0 : menu ⋮ pour toutes les extensions (intégrées et Chrome) ; l'activation se fait seulement dans
   // « Gérer les extensions » (Paramètres), plus depuis ce panneau
   if (e.target.closest('[data-more]') && mod) {
     const b = e.target.closest('[data-more]').getBoundingClientRect(), on = CFG.mods?.[mod]?.pinned !== false;

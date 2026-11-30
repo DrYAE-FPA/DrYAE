@@ -278,7 +278,7 @@ function draw() {
     $('#defFGo').onclick = () => call('filesOpen');
   }
   // le total n'est demandé à GitHub que quand la ligne « À propos » est affichée à l'écran
-  // 1.7.0 refaite : état des modèles de la traduction sur le PC
+  // 1.7.0 : état des modèles de la traduction sur le PC
   window.lmDraw = async () => {
     const el = $('#lmInfo'); if (!el || $('#trLocal').style.display === 'none') return;
     const st = await call('localMt', {}).catch(() => null); if (!st) return;

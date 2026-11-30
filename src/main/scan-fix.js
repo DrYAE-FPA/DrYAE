@@ -23,7 +23,7 @@ function load() {
   for (const c of CONTR.split(' ')) DICT.set(c, 0);
   // mots courants absents des listes américaines
   for (const w of 'axe axes colour honour favour armour grey okay barkeep gosh darn'.split(' ')) if (!DICT.has(w)) DICT.set(w, 1);
-  // 1.7.0 refaite : mots des BD et mangas absents des listes (sinon coupés : « SCANLATION » → SCAN AT ION)
+  // 1.7.0 : mots des BD et mangas absents des listes (sinon coupés : « SCANLATION » → SCAN AT ION)
   for (const w of 'scanlation scanlations scanlator scanlators proofreader proofreaders proofreading typeset typesetter typesetting typesetters redrawer redrawers redraw raws speedscan tankobon tankoubon dojo dojos sensei senpai kohai onii onee nee nii chan kun sama yokai youkai katana ninja ninjas shinigami otaku manga mangaka manhwa manhua webtoon oni ramen sake kimono shrine kami'.split(' ')) if (!DICT.has(w)) DICT.set(w, 3);
   // « ISNT », « DONT » (apostrophe non lue) : retrouvés grâce à la forme sans apostrophe
   APOS = new Map(); for (const c of CONTR.split(' ')) { const s = c.replace(/'/g, ''); if (!DICT.has(s)) APOS.set(s, c); }
@@ -191,7 +191,7 @@ function fixParts(parts) {
   }
   return fixWords(text);
 }
-// 1.7.0 refaite : bulle écrite en MAJUSCULES où un petit mot a été lu en minuscules (« ….ou ARE », « LIKE you. ») :
+// 1.7.0 : bulle écrite en MAJUSCULES où un petit mot a été lu en minuscules (« ….ou ARE », « LIKE you. ») :
 // remis en majuscules, comme le reste de la bulle
 function capsLike(text) {
   const ws = String(text).match(/\p{L}+/gu) || [];
@@ -396,7 +396,7 @@ const FR_EXTRA = 'manga mangas mangaka mangakas manhwa manhua webtoon webtoons s
 // mot français connu, avec ou sans accents (les lettrages en majuscules oublient souvent les accents)
 const frKnown = w => { loadFr(); return FRK.has(strip(w.toLowerCase())); };
 // confusions de lettres fréquentes dans les lettrages français : U lu L, O lu Q, I lu L, À lu Δ
-// 1.7.0 refaite : lettrages dessinés à la main (vieilles BD) : Y lu pour V, O pour G, D pour U
+// 1.7.0 : lettrages dessinés à la main (vieilles BD) : Y lu pour V, O pour G, D pour U
 const FR_CONF = { l: 'ui', q: 'o', i: 'l', o: 'q', u: 'l', e: 'c', c: 'e', n: 'u', h: 'n', m: 'n', d: 'c' };
 const FR_CONF_HAND = { ...FR_CONF, o: 'qg', d: 'cu', y: 'v' };
 function frCorrect(w) {
@@ -633,7 +633,7 @@ module.exports.digitRepair = digitRepair; module.exports.plausibleAny = plausibl
 module.exports.frAccent = frAccent; module.exports.frApos = frApos;
 module.exports.fixFrench = fixFrench; module.exports.frenchRatio = frenchRatio; module.exports.frKnown = frKnown;
 
-// ---------- 1.7.0 refaite : lettres répétées pour crier (« ATTENNNNNTION », « VAAAAS Y », « REAAALLLY ») ----------
+// ---------- 1.7.0 : lettres répétées pour crier (« ATTENNNNNTION », « VAAAAS Y », « REAAALLLY ») ----------
 // Chaque suite d'au moins 3 lettres identiques est réduite à 1 ou 2 lettres, jusqu'à trouver un vrai mot
 // (anglais ou français selon la page). Les cris sans mot (AAAH, HMMM) ne sont pas touchés : ils restent tels quels.
 function squeezeWord(w, lang) {

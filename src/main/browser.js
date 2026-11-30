@@ -139,7 +139,7 @@ class WebBrowser {
     const fit = () => { if (w.isDestroyed()) return; const [cw, ch] = w.getContentSize(); view.setBounds({ x: 0, y: 0, width: cw, height: ch }); };
     w.on('resize', fit); fit();
     (this.extraWins || (this.extraWins = new Set())).add(w);
-    // 1.7.0 refaite : onglets de cette fenêtre gardés pour le prochain démarrage (option « Rouvrir aussi les autres fenêtres ») ;
+    // 1.7.0 : onglets de cette fenêtre gardés pour le prochain démarrage (option « Rouvrir aussi les autres fenêtres ») ;
     // une fenêtre fermée à la main (pas en quittant DrYAE) est oubliée
     w._sid = opts.sid || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     if (opts.bounds) try { w.setBounds(opts.bounds); } catch {}
@@ -504,7 +504,7 @@ class WebBrowser {
       win.webContents.on('will-redirect', check); win.webContents.on('will-navigate', check);
       win.webContents.on('did-start-navigation', (e, u) => check(null, u));
       win.on('closed', () => finish(null, new Error('The user did not approve access.')));
-      // 1.7.0 refaite : même identité que les onglets pour la connexion Google (sinon la page de connexion pouvait
+      // 1.7.0 : même identité que les onglets pour la connexion Google (sinon la page de connexion pouvait
       // rester blanche), et un message clair si la page ne se charge pas, au lieu d'une fenêtre blanche figée
       this.attachPopup(win.webContents);
       try { if (GOOGLE_LOGIN.test(new URL(url).hostname)) { this.loginTabs.add(win.webContents.id); win.webContents.setUserAgent(UA_GOOGLE_LOGIN); } } catch {}
@@ -527,7 +527,7 @@ class WebBrowser {
       try { sw.ipc.handle('dryae-identity-auth', (_e, url, interactive) => handler(extOf(sw.scope), url, interactive)); } catch {}
     };
     ses.serviceWorkers.on('running-status-changed', hook);
-    // 1.7.0 refaite : le service de fond d'une extension (service worker) n'a pas les préchargements
+    // 1.7.0 : le service de fond d'une extension (service worker) n'a pas les préchargements
     // (les services de fond ne peuvent pas joindre une adresse interne de DrYAE : petit serveur local, sur ce PC
     // seulement, accepté seulement depuis l'extension elle-même ; la réponse rend l'adresse de retour)
     try {
@@ -818,7 +818,7 @@ class WebBrowser {
       const restore = B.startup !== 'newtab' && B.startup !== 'pages' && this.settings.get().restoreSession && S && S.tabs && S.tabs.length && !opts.incognito;
       // onglets restaurés sans être chargés : chacun se charge quand on l'ouvre
       if (restore) wc.send('restore-session', S);
-      // 1.7.0 refaite : les autres fenêtres de la dernière fois (option, éteinte par défaut)
+      // 1.7.0 : les autres fenêtres de la dernière fois (option, éteinte par défaut)
       if (restore && B.restoreAllWindows && !this._restoredWins) { this._restoredWins = true; const all = this.store.extraSessions || {}; setTimeout(() => Object.entries(all).forEach(([sid, s2]) => { if (s2?.tabs?.length) this.newWindow('', { restore: s2, sid, bounds: s2.b }); }), 600); }
       else if (!B.restoreAllWindows && this.store.extraSessions && Object.keys(this.store.extraSessions).length && !this._restoredWins) { this._restoredWins = true; this.store.extraSessions = {}; this.saveStore(); }
       else if (B.startup === 'pages' && (B.startupPages || []).length && !url && !opts.incognito) { B.startupPages.forEach(u => wc.send('open-url', { url: u })); return; }
@@ -977,7 +977,7 @@ class WebBrowser {
     wc.once('destroyed', () => this.loginTabs.delete(wc.id));
     try { const w = BrowserWindow.fromWebContents(wc); w?.setMenu(null); } catch {}
   }
-  // 1.7.0 refaite : lecteur de BD et de mangas
+  // 1.7.0 : lecteur de BD et de mangas
   async openComic(file, from) {
     try { const r = await require('./comics').register(file); this.open('dryae://bd/' + (r.book ? 'book.html#' : 'viewer.html#') + r.id + (r.start != null ? '&p=' + r.start : ''), { from }); try { require('./library').opened(file, r); } catch {} return r; }
     catch (e) { this.wc?.send('toast', (global.DRYAE_T || (x => x))('Impossible d\'ouvrir cette BD : {0}').replace('{0}', e.message)); return null; }
@@ -1465,7 +1465,7 @@ class WebBrowser {
     P('resetBrowser', () => { const def = this.settings.def.browser; const keep = { modules: this.B().modules, filterLists: this.B().filterLists, customFilters: this.B().customFilters }; this.settings.set({ browser: { ...JSON.parse(JSON.stringify(def)), ...keep } }); return this.cfg(); });
     P('about', () => ({ version: app.getVersion(), chrome: process.versions.chrome, electron: process.versions.electron, update: this.main.updateInfo?.() }));
     // 1.7.0 : nombre de téléchargements de DrYAE, compté par GitHub (rien sur l'utilisateur n'est envoyé) ; gardé un jour
-    // 1.7.0 refaite : « Traduction sur le PC » — modèles installés, téléchargement d'une paire, suppression
+    // 1.7.0 : « Traduction sur le PC » — modèles installés, téléchargement d'une paire, suppression
     const LM = () => require('./local-mt');
     this._lmProg = this._lmProg || {};
     // 1.7.2 : « Ouvrir une BD ou un manga » quitte le menu principal et vit dans Paramètres → Traducteur de scans
@@ -1663,7 +1663,7 @@ class WebBrowser {
       [...counts.values()].sort((a, b) => (hostOf(b.url).startsWith(q) - hostOf(a.url).startsWith(q)) || b.n - a.n || b.t - a.t).slice(0, 6).forEach(h => add({ kind: 'history', text: h.title || h.url, url: h.url }));
       return out.slice(0, 9);
     });
-    // 1.7.0 refaite : déplacer un onglet vers une autre fenêtre DrYAE (menu de l'onglet, ou glisser l'onglet sur l'autre fenêtre)
+    // 1.7.0 : déplacer un onglet vers une autre fenêtre DrYAE (menu de l'onglet, ou glisser l'onglet sur l'autre fenêtre)
     ipcMain.handle('br:windows', e => {
       const T = global.DRYAE_T || (x => x); const me = this.extraOf(e.sender), out = [];
       if (this.win && !this.win.isDestroyed() && me) out.push({ id: this.win.id, title: T('Fenêtre principale') });
@@ -1726,7 +1726,7 @@ class WebBrowser {
     ipcMain.handle('br:torDirs', () => { const r = this.main.torrentDirs(); return { ...r, askAdd: this.settings.get().torrent?.askAdd !== false }; });
     ipcMain.handle('br:torPrefs', (_e, o) => { const t = this.settings.get().torrent || {}; const n = { ...t }; if (o && 'remember' in o) n.rememberDir = !!o.remember; if (o?.lastDir) n.lastDir = String(o.lastDir); if (o?.noAsk) n.askAdd = false; this.settings.set({ torrent: n }); return true; });
     ipcMain.handle('br:torQuick', (_e, src) => this.main.torrentQuick(src));
-    // 1.7.0 refaite : l'analyse d'une vidéo (formats, tailles) est gardée 10 minutes et lancée à l'avance dès qu'une
+    // 1.7.0 : l'analyse d'une vidéo (formats, tailles) est gardée 10 minutes et lancée à l'avance dès qu'une
     // vidéo est repérée dans la page : la fenêtre « Choisir un format » s'ouvre alors avec les choix tout de suite
     const ytCache = new Map();
     const inspect = (url, page) => {
@@ -2203,7 +2203,7 @@ class WebBrowser {
       c.blocks[i].edited = true;
       this.scanCache().set(key, c, true); return true;
     });
-    // retraduire une bulle : avec le lexique et les mots « jamais traduits » (1.7.0 refaite)
+    // retraduire une bulle : avec le lexique et les mots « jamais traduits » (1.7.0)
     ipcMain.handle('scan:retranslate', async (_e, text, to, lang) => {
       const S = this.B().scan || {};
       // 1.7.2 : mots de jeux et de fantasy gardés tels quels sans avoir à les mettre dans le lexique (« MANA » devenait « MANIA »)
@@ -2228,7 +2228,7 @@ class WebBrowser {
       return (this.B().scan || {}).glossary || [];
     });
     // traduction IA des scans : réglages (la clé est chiffrée par Windows quand c'est possible)
-    // 1.7.0 refaite : pages traduites enregistrées en .cbz ou en PDF (choix du fichier par l'utilisateur)
+    // 1.7.0 : pages traduites enregistrées en .cbz ou en PDF (choix du fichier par l'utilisateur)
     ipcMain.handle('scan:export', async (e, o) => {
       if (!o || !Array.isArray(o.pages) || !o.pages.length || o.pages.length > 2000) return { error: 'rien à enregistrer' };
       const T = global.DRYAE_T || (x => x), fmt = o.fmt === 'pdf' ? 'pdf' : 'cbz';
@@ -2324,7 +2324,7 @@ class WebBrowser {
         const RGBA = { width: sz.width, height: sz.height, data: bm };
         groups = await OP.readBubbles(RGBA, {}, owner);
         w = sz.width;
-        // 1.7.0 refaite : page en lettres latines (anglais, français…) et modèle « langues latines » absent : il est
+        // 1.7.0 : page en lettres latines (anglais, français…) et modèle « langues latines » absent : il est
         // téléchargé en arrière-plan une seule fois (8 Mo, même source que le modèle de base). Il lit bien mieux
         // ces bulles (« DOJO » au lieu de « 0O30 », moins de U/L et G/6) ; les pages suivantes l'utilisent.
         try {
@@ -2418,7 +2418,7 @@ class WebBrowser {
         });
       } catch {}
       // cris et noms dans une phrase : marques [1], [2]… recopiées par le traducteur puis remplacées (jamais traduits)
-      // 1.7.0 refaite : lettres répétées pour crier (ATTENNNNNTION, VAAAAS Y, REAAALLY) ramenées au vrai mot avant
+      // 1.7.0 : lettres répétées pour crier (ATTENNNNNTION, VAAAAS Y, REAAALLY) ramenées au vrai mot avant
       // la traduction (sinon le mot inconnu était pris pour un nom et laissé tel quel)
       const SQ = (() => { try { return require('./scan-fix').squeeze; } catch { return t => t; } })();
       // 1.7.2 : noms des personnages appris sur ce site (vus souvent, absents du dictionnaire) : jamais traduits

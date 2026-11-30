@@ -1053,7 +1053,7 @@ function qsOpts() {
 async function qsAdd(o, label) {
   const tab = qsCtx?.tab || cur;
   const op = qsOpts();
-  // 1.7.0 refaite : la fenêtre est seulement cachée ; si le fichier existe déjà, « Changer le nom » la rouvre
+  // 1.7.0 : la fenêtre est seulement cachée ; si le fichier existe déjà, « Changer le nom » la rouvre
   // telle quelle, avec le nom prêt à être modifié (avant, il fallait tout recommencer)
   const ctx = qsCtx;
   $('#qs').classList.remove('on');
@@ -1252,7 +1252,7 @@ function onMedia(m) {
   // un flux HLS « maître » masque ses sous-playlists
   if (m.kind === 'hls' && t.media.some(x => x.kind === 'hls' && m.url.split('?')[0].replace(/[^/]+$/, '') === x.url.split('?')[0].replace(/[^/]+$/, ''))) return;
   t.media.unshift(m);
-  // 1.7.0 refaite : analyse lancée à l'avance (une fois par page) pour une fenêtre « Choisir un format » immédiate
+  // 1.7.0 : analyse lancée à l'avance (une fois par page) pour une fenêtre « Choisir un format » immédiate
   if (['video', 'audio', 'hls'].includes(m.kind) && /^https?:/.test(t.url || '') && t._pre !== t.url) { t._pre = t.url; B.call('br:ytPrefetch', t.url).catch(() => {}); }
   // 1.7.1 : la vidéo trouvée elle-même est analysée aussi tout de suite (formats et taille du flux), comme le fera la fenêtre
   if (['video', 'hls'].includes(m.kind) && /^https?:/.test(t.url || '') && /^https?:/.test(m.url) && !t._preM) {
@@ -1643,7 +1643,7 @@ $('#trOrig').onclick = () => pageCmd('translate-off');
 $('#trX').onclick = () => { if (cur) { cur.tr = null; drawTrBar(); drawMods(); } };
 B.on('page-cmd', ({ wcId, cmd, ...x }) => { const t = tabByWc(wcId); if (t) pageCmd(cmd, x, t); });
 B.on('toast', m => toast(m));
-// 1.7.0 refaite : onglet venu d'une autre fenêtre DrYAE
+// 1.7.0 : onglet venu d'une autre fenêtre DrYAE
 $('#tabs').addEventListener('dragover', e => { if (dragTab || ![...e.dataTransfer.types].includes('text/x-dryae-tab')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
 $('#tabs').addEventListener('drop', e => {
   if (dragTab) return;
@@ -1707,7 +1707,7 @@ B.on('open-page', async ({ url }) => {
 });
 B.on('nav-tab', ({ wcId, url }) => { const t = tabByWc(wcId); if (t) navigate(t, url); });
 B.on('cfg', c => { CFG = { ...CFG, ...c }; applyTheme(CFG.theme || {}); drawBmBar(); drawMods(); drawNdBtn(); updToolbar(); drawUaBtn(); drawRepDot(); });
-// 1.7.0 refaite : icône « téléphone » dans la barre d'adresse quand les sites voient un téléphone ; un clic revient au mode ordinateur
+// 1.7.0 : icône « téléphone » dans la barre d'adresse quand les sites voient un téléphone ; un clic revient au mode ordinateur
 async function setUaMode(m) { CFG = { ...CFG, ...(await B.call('br:setSettings', { ua: m })) }; drawUaBtn(); cur?.wv?.reload(); toast(m === 'mobile' ? 'Mode téléphone : les sites vous voient comme un téléphone' : 'Mode ordinateur'); }
 function drawUaBtn() { const b = $('#bMobile'); if (b) b.style.display = CFG.ua === 'mobile' ? '' : 'none'; }
 $('#bMobile').onclick = () => setUaMode('desktop');

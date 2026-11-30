@@ -1143,7 +1143,7 @@ function pageFeatures() {
     scan = { layer, bar, items: new Map(), queue: [], busy: false, shown: true, n: 0, io: null, tools: null, hover: null };
     bar.querySelector('.tg').onclick = () => { scan.shown = !scan.shown; layer.style.display = scan.shown ? '' : 'none'; bar.querySelector('.tg').textContent = pt(scan.shown ? 'Afficher l\'original' : 'Afficher la traduction'); };
     bar.querySelector('.st2').onclick = scanStop;
-    // 1.7.0 refaite : toutes les bulles montrent le texte lu (sélectionnable), ou de nouveau la traduction
+    // 1.7.0 : toutes les bulles montrent le texte lu (sélectionnable), ou de nouveau la traduction
     bar.querySelector('.sel').onclick = () => {
       scan.orig = !scan.orig;
       for (const it of scan.items.values()) if (it.box) for (const d of it.box.children) if (d._b) { d.textContent = scan.orig ? d._b.text : (d._b.tr || d._b.text); d._w = 0; }
@@ -1162,7 +1162,7 @@ function pageFeatures() {
     };
     addEventListener('scroll', () => { lastSig = ''; }, { passive: true, capture: true });
     loop();
-    // 1.7.0 refaite : les images qui arrivent sont traduites plus tôt (traduction à l'avance pendant la lecture)
+    // 1.7.0 : les images qui arrivent sont traduites plus tôt (traduction à l'avance pendant la lecture)
     scan.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { scanQueue(e.target); scan.io.unobserve(e.target); } }), { rootMargin: '3200px 3200px' });
     // 1.7.3 : webtoon (longues tranches qui se touchent) : traduction préparée encore plus loin à l'avance
     scan.ioFar = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { scanQueue(e.target); scan.ioFar.unobserve(e.target); } }), { rootMargin: '7000px 3200px' });
@@ -1363,7 +1363,7 @@ function pageFeatures() {
       // 1.7.3 : tranches de webtoon qui se touchent : lues avec le bord des tranches voisines (bulles coupées)
       const join = img._prevS || img._nextS ? { prev: img._prevS ? await scanSrc(img._prevS) : null, next: img._nextS ? await scanSrc(img._nextS) : null } : null;
       const vis = { x: Math.max(0, r.left) * dpr, y: Math.max(0, r.top) * dpr, w: (Math.min(innerWidth, r.right) - Math.max(0, r.left)) * dpr, h: (Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) * dpr };
-      // 1.7.0 refaite : une image qui ne revient pas (service lent) ne bloque plus les suivantes
+      // 1.7.0 : une image qui ne revient pas (service lent) ne bloque plus les suivantes
       const slow = setTimeout(() => status(pt('Traduction en cours (cela peut prendre quelques secondes)…')), 8000);
       let res;
       try {
@@ -1381,7 +1381,7 @@ function pageFeatures() {
         if (res.from) toHost('dryae-scanlang', { from: res.from, to: res.to });
         if ((res.needModel || res.unreadable) && !scan.askedModel) { scan.askedModel = true; toHost('dryae-scanmodel', res.needModel || '?'); }
       }
-      // 1.7.0 refaite : l'utilisateur sait pourquoi l'IA n'a pas servi (la traduction habituelle a pris le relais)
+      // 1.7.0 : l'utilisateur sait pourquoi l'IA n'a pas servi (la traduction habituelle a pris le relais)
       const why = { quota: pt('IA : limite gratuite du jour atteinte, traduction habituelle'), minute: pt('IA : trop de pages d\'un coup, traduction habituelle pour cette page'), badkey: pt('IA : clé refusée, traduction habituelle'), busy: pt('IA : service surchargé chez Google, traduction habituelle (nouvel essai dans 2 min)'), error: pt('IA indisponible pour cette page, traduction habituelle') + (res.aiWhy ? ' (' + res.aiWhy + ')' : '') }[res.ai];
       status(ptf('{0} bulle(s) traduite(s)', scan?.n || 0) + (why ? ' · ' + why : '') + (!res.blocks?.length && res.unreadable ? ' · ' + pt('texte illisible sur cette image (trop petit ou trop flou)') : ''));
     } catch (e) {
@@ -1393,7 +1393,7 @@ function pageFeatures() {
     }
     if (scan) { scan.busy = false; scanNext(); }
   }
-  // 1.7.0 refaite : enregistrer les pages traduites (.cbz ou PDF) — la traduction est dessinée sur chaque image.
+  // 1.7.0 : enregistrer les pages traduites (.cbz ou PDF) — la traduction est dessinée sur chaque image.
   // Possible quand les images viennent du PC (lecteur de BD) ou du même site ; sinon l'image ne peut pas être recopiée.
   // 1.7.1 : toutes les pages du chapitre, dans l'ordre. Si la page ne montre qu'une partie des images (lecteur page par page,
   // chargement au défilement), on cherche dans la page la liste des adresses d'images du même dossier que l'image affichée.
@@ -1757,7 +1757,7 @@ function pageFeatures() {
     const close = () => { ed.remove(); if (scan) scan.editor = null; };
     ed.querySelector('.no').onclick = close;
     ed.querySelector('.rt').onclick = async () => { ed.querySelector('.t').value = await ipcRenderer.invoke('scan:retranslate', ed.querySelector('.o').value, null, String(it.from || '').split('-')[0]).catch(() => ed.querySelector('.t').value); };
-    // « Ajouter au lexique » et (1.7.0 refaite) « Ne jamais traduire » : même petite ligne, sans traduction pour le second
+    // « Ajouter au lexique » et (1.7.0) « Ne jamais traduire » : même petite ligne, sans traduction pour le second
     let never = false;
     const openGl = nv => { never = nv; const g = ed.querySelector('.glx'); g.style.display = 'grid'; g.style.gridTemplateColumns = nv ? '1fr auto' : '1fr 1fr auto'; ed.querySelector('.gt').style.display = nv ? 'none' : ''; ed.querySelector('.gs').placeholder = nv ? pt('Mot ou nom à ne jamais traduire') : pt('Mot d\'origine'); const o = ed.querySelector('.o'); const sel = (o.value.slice(o.selectionStart, o.selectionEnd) || scanSel() || '').trim(); ed.querySelector('.gs').value = sel; (sel && !nv ? ed.querySelector('.gt') : ed.querySelector('.gs')).focus(); };
     ed.querySelector('.gl').onclick = e => { e.preventDefault(); openGl(false); };
@@ -1790,7 +1790,7 @@ function pageFeatures() {
       close();
     };
   }
-  // 1.7.0 refaite : texte des bulles sélectionnable (dans la zone de DrYAE, invisible pour la page)
+  // 1.7.0 : texte des bulles sélectionnable (dans la zone de DrYAE, invisible pour la page)
   const scanSel = () => { try { const s = uiRoot && uiRoot.getSelection ? uiRoot.getSelection() : getSelection(); return s ? String(s).replace(/\u00ad/g, '') : ''; } catch { return ''; } };
   // 1.7.1 : mots anglais très courants (les mettre au lexique abîme la traduction ; « HERE » → ICI changeait THERE en TICI)
   const LEX_COMMON = new Set(('a about after again all also am an and any anyone anything are as aside at be because been before begin being both but by can come could did do does done else elsewhere even every everything fine for from get go going good got had has have he her here him his how i if in into is it its just know let like look made make man many may me mean more most much must my never new no not now of off ok okay on once one only or other our out over please really right said same say see she should so some someone something still such take taken tell than that the their them then there these they thing think this those time to too totally two up us very want was way we well were what when where which who why will with without would yes yet you your amazing hand nose women woman men nine seven eight six five four three first second third').split(' '));
