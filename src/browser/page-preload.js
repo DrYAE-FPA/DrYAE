@@ -543,38 +543,89 @@ function pageFeatures() {
     CC.box.style.left = Math.max(4, r.left + r.width * 0.08) + 'px'; CC.box.style.width = Math.max(120, r.width * 0.84) + 'px';
     CC.box.style.top = Math.max(4, Math.min(innerHeight, r.bottom) - CC.box.offsetHeight - Math.max(28, r.height * 0.1)) + 'px';
   }
+  // 1.7.3 (tests partie 3) : les sous-titres automatiques de YouTube s'écrivent mot par mot ; avant, chaque nouveau mot
+  // annulait la traduction en cours et elle ne s'affichait presque jamais. Maintenant : texte d'origine tout de suite,
+  // au plus une traduction à la fois (la plus récente attend), et une traduction arrivée est montrée tant que la phrase
+  // affichée en est la suite.
+  const ccSet2 = (t, o) => { CC.shown = t; const e = CC.box.querySelector('.t'); e.textContent = t; e.style.opacity = o || ''; try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cctext'), { value: ${JSON.stringify(t)}, configurable: true }); } catch {}`); } catch {} ccPlace(ccVideo()); };
+  const ccNorm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const ccFollows = (cur, old) => { const a = ccNorm(cur), b = ccNorm(old); return !!b && (a.startsWith(b) || a.includes(b.slice(-40)) || b.startsWith(a)); };
+  async function ccTr(txt) {
+    if (CC.trBusy) { CC.trNext = txt; return; }
+    CC.trBusy = true;
+    try {
+      const k = CC.to + '|' + txt; let out = CC.cache.get(k);
+      if (out === undefined) {
+        try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], CC.to ? { to: CC.to } : {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(k, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); }
+        catch (e) { out = null; if (CC.box && CC.last === txt) ccSet2(txt + '\n' + pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')), '.7'); }
+      }
+      if (out && CC.box && CC.tr && (CC.last === txt || ccFollows(CC.last, txt))) { CC.trShown = txt; ccSet2(out); CC.box.title = txt; }
+    } finally {
+      CC.trBusy = false;
+      const n = CC.trNext; CC.trNext = '';
+      if (n && CC.tr && n === CC.last) ccTr(n);
+    }
+  }
   async function ccShow(txt, note) {
     if (!CC.box) return;
-    let out = txt;
-    if (txt && CC.tr) {
-      const k = CC.to + '|' + txt;
-      if (CC.cache.has(k)) out = CC.cache.get(k);
-      else { // le texte d'origine tout de suite (en plus clair), remplacé par la traduction dès qu'elle arrive
-        CC.shown = txt; CC.box.querySelector('.t').textContent = txt; CC.box.querySelector('.t').style.opacity = '.7'; ccPlace(ccVideo());
-        try { const r = await ipcRenderer.invoke('tr:text', [txt.slice(0, 600)], CC.to ? { to: CC.to } : {}); out = (r.texts && r.texts[0]) || txt; CC.cache.set(k, out); if (CC.cache.size > 300) CC.cache.delete(CC.cache.keys().next().value); } catch (e) { out = txt; note = pt('Traduction impossible : {0}').replace('{0}', String(e.message || e).replace(/^Error invoking remote method[^:]*:\s*(Error:\s*)?/, '')); } }
-      if (CC.last !== txt) return; // une autre phrase est arrivée pendant la traduction
-    }
-    CC.shown = out || note || '';
-    CC.box.querySelector('.t').textContent = CC.shown; CC.box.querySelector('.t').style.opacity = '';
-    try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cctext'), { value: ${JSON.stringify(CC.shown)}, configurable: true }); } catch {}`); } catch {} // (lu par les tests)
-    CC.box.title = CC.tr && txt ? txt : '';
-    ccPlace(ccVideo());
+    if (!txt) { ccSet2(note || ''); CC.box.title = ''; return; }
+    // déjà dans la bonne langue (sous-titres traduits par le site) : rien à traduire
+    if (!CC.tr || CC.ytLang === CC.to) { ccSet2(txt); CC.box.title = ''; return; }
+    const k = CC.to + '|' + txt;
+    if (CC.cache.has(k)) { CC.trShown = txt; ccSet2(CC.cache.get(k)); CC.box.title = txt; return; }
+    // la traduction d'avant reste affichée tant que la phrase continue ; sinon le texte d'origine, plus clair
+    if (!(CC.trShown && ccFollows(txt, CC.trShown))) ccSet2(txt, '.7');
+    // sous-titre qui s'écrit mot par mot : on attend un court instant qu'il se stabilise (sauf si rien n'est traduit)
+    clearTimeout(CC.trT);
+    const go = () => { if (CC.last === txt) ccTr(txt); };
+    if (CC.trShown && ccFollows(txt, CC.trShown)) CC.trT = setTimeout(go, 350); else go();
+  }
+  // YouTube (vidéos et Shorts) : on demande au lecteur de YouTube ses propres sous-titres, traduits par YouTube dans la
+  // langue choisie (comme le menu Sous-titres → Traduction automatique). C'est plus rapide et bien calé sur la voix.
+  async function ccYt() {
+    if (!/(^|\.)youtube\.com$/.test(location.hostname) || !CC.on) return;
+    const want = CC.tr ? CC.to : '';
+    let r = '';
+    try {
+      r = await webFrame.executeJavaScript(`(() => { try {
+        const ps = [...document.querySelectorAll('.html5-video-player')].filter(p => p.getOption && p.querySelector('video'));
+        const p = ps.find(p => { const v = p.querySelector('video'); return v && !v.paused && v.getBoundingClientRect().width > 50; }) || ps.find(p => p.getBoundingClientRect().width > 50);
+        if (!p) return 'noplayer';
+        try { p.loadModule && p.loadModule('captions'); } catch {}
+        const list = p.getOption('captions', 'tracklist') || [];
+        if (!list.length) return 'none';
+        const want = ${JSON.stringify(want)}, cur = p.getOption('captions', 'track') || {};
+        const curLang = (cur.translationLanguage && cur.translationLanguage.languageCode) || cur.languageCode || '';
+        if (!want) { if (!cur.languageCode) p.setOption('captions', 'track', list.find(t => !t.kind) || list[0]); return 'on:'; }
+        if (curLang.slice(0, 2) === want) return 'on:' + want;
+        const own = list.find(t => (t.languageCode || '').slice(0, 2) === want);
+        if (own) { p.setOption('captions', 'track', own); return 'on:' + want; }
+        const base = list.find(t => !t.kind) || list[0];
+        p.setOption('captions', 'track', Object.assign({}, base, { translationLanguage: { languageCode: want } }));
+        return 'on:' + want;
+      } catch (e) { return 'err'; } })()`);
+    } catch {}
+    CC.ytHas = r === 'none' ? 0 : /^on:/.test(r) ? 1 : CC.ytHas;
+    CC.ytLang = /^on:/.test(r) ? r.slice(3) : '';
   }
   function ccTick() {
     const v = ccVideo(); if (!v) { if (CC.box) CC.box.style.display = 'none'; asrStop(); return; }
     // autre vidéo (vidéo suivante, Shorts, page qui change sans se recharger) : on repart de zéro
     const vk = location.href + '|' + (v.currentSrc || v.src || '');
-    if (vk !== CC.vk) { CC.vk = vk; CC.ytClicked = false; CC.subs = 0; CC.started = Date.now(); CC.asrText = ''; CC.asrAt = 0; CC.last = ''; CC.shown = ''; CC.tracks = []; }
+    if (vk !== CC.vk) { CC.vk = vk; CC.ytClicked = false; CC.subs = 0; CC.started = Date.now(); CC.asrText = ''; CC.asrAt = 0; CC.last = ''; CC.trShown = ''; CC.trNext = ''; CC.ytHas = 0; CC.ytLang = ''; CC.ytAt = 0; CC.tracks = []; asrStop(); if (CC.box) ccSet2(''); }
+    // YouTube : on revérifie les sous-titres du lecteur (la liste arrive un peu après le début de la vidéo)
+    if (Date.now() - (CC.ytAt || 0) > (CC.ytLang || CC.ytHas === 0 && Date.now() - CC.started > 8000 ? 4000 : 700)) { CC.ytAt = Date.now(); ccYt(); }
     let txt = ccRead(v);
     if (txt) { CC.subs = Date.now(); if (CC.asr) asrStop(); }
     // pas de sous-titres depuis 2,5 s pendant la lecture : la voix est reconnue
-    else if (!v.paused && Date.now() - (CC.subs || CC.started) > 2500) {
+    // (sur YouTube, seulement si la vidéo n'a aucun sous-titre : sinon, on attend ceux de YouTube)
+    else if (!v.paused && !CC.ytHas && Date.now() - (CC.subs || CC.started) > (/(^|\.)youtube\.com$/.test(location.hostname) ? 3500 : 2500)) {
       asrStart(v);
       txt = Date.now() - CC.asrAt < 7000 ? CC.asrText : '';
     }
     if (txt !== CC.last) { CC.last = txt; ccShow(txt); }
-    else if (!txt && CC.asrNote && CC.shown !== CC.asrNote) { CC.shown = CC.asrNote; CC.box.querySelector('.t').textContent = CC.shown; }
-    else if (!txt && !CC.asrNote && CC.shown && Date.now() - CC.asrAt > 7000 && !ccRead(v)) { CC.shown = ''; }
+    else if (!txt && CC.asrNote && CC.shown !== CC.asrNote) ccSet2(CC.asrNote);
+    else if (!txt && !CC.asrNote && CC.shown && Date.now() - CC.asrAt > 7000 && !ccRead(v)) ccSet2('');
     ccPlace(v);
   }
   function ccLook(k = {}) {
@@ -587,7 +638,7 @@ function pageFeatures() {
     CC.model = (look && look.model) || 'tiny';
     CC.on = !!on; CC.tr = !!(on && tr); CC.to = to || ''; clearInterval(CC.timer);
     if (!CC.on) {
-      asrStop(); CC.box?.remove(); CC.box = null; CC.style?.remove(); CC.style = null; CC.tracks.forEach(([t, m]) => { try { t.mode = m; } catch {} }); CC.tracks = []; CC.last = CC.shown = CC.asrText = CC.asrNote = ''; CC.ytClicked = false; ccMark(''); return;
+      asrStop(); CC.box?.remove(); CC.box = null; CC.style?.remove(); CC.style = null; CC.tracks.forEach(([t, m]) => { try { t.mode = m; } catch {} }); CC.tracks = []; CC.last = CC.shown = CC.asrText = CC.asrNote = CC.trShown = CC.ytLang = ''; CC.ytHas = 0; CC.ytClicked = false; ccMark(''); return;
     }
     if (!document.querySelector('video')) { ccMark(CC.tr ? 'tr' : 'cc'); CC.timer = setInterval(() => { if (document.querySelector('video')) ccSet(CC.on, CC.tr, CC.to, look); }, 2000); return; }
     if (!CC.box) {
@@ -595,7 +646,7 @@ function pageFeatures() {
       try { CC.style = document.createElement('style'); CC.style.textContent = '.ytp-caption-window-container,.jw-captions,.vjs-text-track-display,.plyr__captions{visibility:hidden!important}'; (document.head || document.documentElement).appendChild(CC.style); } catch {}
     }
     ccLook(look || {});
-    CC.cache.clear(); CC.last = ''; CC.shown = ''; CC.started = Date.now(); CC.subs = 0;
+    CC.cache.clear(); CC.last = ''; CC.shown = ''; CC.trShown = ''; CC.ytLang = ''; CC.ytAt = 0; CC.started = Date.now(); CC.subs = 0;
     ccMark(CC.tr ? 'tr' : 'cc');
     CC.timer = setInterval(ccTick, 250); ccTick();
   }
@@ -1110,54 +1161,197 @@ function pageFeatures() {
     loop();
     // 1.7.0 refaite : les images qui arrivent sont traduites plus tôt (traduction à l'avance pendant la lecture)
     scan.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { scanQueue(e.target); scan.io.unobserve(e.target); } }), { rootMargin: '3200px 3200px' });
+    // 1.7.3 : webtoon (longues tranches qui se touchent) : traduction préparée encore plus loin à l'avance
+    scan.ioFar = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { scanQueue(e.target); scan.ioFar.unobserve(e.target); } }), { rootMargin: '7000px 3200px' });
+    scan.sideQ = [];
     // survol : quelle image traduite est sous la souris
-    scan.move = e => { if (!scan || !scIcons) return; let hit = null; for (const [img, it] of scan.items) { if (!it.box) continue; const r = img.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { hit = img; break; } } if (hit !== scan.hover) { scan.hover = hit; drawTools(); } };
+    scan.move = e => { if (!scan) return; hoverCand(e); if (!scIcons) return; let hit = null; for (const [img, it] of scan.items) { if (!it.box) continue; const r = img.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { hit = img; break; } } if (hit !== scan.hover) { scan.hover = hit; drawTools(); } };
     addEventListener('mousemove', scan.move, { passive: true, capture: true });
   }
-  function scanStart(onlySrc) {
-    scanInit(); loadFont();
-    const min = SC.minSize || 250;
-    const imgs = [...document.querySelectorAll('img')].filter(i => (onlySrc ? (i.currentSrc || i.src) === onlySrc : i.naturalWidth >= min && i.naturalHeight >= min * 0.6));
-    if (!imgs.length && !onlySrc) { status(pt('Aucune image à traduire sur cette page')); return; }
-    for (const i of imgs) { if (onlySrc) scanQueue(i, true); else scan.io.observe(i); }
-    // images ajoutées plus tard (défilement infini des webtoons)
-    if (!onlySrc && !scan.mo) { scan.mo = new MutationObserver(() => { clearTimeout(scan.mt); scan.mt = setTimeout(() => { if (!scan) return; document.querySelectorAll('img').forEach(i => { if (!scan.items.has(i) && i.naturalWidth >= min && i.naturalHeight >= min * 0.6) scan.io.observe(i); }); }, 700); }); scan.mo.observe(document.body, { childList: true, subtree: true }); }
+  // ---------- 1.7.3 : quelles images traduire ----------
+  // 1. la « colonne de lecture » (images empilées, même centre, largeur proche) ; les images à part (marge, bas de page)
+  //    sont traduites après, et laissées telles quelles si ce sont des crédits ; 2. une galerie (presque chaque image est un
+  //    lien vers une autre page) n'est pas traduite toute seule ; 3. les images pas encore chargées sont prises à leur
+  //    vraie adresse (data-src, srcset…) ; 4. pages affichées comme fond ou dessinées dans un « canvas ».
+  const absU = u => { try { return new URL(u, location.href).href; } catch { return ''; } };
+  const lazyUrl = i => { for (const a of ['data-src', 'data-original', 'data-lazy-src', 'data-url', 'data-lazy']) { const v = i.getAttribute && i.getAttribute(a); if (v && !/^\s*(data:|javascript:)/i.test(v) && !/\.svg(\?|$)/i.test(v)) return absU(v.trim()); } return ''; };
+  const bigSet = i => { const ss = (i.getAttribute && (i.getAttribute('srcset') || i.getAttribute('data-srcset'))) || ''; let u = '', w = 0; for (const part of ss.split(/,\s+/)) { const m = /^(\S+)(?:\s+(\d+)w|\s+([\d.]+)x)?$/.exec(part.trim()); if (!m) continue; const n = m[2] ? +m[2] : m[3] ? parseFloat(m[3]) * 1000 : 1; if (n > w) { w = n; u = absU(m[1]); } } return { u, w: /\d+w/.test(ss) ? w : 0 }; };
+  const placeholder = i => i.tagName === 'IMG' && (!(i.naturalWidth > 1) || (i.naturalWidth < 40 && i.naturalHeight < 40));
+  function pageSrc(i) {
+    if (i.tagName !== 'IMG') return i._bg || '';
+    const cur = i.currentSrc || i.src || '';
+    if (placeholder(i)) return lazyUrl(i) || bigSet(i).u || cur;
+    const b = bigSet(i); if (b.u && b.w > i.naturalWidth * 1.3) return b.u; // version plus grande proposée par le site
+    return cur;
   }
-  const status = s => { if (scan) scan.bar.querySelector('.st').textContent = s; };
-  function scanQueue(img, first, fresh) { if (!scan) return; if (scan.items.has(img)) { const it = scan.items.get(img); if (!first || it.blocks) return; } scan.items.set(img, { blocks: null, box: null, fresh: !!fresh }); first ? scan.queue.unshift(img) : scan.queue.push(img); scanNext(); }
+  function isCand(e, min) {
+    if (e.closest && e.closest('[data-dryae-zone]')) return false;
+    if (e.tagName === 'IMG') {
+      if (!placeholder(e)) return e.naturalWidth >= min && e.naturalHeight >= min * 0.6;
+      if (!lazyUrl(e) && !bigSet(e).u) return false;
+      const r = e.getBoundingClientRect(); return r.width >= Math.min(min, 200);
+    }
+    if (e.tagName === 'CANVAS') return e.width >= min && e.height >= min * 0.6 && e.clientWidth >= 150;
+    return !!e._bg && e._bw >= min;
+  }
+  async function bgCands(min) {
+    const out = []; let n = 0;
+    for (const e of document.querySelectorAll('div,figure,section,span,a,li')) {
+      if (++n > 5000) break;
+      if (e._bgSeen) { if (e._bg) out.push(e); continue; }
+      if (e.clientWidth < min * 0.8 || e.clientHeight < min * 0.5) continue;
+      e._bgSeen = true;
+      let m = null; try { m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(e).backgroundImage || ''); } catch {}
+      if (!m || /\.svg(\?|$)|^data:image\/svg/i.test(m[1]) || e.querySelector('img,canvas')) continue;
+      const u = absU(m[1]); if (!u) continue;
+      const im = new Image(); im.src = u; try { await im.decode(); } catch { continue; }
+      if (im.naturalWidth < min || im.naturalHeight < min * 0.6) continue;
+      const ar = e.clientWidth / e.clientHeight; if (Math.abs(im.naturalWidth / im.naturalHeight - ar) > ar * 0.04) continue; // fond rogné ou répété : pas une page
+      e._bg = u; e._bw = im.naturalWidth; e._bh = im.naturalHeight; out.push(e);
+    }
+    return out;
+  }
+  function scanPick(els) {
+    const R = els.map(e => { const r = e.getBoundingClientRect(); return { e, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; }).filter(q => q.w > 20 && q.h > 20);
+    const none = { main: [], side: [], gallery: false, webtoon: false };
+    if (!R.length) return none;
+    const here = location.href.split('#')[0];
+    const links = R.map(q => { const a = q.e.closest && q.e.closest('a[href]'); const h = a ? absU(a.getAttribute('href')).split('#')[0] : ''; return h && h !== here && /^https?:/.test(h) ? h : ''; });
+    const L = links.filter(Boolean);
+    if (R.length >= 4 && L.length >= Math.ceil(R.length * 0.6) && new Set(L).size >= Math.max(3, Math.ceil(R.length * 0.5))) return { ...none, gallery: true };
+    const same = (a, b) => Math.max(a.w, b.w) / Math.min(a.w, b.w) <= 1.35 && Math.abs((a.x + a.w / 2) - (b.x + b.w / 2)) <= Math.max(36, 0.18 * Math.min(a.w, b.w));
+    const cols = [];
+    for (const q of R) { let best = null; for (const c of cols) if (c.every(z => same(z, q)) && (!best || c.length > best.length)) best = c; best ? best.push(q) : cols.push([q]); }
+    const area = c => c.reduce((t, q) => t + q.w * q.h, 0);
+    cols.sort((a, b) => area(b) - area(a));
+    const main = cols[0];
+    for (const q of R) q.e._prevS = q.e._nextS = null;
+    if (!(main.length >= 2 || area(main) >= area(R) * 0.4)) return { ...none, main: R.map(q => q.e) }; // pas de colonne nette : comme avant
+    main.sort((a, b) => a.y - b.y);
+    let touch = 0;
+    for (let i = 1; i < main.length; i++) { const g = main[i].y - (main[i - 1].y + main[i - 1].h); if (g >= -3 && g <= 6) { touch++; main[i].e._prevS = main[i - 1].e; main[i - 1].e._nextS = main[i].e; } }
+    const webtoon = main.length >= 3 && touch >= (main.length - 1) * 0.6;
+    if (!webtoon) for (const q of main) q.e._prevS = q.e._nextS = null;
+    const ms = new Set(main.map(q => q.e));
+    return { main: main.map(q => q.e), side: R.filter(q => !ms.has(q.e)).map(q => q.e), gallery: false, webtoon };
+  }
+  // crédits d'une équipe (image à part) : pas traduits ; une note du traducteur (N.B., T/N) l'est
+  const looksCredits = t => { if (/\b(N\.?\s?B\.?|T\/?N|TL\s?note|note)\b/i.test(t)) return false; const k = new Set((t.match(/\b(scan\w*|team|translat\w*|clean\w*|typeset\w*|proofread\w*|redraw\w*|raws?|discord|patreon|ko-?fi|credits?|join us|support|staff|qc)\b|www\.|https?:/gi) || []).map(x => x.toLowerCase())); return k.size >= 2; };
+  async function scanScan(first) {
+    if (!scan) return;
+    const min = SC.minSize || 250;
+    const imgs = [...document.querySelectorAll('img, canvas')].filter(e => isCand(e, min));
+    let els = imgs;
+    if (first || !imgs.length) { const bg = await bgCands(min).catch(() => []); els = [...imgs, ...bg.filter(x => !imgs.some(i => x.contains(i)))]; }
+    if (!scan) return;
+    scan.cands = new Set(els);
+    if (!els.length) { if (first) setTimeout(async () => { if (!scan) return; await scanScan(false); if (scan && !scan.cands.size && !scan.items.size) noImages(); }, 2500); return; }
+    const P = scanPick(els);
+    scan.webtoon = P.webtoon;
+    if (P.gallery) { if (first || !scan.gallery) status(pt('Page de galerie : rien n\'est traduit tout seul. Passez la souris sur une image puis « Traduire cette image ».')); scan.gallery = true; return; }
+    scan.gallery = false;
+    for (const e of P.main) e._side = false;
+    for (const e of P.side) e._side = true;
+    for (const e of [...P.main, ...P.side]) if (!scan.items.has(e) && !e._obs) { e._obs = 1; (P.webtoon && !e._side ? scan.ioFar : scan.io).observe(e); }
+  }
+  function noImages() {
+    status(pt('Aucune image à traduire sur cette page'));
+    scan?.nobar?.remove();
+    const b = el(`<div class="card" style="left:50%;top:16px;transform:translateX(-50%);padding:7px 9px;display:flex;gap:8px;align-items:center;font-size:12.5px"><span>${esc(pt('Aucune image à traduire sur cette page'))}</span><button class="btn" data-a="zone">${esc(pt('Traduire une zone'))}</button><button class="btn" data-a="rep" title="${esc(pt('Prépare un signalement que vous relisez avant l\'envoi'))}">${esc(pt('Signaler'))}</button><button class="btn" data-a="x" aria-label="${esc(pt('Fermer'))}">✕</button></div>`);
+    if (scan) { scan.nobar = b; scanMark(); }
+    b.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; b.remove(); if (a === 'zone') scanRegion(); else if (a === 'rep') ipcRenderer.invoke('scan:noImages').catch(() => {}); };
+    setTimeout(() => b.remove(), 20000);
+  }
+  // bouton « Traduire cette image » au survol d'une image pas encore traduite (traducteur allumé)
+  let hvT = 0;
+  function placeHv() { if (!scan?.hvBtn || !scan.hvEl) return; const r = scan.hvEl.getBoundingClientRect(); scan.hvBtn.style.left = Math.max(4, Math.min(innerWidth - 190, r.right - 186)) + 'px'; scan.hvBtn.style.top = Math.max(4, Math.min(innerHeight - 40, r.top + 8)) + 'px'; }
+  function hoverCand(e) {
+    if (!scan || performance.now() - hvT < 100) return; hvT = performance.now();
+    let t = null;
+    try { for (const x of document.elementsFromPoint(e.clientX, e.clientY)) { if ((scan.cands && scan.cands.has(x)) || (x.tagName === 'IMG' && isCand(x, 150))) { t = x; break; } } } catch {}
+    const it = t && scan.items.get(t);
+    if (it) t = null; // déjà traduite, ou en cours
+    if (t === scan.hvEl) return placeHv();
+    scan.hvEl = t; scan.hvBtn?.remove(); scan.hvBtn = null;
+    if (!t) return;
+    scan.hvBtn = el(`<button class="btn pri" style="position:fixed;pointer-events:auto;padding:4px 10px;font-size:12px;display:flex;gap:5px;align-items:center">${ICO.tr}<span>${esc(pt('Traduire cette image'))}</span></button>`);
+    scan.hvBtn.onclick = ev => { ev.stopPropagation(); const x = scan.hvEl; scan.hvBtn.remove(); scan.hvBtn = null; scan.hvEl = null; if (x) { x._side = false; scanQueue(x, true); } };
+    placeHv(); scanMark();
+  }
+  async function scanStart(onlySrc) {
+    scanInit(); loadFont();
+    if (onlySrc) { for (const i of document.querySelectorAll('img')) if ((i.currentSrc || i.src) === onlySrc) scanQueue(i, true); return; }
+    await scanScan(true);
+    // images ajoutées plus tard (défilement infini des webtoons) ou chargées plus tard (adresse remplie au défilement)
+    if (scan && !scan.mo) {
+      const again = () => { clearTimeout(scan.mt); scan.mt = setTimeout(() => scanScan(false), 700); };
+      scan.mo = new MutationObserver(again);
+      scan.mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset', 'data-src'] });
+      scan.load = e => { if (scan && e.target && e.target.tagName === 'IMG') again(); };
+      document.addEventListener('load', scan.load, true);
+    }
+  }
+  // état du traducteur visible par la page (lu par les tests ; rien de privé : messages et boutons affichés)
+  const scanMark = () => { try { const r = scan?.hvBtn?.getBoundingClientRect(); const v = { st: scan ? scan.bar.querySelector('.st').textContent : '', hv: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, nobar: !!(scan?.nobar?.isConnected) }; webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.scan'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
+  const status = s => { if (scan) { scan.bar.querySelector('.st').textContent = s; scanMark(); } };
+  function scanQueue(img, first, fresh) { if (!scan) return; if (scan.items.has(img)) { const it = scan.items.get(img); if (!first || it.blocks) return; } scan.items.set(img, { blocks: null, box: null, fresh: !!fresh }); if (scan.hvEl === img) { scan.hvBtn?.remove(); scan.hvBtn = null; scan.hvEl = null; } if (img._side && !first) (scan.sideQ || (scan.sideQ = [])).push(img); else { first ? scan.queue.unshift(img) : scan.queue.push(img); } scanNext(); }
   const retry = new WeakMap();
   async function imgBytes(img) {
     try {
-      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const c = document.createElement('canvas'); c.width = img.naturalWidth || img.width; c.height = img.naturalHeight || img.height;
       c.getContext('2d').drawImage(img, 0, 0);
       const b = await new Promise(r => c.toBlob(r, 'image/png'));
       return b ? new Uint8Array(await b.arrayBuffer()) : null;
     } catch { return null; }
   }
+  // adresse et contenu à envoyer pour une image, un « canvas » ou une page affichée comme fond
+  async function scanSrc(e) {
+    let src = pageSrc(e), data = null;
+    if (e.tagName === 'CANVAS') { try { const b = await new Promise(r => e.toBlob(r, 'image/png')); data = b ? new Uint8Array(await b.arrayBuffer()) : null; } catch { data = null; } src = ''; }
+    else {
+      if (/^(blob|data):/.test(src)) { try { data = new Uint8Array(await (await fetch(src)).arrayBuffer()); } catch {} }
+      // image déjà affichée mais dont l'adresse n'est plus lisible (adresse « blob: » retirée par le site) :
+      // on la recopie depuis la page elle-même (possible quand elle vient du même site ou autorise le partage)
+      if (!data && !/^https?:/.test(src) && e.tagName === 'IMG') data = await imgBytes(e);
+    }
+    const nw = e.tagName === 'IMG' ? e.naturalWidth : e.tagName === 'CANVAS' ? e.width : e._bw || 0, nh = e.tagName === 'IMG' ? e.naturalHeight : e.tagName === 'CANVAS' ? e.height : e._bh || 0;
+    return { src: /^https?:/.test(src) ? src : '', data, natural: { w: nw, h: nh } };
+  }
+  // 1.7.3 : un message simple pour chaque problème
+  function scanWhy(m) {
+    m = String(m || '');
+    if (/inaccessible/i.test(m)) return pt('Le site ne laisse pas DrYAE prendre cette image : utilisez « Zone » (Ctrl+Maj+S) pour la traduire à l\'écran');
+    if (/délai|timeout|timed out/i.test(m)) return pt('Cette image met trop de temps à être lue : elle est passée');
+    if (/désactivé/i.test(m)) return pt('Le Traducteur de scans est désactivé');
+    if (/ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|net::ERR|fetch failed|network|Failed to fetch/i.test(m)) return pt('Pas de connexion au service de traduction : vérifiez Internet, puis réessayez');
+    if (/decode|unsupported|format|invalid image/i.test(m)) return pt('Format d\'image non pris en charge');
+    return ptf('Traduction impossible : {0}', m.replace(/^.*Error: /, '').slice(0, 80));
+  }
   async function scanNext() {
-    if (!scan || scan.busy || !scan.queue.length) return;
+    if (!scan || scan.busy || (!scan.queue.length && !(scan.sideQ || []).length)) return;
     scan.busy = true;
-    const img = scan.queue.shift();
+    // images à part (marge, bas de page) : après toutes celles de la colonne de lecture
+    const img = scan.queue.shift() || scan.sideQ.shift();
     status(pt('Lecture des images…'));
     try {
-      if (!img.complete) await new Promise(r => { img.addEventListener('load', r, { once: true }); setTimeout(r, 8000); });
+      if (img.tagName === 'IMG' && !img.complete && !lazyUrl(img)) await new Promise(r => { img.addEventListener('load', r, { once: true }); setTimeout(r, 8000); });
       const r = img.getBoundingClientRect(); let dpr = 1; try { dpr = webFrame.getZoomFactor() || 1; } catch {}
-      const src = img.currentSrc || img.src;
-      let data = null;
-      if (/^(blob|data):/.test(src)) { try { data = new Uint8Array(await (await fetch(src)).arrayBuffer()); } catch {} }
-      // image déjà affichée mais dont l'adresse n'est plus lisible (adresse « blob: » retirée par le site, ) :
-      // on la recopie depuis la page elle-même (possible quand elle vient du même site ou autorise le partage)
-      if (!data && !/^https?:/.test(src)) data = await imgBytes(img);
+      const S0 = await scanSrc(img), src = S0.src, data = S0.data;
+      // 1.7.3 : tranches de webtoon qui se touchent : lues avec le bord des tranches voisines (bulles coupées)
+      const join = img._prevS || img._nextS ? { prev: img._prevS ? await scanSrc(img._prevS) : null, next: img._nextS ? await scanSrc(img._nextS) : null } : null;
       const vis = { x: Math.max(0, r.left) * dpr, y: Math.max(0, r.top) * dpr, w: (Math.min(innerWidth, r.right) - Math.max(0, r.left)) * dpr, h: (Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) * dpr };
       // 1.7.0 refaite : une image qui ne revient pas (service lent) ne bloque plus les suivantes
       const slow = setTimeout(() => status(pt('Traduction en cours (cela peut prendre quelques secondes)…')), 8000);
       let res;
       try {
-        res = await Promise.race([ipcRenderer.invoke('scan:image', { src: /^https?:/.test(src) ? src : '', data, page: location.href, veil: typeof veilInfo === 'function' ? veilInfo() : null, fresh: !!scan?.items.get(img)?.fresh, rect: r.top >= 0 && r.bottom <= innerHeight ? vis : (vis.h > 60 ? vis : null), natural: { w: img.naturalWidth, h: img.naturalHeight } }),
+        res = await Promise.race([ipcRenderer.invoke('scan:image', { src, data, join, page: location.href, veil: typeof veilInfo === 'function' ? veilInfo() : null, fresh: !!scan?.items.get(img)?.fresh, rect: r.top >= 0 && r.bottom <= innerHeight ? vis : (vis.h > 60 ? vis : null), natural: S0.natural }),
           new Promise((_, no) => setTimeout(() => no(new Error(pt('délai dépassé, image passée'))), 150000))]);
       } finally { clearTimeout(slow); }
       const it = scan?.items.get(img);
+      // image à part qui contient les crédits de l'équipe : laissée telle quelle
+      if (it && img._side && res.blocks?.length && looksCredits(res.blocks.map(b => b.text).join(' '))) res = { ...res, blocks: [] };
       if (it) {
+        it.join = res.join || null;
         it.blocks = res.blocks; it.w = res.w; it.key = res.key; it.to = res.to; it.captured = res.captured ? { left: Math.max(0, r.left) - r.left, top: Math.max(0, r.top) - r.top, w: vis.w / dpr } : null;
         it.box?.remove(); it.box = drawScan(it); it.cmp = 100;
         scan.n += res.blocks.length;
@@ -1166,12 +1360,12 @@ function pageFeatures() {
       }
       // 1.7.0 refaite : l'utilisateur sait pourquoi l'IA n'a pas servi (la traduction habituelle a pris le relais)
       const why = { quota: pt('IA : limite gratuite du jour atteinte, traduction habituelle'), minute: pt('IA : trop de pages d\'un coup, traduction habituelle pour cette page'), badkey: pt('IA : clé refusée, traduction habituelle'), busy: pt('IA : service surchargé chez Google, traduction habituelle (nouvel essai dans 2 min)'), error: pt('IA indisponible pour cette page, traduction habituelle') + (res.aiWhy ? ' (' + res.aiWhy + ')' : '') }[res.ai];
-      status(ptf('{0} bulle(s) traduite(s)', scan?.n || 0) + (why ? ' · ' + why : ''));
+      status(ptf('{0} bulle(s) traduite(s)', scan?.n || 0) + (why ? ' · ' + why : '') + (!res.blocks?.length && res.unreadable ? ' · ' + pt('texte illisible sur cette image (trop petit ou trop flou)') : ''));
     } catch (e) {
       // image pas encore lisible (hors de l'écran, protégée) : on réessaie quand elle sera bien visible (3 fois au plus)
       const n = (retry.get(img) || 0) + 1;
       if (scan && /inaccessible/i.test(String(e.message || e)) && n <= 3) { retry.set(img, n); scan.items.delete(img); setTimeout(() => scan && scan.io.observe(img), 1500); }
-      else status(ptf('Traduction impossible : {0}', String(e.message || e).replace(/^.*Error: /, '').slice(0, 80)));
+      else status(scanWhy(e.message || e));
     }
     if (scan) { scan.busy = false; scanNext(); }
   }
@@ -1210,6 +1404,8 @@ function pageFeatures() {
     let imgs = [...document.querySelectorAll('img')].filter(i => i.naturalWidth >= min && i.naturalHeight >= min * 0.6);
     // bandeaux très larges (logo, bannière du site) : pas des pages, laissés de côté s'il y a d'autres images
     const pages = imgs.filter(i => i.naturalWidth <= i.naturalHeight * 3); if (pages.length) imgs = pages;
+    // 1.7.3 : colonne de lecture repérée : seules ses pages sont enregistrées (pas l'image à part, ni la galerie)
+    { const P = scanPick(imgs); if (P.main.length >= 2 && !P.gallery) imgs = P.main; }
     // 1.7.1 : lecteurs « page par page » : une seule image est affichée, la liste complète des pages est dans la page
     // (script du lecteur ou images pas encore chargées) → on prend toutes les pages, dans l'ordre
     const list = chapterPages(imgs);
@@ -1259,7 +1455,7 @@ function pageFeatures() {
       if (tr) done++;
       // 1.7.2 : fonds reconstruits des pages de texte (« mise en page fidèle ») chargés avant le dessin
       const pimg = new Map();
-      if (tr) for (const b of it.blocks) for (const sl of (b.layout === 'lines' && b.slots) || []) if (sl.patch && !pimg.has(sl.patch.src)) { const im = new Image(); im.src = sl.patch.src; try { await im.decode(); pimg.set(sl.patch.src, im); } catch {} }
+      if (tr) for (const b of it.blocks) for (const q of [...((b.layout === 'lines' && b.slots) || []).map(sl => sl.patch), ...(b.patches || [])]) if (q && !pimg.has(q.src)) { const im = new Image(); im.src = q.src; try { await im.decode(); pimg.set(q.src, im); } catch {} }
       let ok = true;
       for (let p = 0; p + 1 < cuts.length; p++) {
         const sy = cuts[p], sh = cuts[p + 1] - sy;
@@ -1284,13 +1480,16 @@ function pageFeatures() {
             const bg = b.bg || '#fff', pad = 4 * kx;
             // gomme : sur le texte d'origine seulement (comme à l'écran)
             // 1.7.2 : texte hors bulle sur plusieurs lignes : gomme ligne par ligne (comme à l'écran)
-            const lined = !b.bubble && !b.prose && Array.isArray(b.boxes) && b.boxes.length > 1;
-            ctx.fillStyle = bg; ctx.beginPath();
+            // 1.7.3 : texte écrit sur le dessin : le dessin refait sous les lettres (pas de gomme de couleur)
+            const pat = Array.isArray(b.patches) && b.patches.length && b.patches.every(q => pimg.get(q.src));
+            const lined = (!b.bubble && !b.prose && Array.isArray(b.boxes) && b.boxes.length > 1) || pat;
+            if (pat) for (const q of b.patches) ctx.drawImage(pimg.get(q.src), q.x0 * kx, q.y0 * kx, (q.x1 - q.x0) * kx, (q.y1 - q.y0) * kx);
+            else { ctx.fillStyle = bg; ctx.beginPath();
             for (const q of lined ? b.boxes : [[b.x0, b.y0, b.x1, b.y1]]) {
               const ex = q[0] * kx - 4, ey = q[1] * kx - 4, ew = (q[2] - q[0]) * kx + 8, eh = (q[3] - q[1]) * kx + 8;
               (ctx.roundRect ? ctx.roundRect(ex, ey, ew, eh, 6) : ctx.rect(ex, ey, ew, eh));
             }
-            ctx.fill();
+            ctx.fill(); }
             let x = X0 * kx - pad, y = Y0 * kx - pad, w = (X1 - X0) * kx + pad * 2, h = (Y1 - Y0) * kx + pad * 2;
             if (b.vertical && !b.bubble) { const ww = Math.max(w, h * 0.55); x -= (ww - w) / 2; w = ww; }
             // pas de bulle repérée : la zone entière prend la couleur du fond (comme à l'écran)
@@ -1497,7 +1696,11 @@ function pageFeatures() {
       // s'écrit avec un contour de la couleur du fond au lieu d'un grand rectangle qui voilait le dessin
       const lined = !b.bubble && !b.prose && Array.isArray(b.boxes) && b.boxes.length > 1;
       if (lined) { er.remove(); d._e = null; d._es = b.boxes.map(q => { const e2 = er.cloneNode(); e2._q = q; box.appendChild(e2); return e2; }); }
-      d.style.cssText = `position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;text-align:center;background:${b.bubble || lined ? 'transparent' : bg};${lined ? `text-shadow:0 0 2px ${bg},0 0 2px ${bg},0 0 3px ${bg},0 0 4px ${bg};` : ''}color:${inkOn(bg)};border-radius:8px;padding:1px 2px;font:700 12px/1.12 ${FONT};overflow:hidden;cursor:text;user-select:text;-webkit-user-select:text;word-break:normal;overflow-wrap:normal;hyphens:manual;letter-spacing:0;${b.caps ? 'text-transform:uppercase;' : ''}`;
+      // 1.7.3 : texte écrit sur le dessin : le dessin refait sous les lettres (préparé sur le PC) au lieu de la gomme
+      const pat = Array.isArray(b.patches) && b.patches.length > 0;
+      if (pat) { er.remove(); d._e = null; (d._es || []).forEach(e2 => e2.remove()); d._es = null; d._ps = b.patches.map(q => { const im = document.createElement('img'); im.src = q.src; im._q = [q.x0, q.y0, q.x1, q.y1]; im.style.cssText = 'position:absolute;pointer-events:none;max-width:none'; box.appendChild(im); return im; }); }
+      const soft = lined || pat;
+      d.style.cssText = `position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;text-align:center;background:${b.bubble || soft ? 'transparent' : bg};${soft ? `text-shadow:0 0 2px ${bg},0 0 2px ${bg},0 0 3px ${bg},0 0 4px ${bg};` : ''}color:${inkOn(bg)};border-radius:8px;padding:1px 2px;font:700 12px/1.12 ${FONT};overflow:hidden;cursor:text;user-select:text;-webkit-user-select:text;word-break:normal;overflow-wrap:normal;hyphens:manual;letter-spacing:0;${b.caps ? 'text-transform:uppercase;' : ''}`;
       // clic : original / traduction (pas après une sélection de texte) ; sélection : petite fenêtre d'actions
       d.onclick = e => { if (e.detail > 1) return; clearTimeout(d._t); d._t = setTimeout(() => { if (scanSel().trim()) return; d.textContent = d.textContent.replace(/\u00ad/g, '') === b.text ? (b.tr || b.text) : b.text; d._w = 0; }, 280); };
       d.ondblclick = () => clearTimeout(d._t);
@@ -1610,12 +1813,15 @@ function pageFeatures() {
     if (!it.box) return;
     if (!img.isConnected) { it.box.remove(); scan.items.delete(img); return; }
     const r = img.getBoundingClientRect();
-    if (r.bottom < -50 || r.top > innerHeight + 50) { it.box.style.display = 'none'; return; }
+    if (r.bottom < -50 - (it.join ? innerHeight : 0) || r.top > innerHeight + 50 + (it.join ? innerHeight : 0)) { it.box.style.display = 'none'; return; }
     it.box.style.display = it.hidden ? 'none' : '';
     const base = it.captured ? { left: r.left + it.captured.left, top: r.top + it.captured.top, w: it.captured.w } : { left: r.left, top: r.top, w: r.width };
     const k = base.w / (it.w || 1);
+    // 1.7.3 : tranches de webtoon lues ensemble : le calque commence au-dessus de la tranche (bas de la tranche d'avant)
+    // et descend jusque dans la suivante, pour qu'une bulle à cheval sur deux tranches soit dessinée en entier
+    const jt = it.join ? it.join.top * k : 0, jh = it.join ? it.join.H * k : 0;
     // comparer : seule la partie gauche (jusqu'au curseur) montre la traduction
-    Object.assign(it.box.style, { left: base.left + 'px', top: base.top + 'px', width: (r.right - base.left) + 'px', height: (r.bottom - base.top) + 'px', clipPath: it.cmp < 100 ? `inset(0 ${100 - it.cmp}% 0 0)` : '' });
+    Object.assign(it.box.style, { left: base.left + 'px', top: (base.top - jt) + 'px', width: (r.right - base.left) + 'px', height: (it.join ? jh : r.bottom - base.top) + 'px', clipPath: it.cmp < 100 ? `inset(0 ${100 - it.cmp}% 0 0)` : '' });
     const Z = scanZones(it);
     for (const d of it.box.children) {
       const b = d._b; if (!b) continue; const pad = 4;
@@ -1626,6 +1832,7 @@ function pageFeatures() {
         continue;
       }
       if (d._e) Object.assign(d._e.style, { left: (b.x0 * k - 3) + 'px', top: (b.y0 * k - 3) + 'px', width: ((b.x1 - b.x0) * k + 6) + 'px', height: ((b.y1 - b.y0) * k + 6) + 'px' });
+      if (d._ps) for (const im of d._ps) { const q = im._q; Object.assign(im.style, { left: (q[0] * k) + 'px', top: (q[1] * k) + 'px', width: ((q[2] - q[0]) * k) + 'px', height: ((q[3] - q[1]) * k) + 'px' }); }
       if (d._es) for (const e2 of d._es) { const q = e2._q; Object.assign(e2.style, { left: (q[0] * k - 3) + 'px', top: (q[1] * k - 3) + 'px', width: ((q[2] - q[0]) * k + 6) + 'px', height: ((q[3] - q[1]) * k + 6) + 'px' }); }
       // zone de dessin : le texte d'origine, agrandie dans la bulle repérée (même règle que pour l'enregistrement)
       const [X0, Y0, X1, Y1] = Z[it.blocks.indexOf(b)] || [b.x0, b.y0, b.x1, b.y1];
@@ -1695,7 +1902,7 @@ function pageFeatures() {
     mv({ clientX: (r0.left + r0.right) / 2 });
   }
   // 1.7.2 : arrêter le traducteur arrête aussi la lecture en cours (avant : elle continuait jusqu'au bout)
-  function scanStop() { if (!scan) return; ipcRenderer.invoke('scan:cancel').catch(() => {}); cancelAnimationFrame(scan.raf); scan.io?.disconnect(); scan.mo?.disconnect(); removeEventListener('mousemove', scan.move, true); scan.layer.remove(); scan.bar.remove(); scan.tools?.remove(); scan.editor?.remove(); scan = null; }
+  function scanStop() { if (!scan) return; ipcRenderer.invoke('scan:cancel').catch(() => {}); cancelAnimationFrame(scan.raf); scan.io?.disconnect(); scan.ioFar?.disconnect(); scan.hvBtn?.remove(); scan.nobar?.remove(); if (scan.load) document.removeEventListener('load', scan.load, true); scan.mo?.disconnect(); removeEventListener('mousemove', scan.move, true); scan.layer.remove(); scan.bar.remove(); scan.tools?.remove(); scan.editor?.remove(); scan = null; }
   // capture d'une zone de l'écran : on dessine un rectangle, puis « Traduire la zone »
   let region = null;
   function scanRegion() {
@@ -1723,13 +1930,18 @@ function pageFeatures() {
       // la zone est lue à l'écran juste après la disparition du cadre
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       try {
-        const res = await ipcRenderer.invoke('scan:image', { region: true, rect: { x: b.x * z, y: b.y * z, w: b.w * z, h: b.h * z }, page: location.href, veil: typeof veilInfo === 'function' ? veilInfo() : null });
+        // 1.7.3 : la zone est lue un peu plus grande, pour avoir les bulles en entier même si le rectangle les coupe ;
+        // seules les bulles qui touchent le rectangle dessiné sont gardées
+        const m = Math.round(Math.min(220, Math.max(40, Math.max(b.w, b.h) * 0.5)));
+        const eb = { x: Math.max(0, b.x - m), y: Math.max(0, b.y - m) }; eb.w = Math.min(innerWidth, b.x + b.w + m) - eb.x; eb.h = Math.min(innerHeight, b.y + b.h + m) - eb.y;
+        const res = await ipcRenderer.invoke('scan:image', { region: true, rect: { x: eb.x * z, y: eb.y * z, w: eb.w * z, h: eb.h * z }, page: location.href, veil: typeof veilInfo === 'function' ? veilInfo() : null });
         wait.remove();
+        { const k = eb.w / (res.w || eb.w); res.blocks = (res.blocks || []).filter(q => eb.x + q.x0 * k < b.x + b.w && eb.x + q.x1 * k > b.x && eb.y + q.y0 * k < b.y + b.h && eb.y + q.y1 * k > b.y); }
         if (!res.blocks.length) { hint(pt('Aucun texte trouvé dans cette image')); return; }
         scanInit();
         // une « image » virtuelle fixée à la page : la zone suit le défilement
         const anchor = document.createElement('div');
-        anchor.style.cssText = `position:absolute;left:${b.x + scrollX}px;top:${b.y + scrollY}px;width:${b.w}px;height:${b.h}px;pointer-events:none`;
+        anchor.style.cssText = `position:absolute;left:${eb.x + scrollX}px;top:${eb.y + scrollY}px;width:${eb.w}px;height:${eb.h}px;pointer-events:none`;
         anchor.setAttribute('data-dryae-zone', '');
         document.body.appendChild(anchor);
         const it = { blocks: res.blocks, w: res.w, captured: null, cmp: 100, to: res.to };
@@ -1895,7 +2107,7 @@ function pageFeatures() {
       case 'scan-one': return scanStart(c.src);
       case 'scan-region': return scanRegion();
       case 'scan-icons': scIcons = !!c.on; return drawTools();
-      case 'scan-export': return scanExport(c.fmt === 'pdf' ? 'pdf' : 'cbz', !!c.original);
+      case 'scan-export': return scanExport(c.fmt === 'pdf' || c.fmt === 'dir' ? c.fmt : 'cbz', !!c.original);
       case 'hides': CFG.hides = c.list || []; return applyHides(CFG.hides);
       case 'state': return toHost('dryae-state', { translated: !!trOrig, lights: !!lights, night: !!nightKey, scan: !!scan });
     }

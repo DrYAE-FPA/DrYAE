@@ -355,7 +355,7 @@ setInterval(mediaTick, 1200);
 const LC = () => CFG.liveCaption || {};
 B.on('cfg', c => { if (c && c.liveCaption) setTimeout(() => tabs.forEach(t => { if (t.ms) { t.ccAt = Date.now(); ccSend(t); } }), 50); });
 const ccWant = () => (LC().on ? (LC().tr ? 'tr' : 'cc') : '');
-const ccSend = t => B.call('br:frameCmd', t.wcId, { cmd: 'cc', on: !!LC().on, tr: !!LC().tr, to: LC().to || '', look: { size: LC().size, bg: LC().bg, model: LC().model || 'tiny' } }).catch(() => {});
+const ccSend = t => B.call('br:frameCmd', t.wcId, { cmd: 'cc', on: !!LC().on, tr: !!LC().tr, to: LC().to || (CFG.lang || 'fr').slice(0, 2), look: { size: LC().size, bg: LC().bg, model: LC().model || 'tiny' } }).catch(() => {});
 // action sur la vidéo / le son d'un onglet (sans y aller)
 async function mediaAct(t, act) {
   const A = {
@@ -458,12 +458,28 @@ async function drawSide() {
     // 1.7.3 : mots de passe enregistrés (sites et identifiants ; le mot de passe reste dans le gestionnaire)
     const r = await B.call('br:pwList').catch(() => null); const L = (r && r.logins) || []; const q = (SIDEQ.pw || '').toLowerCase();
     const F = L.filter(x => !q || (x.host + ' ' + x.username).toLowerCase().includes(q)).sort((a, b) => (b.used || b.t || 0) - (a.used || a.t || 0));
-    body.innerHTML = sideSearch('spQ', 'Rechercher dans les mots de passe', SIDEQ.pw || '') +
-      (F.length ? F.slice(0, 300).map(x => `<div class="lib-row"><button class="sl grow" data-pwo="${esc(x.origin)}" title="${esc(x.origin)}">${ic('key')}<span class="notr">${esc(x.host)}</span><small style="margin-left:6px;color:var(--dim)" class="notr">${esc(x.username || '')}</small></button>${x.username ? `<button class="icon-btn" data-pwu="${esc(x.username)}" title="${esc(T('Copier l\'identifiant'))}">${ic('copy')}</button>` : ''}</div>`).join('') : `<p class="hint">${esc(T(L.length ? 'Rien ne correspond.' : 'Aucun mot de passe enregistré pour l\'instant.'))}</p>`) +
-      `<button class="btn sm" data-page="passwords" style="margin-top:10px">${esc(T('Gestionnaire de mots de passe'))}</button>`;
+    // 1.7.3 (tests partie 3) : présentation plus soignée — pastille de couleur avec l'initiale du site, site et identifiant
+    // sur deux lignes, boutons au survol, nombre de mots de passe, regroupés par site
+    const hue = h => { let n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
+    const name = h => h.replace(/^www\./, '');
+    const site = x => x.site || name(x.host);
+    const groups = new Map(); for (const x of F) { const k = site(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
+    const row = x => { const h = name(x.host), c = hue(site(x));
+      return `<div class="pw-row" data-pwo="${esc(x.origin)}" title="${esc(x.origin)}" tabindex="0">
+        <span class="pw-av" style="background:hsl(${c} 55% 42%)">${esc((h[0] || '?').toUpperCase())}</span>
+        <span class="pw-tx"><b class="notr">${esc(h)}</b><small class="notr">${esc(x.username || T('(sans identifiant)'))}</small></span>
+        <span class="pw-act">${x.username ? `<button class="icon-btn" data-pwu="${esc(x.username)}" title="${esc(T('Copier l\'identifiant'))}">${ic('copy')}</button>` : ''}<button class="icon-btn" data-pwgo="${esc(x.origin)}" title="${esc(T('Ouvrir le site'))}">${ic('popout')}</button></span>
+      </div>`; };
+    body.innerHTML = `<div class="pw-head"><span class="pw-big">${ic('key')}</span><span class="grow"><b>${esc(T('Gestionnaire de mots de passe'))}</b><small>${esc(L.length === 1 ? T('1 mot de passe enregistré') : T('{0} mots de passe enregistrés').replace('{0}', L.length))}</small></span><button class="btn sm" data-page="passwords" title="${esc(T('Voir, modifier, ajouter ou vérifier les mots de passe'))}">${esc(T('Gérer'))}</button></div>`
+      + (L.length ? sideSearch('spQ', 'Rechercher dans les mots de passe', SIDEQ.pw || '') : '')
+      + (F.length ? [...groups.values()].slice(0, 300).map(g => g.map(row).join('')).join('')
+        : L.length ? `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`
+        : `<div class="pw-empty">${ic('key')}<b>${esc(T('Aucun mot de passe enregistré pour l\'instant.'))}</b><small>${esc(T('Quand tu te connectes à un site, DrYAE propose de garder le mot de passe, chiffré sur ton PC.'))}</small></div>`)
+      + `<p class="pw-note">${ic('shield')}<span>${esc(T('Les mots de passe ne s\'affichent jamais ici : ouvre « Gérer » pour les voir.'))}</span></p>`;
     bindSideSearch('spQ', 'pw');
-    body.querySelectorAll('[data-pwo]').forEach(b => (b.onclick = () => newTab(b.dataset.pwo)));
-    body.querySelectorAll('[data-pwu]').forEach(b => (b.onclick = () => { navigator.clipboard.writeText(b.dataset.pwu).catch(() => {}); toast(T('Identifiant copié')); }));
+    body.querySelectorAll('[data-pwo]').forEach(b => { b.onclick = () => newTab(b.dataset.pwo); b.onkeydown = e => { if (e.key === 'Enter') newTab(b.dataset.pwo); }; });
+    body.querySelectorAll('[data-pwgo]').forEach(b => (b.onclick = e => { e.stopPropagation(); newTab(b.dataset.pwgo); }));
+    body.querySelectorAll('[data-pwu]').forEach(b => (b.onclick = e => { e.stopPropagation(); navigator.clipboard.writeText(b.dataset.pwu).catch(() => {}); toast(T('Identifiant copié')); }));
   } else if (sideTab === 'lib') {
     await drawLib(body);
   }

@@ -45,5 +45,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(1800);
   let v2 = await veil();
   ok('lumières : le voile couvre aussi le coin après agrandissement de la fenêtre', v1.top === 'DRYAE-UI' && v2.top === 'DRYAE-UI' && v2.w > v1.w, [v1, v2]);
+  // Mots de passe : présentation (liste factice, rien de vrai)
+  await app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('br:pwList'); ipcMain.handle('br:pwList', () => ({ logins: [
+    { origin: 'https://exemple.org', host: 'exemple.org', site: 'exemple.org', username: 'lecteur42', t: 3 },
+    { origin: 'https://www.forum-test.net', host: 'www.forum-test.net', site: 'forum-test.net', username: 'moi@exemple.org', t: 2 },
+    { origin: 'https://boutique.test', host: 'boutique.test', site: 'boutique.test', username: '', t: 1 }], never: [], settings: {} })); });
+  await b.evaluate(() => toggleSide('pw')); await wait(900);
+  const pw = await b.evaluate(() => ({ rows: [...document.querySelectorAll('#side .pw-row b')].map(e => e.textContent), av: [...document.querySelectorAll('#side .pw-av')].map(e => e.textContent), head: !!document.querySelector('#side .pw-head [data-page=passwords]'), copy: document.querySelectorAll('#side .pw-row [data-pwu]').length }));
+  ok('Mots de passe : en-tête « Gérer », pastilles avec initiale, site et identifiant, copier seulement s\'il y a un identifiant', pw.head && pw.rows.join() === 'exemple.org,forum-test.net,boutique.test' && pw.av.join('') === 'EFB' && pw.copy === 2, pw);
+  if (process.env.SHOT) { await b.hover('#side .pw-row'); await wait(300); await b.screenshot({ path: '/tmp/pwside.png' }); }
   await app.close(); srv.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });

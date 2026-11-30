@@ -563,6 +563,32 @@ class WebBrowser {
   }
 
   // décode une image (WebP, AVIF…) avec le moteur de l'interface du navigateur
+  // 1.7.3 : webtoon coupé en tranches — la tranche est lue avec le bas de la tranche d'avant et le haut de la suivante
+  // collés autour d'elle (sur le PC, la page n'est pas modifiée) : une bulle coupée entre deux tranches est lue en entier.
+  // Chaque bulle est gardée par la tranche où se trouve son centre (la voisine, lue à son tour, la laisse de côté).
+  async scanJoin(wc, img, o) {
+    const { nativeImage } = require('electron');
+    const get = async x => {
+      if (!x) return null; let b = x.data ? Buffer.from(x.data) : null;
+      if (!b && /^https?:/i.test(x.src || '')) { try { const r = await wc.session.fetch(x.src, { headers: { Referer: refFor(x.src, o.page) } }); if (r.ok && /^image\//.test(r.headers.get('content-type') || 'image/')) b = Buffer.from(await r.arrayBuffer()); } catch {} }
+      if (!b) return null;
+      let im = nativeImage.createFromBuffer(b); if (im.isEmpty()) im = await this.decodeImage(b).catch(() => null);
+      return im && !im.isEmpty() ? { im, b } : null;
+    };
+    const sz = img.getSize(), W = sz.width, band = Math.min(Math.round(W * 0.9), 1400);
+    const [P, N] = await Promise.all([get(o.join.prev), get(o.join.next)]);
+    const fit = q => { let im = q.im; if (im.getSize().width !== W) im = im.resize({ width: W, quality: 'best' }); return im; };
+    const parts = []; let top = 0; const key = [];
+    if (P) { let im = fit(P); const s = im.getSize(), h = Math.min(band, s.height); im = im.crop({ x: 0, y: s.height - h, width: W, height: h }); parts.push(im); top = h; key.push(crypto.createHash('sha1').update(P.b).digest('hex').slice(0, 8)); }
+    parts.push(img);
+    if (N) { let im = fit(N); const s = im.getSize(), h = Math.min(band, s.height); im = im.crop({ x: 0, y: 0, width: W, height: h }); parts.push(im); key.push(crypto.createHash('sha1').update(N.b).digest('hex').slice(0, 8)); }
+    if (parts.length === 1) return null;
+    const bms = parts.map(p => { const z = p.getSize(); return { bm: p.toBitmap(), w: z.width, h: z.height }; });
+    if (bms.some(p => p.w !== W)) return null;
+    const H = bms.reduce((a, p) => a + p.h, 0), out = Buffer.alloc(W * H * 4); let y = 0;
+    for (const p of bms) { p.bm.copy(out, y * W * 4, 0, Math.min(p.bm.length, W * p.h * 4)); y += p.h; }
+    return { img: nativeImage.createFromBitmap(out, { width: W, height: H }), top, h: sz.height, H, key: key.join('') };
+  }
   async decodeImage(buf) {
     if (!this.wc || this.wc.isDestroyed() || buf.length > 25e6) return null;
     const url = await this.wc.executeJavaScript(`(async () => { try { const b = await (await fetch('data:application/octet-stream;base64,${buf.toString('base64')}')).blob(); const bm = await createImageBitmap(b); const c = new OffscreenCanvas(bm.width, bm.height); c.getContext('2d').drawImage(bm, 0, 0); const o = await c.convertToBlob({ type: 'image/png' }); const r = new FileReader(); return await new Promise(res => { r.onload = () => res(r.result); r.readAsDataURL(o); }); } catch { return ''; } })()`, true);
@@ -2189,6 +2215,11 @@ class WebBrowser {
       return M.unprotect(r, p.keep);
     });
     // 1.7.2 : « Signaler cette traduction » : signalement GitHub prérempli (texte lu et traduction seulement), envoyé par l'utilisateur
+    // 1.7.3 : aucune image trouvée par le Traducteur de scans : signalement prérempli (relu par l'utilisateur avant l'envoi)
+    ipcMain.handle('scan:noImages', async () => {
+      const T = global.DRYAE_T || (x => x);
+      try { await require('./bugreport').open(T('Traducteur de scans : aucune image trouvée sur cette page'), T('Le Traducteur de scans n\'a trouvé aucune image à traduire sur cette page.') + '\n\n' + T('Qu\'est-ce qui aurait dû être traduit ?') + '\n…\n\n' + T('Autre chose à savoir ?') + '\n…'); return true; } catch { return false; }
+    });
     ipcMain.handle('scan:report', async (_e, o) => { try { const r = await require('./bugreport').translation(o || {}); return r?.kept ? 'kept' : !!r; } catch { return false; } });
     // lexique : « mot d'origine » -> « traduction voulue » (noms des personnages, mots de la série)
     ipcMain.handle('scan:glossary', (_e, list) => {
@@ -2202,6 +2233,17 @@ class WebBrowser {
       if (!o || !Array.isArray(o.pages) || !o.pages.length || o.pages.length > 2000) return { error: 'rien à enregistrer' };
       const T = global.DRYAE_T || (x => x), fmt = o.fmt === 'pdf' ? 'pdf' : 'cbz';
       const base = String(o.name || 'chapitre').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'chapitre';
+      // 1.7.3 : « Dossier d'images » : un dossier « nom (traduit) » avec page 001.jpg, page 002.jpg…
+      if (o.fmt === 'dir') {
+        const r = await dialog.showOpenDialog(this.win, { title: T('Choisir où créer le dossier des images'), defaultPath: app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] });
+        if (r.canceled || !r.filePaths?.[0]) return {};
+        let dir = path.join(r.filePaths[0], base + ' (' + T(o.original ? 'original' : 'traduit') + ')');
+        for (let k = 2; fs.existsSync(dir) && k < 100; k++) dir = path.join(r.filePaths[0], base + ' (' + T(o.original ? 'original' : 'traduit') + ') ' + k);
+        await fsp.mkdir(dir, { recursive: true });
+        const n = String(o.pages.length).length < 3 ? 3 : String(o.pages.length).length;
+        for (let i = 0; i < o.pages.length; i++) { const b = Buffer.from(o.pages[i]), ext = b[0] === 0x89 && b[1] === 0x50 ? 'png' : 'jpg'; await fsp.writeFile(path.join(dir, T('page') + ' ' + String(i + 1).padStart(n, '0') + '.' + ext), b); }
+        return { file: dir, dir: true };
+      }
       const r = await dialog.showSaveDialog(this.win, { title: T(o.original ? 'Enregistrer les pages originales' : 'Enregistrer les pages traduites'), defaultPath: path.join(app.getPath('documents'), base + ' (' + T(o.original ? 'original' : 'traduit') + ').' + fmt), filters: [fmt === 'pdf' ? { name: 'PDF', extensions: ['pdf'] } : { name: 'BD (.cbz)', extensions: ['cbz'] }] });
       if (r.canceled || !r.filePath) return {};
       const bufs = o.pages.map(p => Buffer.from(p));
@@ -2249,12 +2291,14 @@ class WebBrowser {
         if (img.isEmpty()) throw new Error('Image inaccessible');
         scale = 0;
       }
+      let join = null;
+      if (o.join && scale !== 0) { try { join = await this.scanJoin(wc, img, o); if (join) img = join.img; } catch (er) { LOGW('scan', 'tranches', er.message); join = null; } }
       const src = o.lang && /^[a-z_]+$/.test(o.lang) ? o.lang : (S.source || 'auto');
       const PO = require('./paddle-ocr'), OP = require('./ocr-pool'), owner = e?.sender?.id || 0;
       // image déjà traduite (même image, mêmes langues) : réponse immédiate, avec les corrections faites à la main
       // 1.7.2 : la clé tient aussi compte du lexique et du tutoiement : un changement est pris en compte tout de suite
       const glk = crypto.createHash('sha1').update(JSON.stringify(S.glossary || []) + (S.tutoie === false ? 'v' : 't')).digest('hex').slice(0, 8);
-      const ckey = crypto.createHash('sha1').update(buf || img.toPNG()).digest('hex').slice(0, 20) + '|' + src + '|' + (o.to || S.target || target()) + '|' + glk + '|' + ((this.scanTr()).provider || 'google');
+      const ckey = crypto.createHash('sha1').update(buf || img.toPNG()).digest('hex').slice(0, 20) + '|' + src + '|' + (o.to || S.target || target()) + '|' + glk + '|' + ((this.scanTr()).provider || 'google') + (join ? '|j' + join.key : '') + (S.erase !== false ? '|e' : '');
       // les 20 dernières images lues restent en mémoire (bouton « Garder cette image pour l'améliorer »)
       // 1.7.2 : 12 images au lieu de 20, et l'image décodée n'est gardée que si le fichier d'origine manque (moins de mémoire)
       { const R = this._scanImgs || (this._scanImgs = new Map()); R.delete(ckey); const fb = buf && scale !== 0 ? buf : null; R.set(ckey, { buf: fb, img: fb ? null : img, page: o.page || '' }); while (R.size > 12) R.delete(R.keys().next().value); }
@@ -2314,10 +2358,15 @@ class WebBrowser {
         w = img.getSize().width;
         groups = await M.readImage(img.toPNG(), src + (S.withEng && !/^eng/.test(src) ? '+eng' : ''));
       }
-      if (!groups.length) return { blocks: [], w, needModel, unreadable: (groups.unread || 0) >= 3 && !groups.model };
+      // tranches de webtoon collées : seules les bulles dont le centre est dans cette tranche sont gardées
+      if (join && groups.length) { const f = w / join.img.getSize().width, a = join.top * f, b = (join.top + join.h) * f; const kept = groups.filter(g => { const cy = (g.y0 + g.y1) / 2; return cy >= a && cy < b; }); for (const k of Object.keys(groups)) if (!/^\d+$/.test(k)) kept[k] = groups[k]; groups = kept; }
+      if (!groups.length) return { blocks: [], w, needModel, ...(join ? { join: { top: join.top * (w / join.img.getSize().width), H: join.H * (w / join.img.getSize().width) } } : {}), unreadable: (groups.unread || 0) >= 3 && !groups.model };
       // 1.7.2 : page de texte (crédits, message hors bulles sur un fond de deux couleurs) : lignes reconstituées dans
       // l'ordre, paragraphes traduits en entier, chaque ligne réécrite à sa place, à sa taille et dans sa couleur
       try { const isz = img.getSize(); if (isz.width === w && scale !== 0) { const before = groups; groups = require('./textpage').relayout(groups, { width: isz.width, height: isz.height, data: img.toBitmap() }, nativeImage); if (groups !== before && groups.lang === 'en') { const SFp = require('./scan-fix'); groups = groups.map(g => g.layout === 'lines' ? { ...g, text: SFp.fixParts(g.parts) } : g); } } } catch (e) { LOGW('ocr', 'mise en page', e.message); }
+      // 1.7.3 : texte écrit sur le dessin (hors bulle, fond qui n'est pas uni) : les lettres sont effacées et le dessin refait
+      // dessous (réglage « Effacer le texte écrit sur le dessin », activé par défaut)
+      if (S.erase !== false) try { const isz = img.getSize(); if (isz.width === w && scale !== 0) groups = require('./textpage').erasePatches(groups, { width: isz.width, height: isz.height, data: img.toBitmap() }, nativeImage); } catch (er) { LOGW('scan', 'effacement', er.message); }
       // 1.7.0 : page en anglais ou en français lue sans le modèle « langues latines » : DrYAE propose de le télécharger
       if (!needModel && (groups.lang === 'en' || groups.lang === 'fr') && !require('./paddle-ocr').installed().includes('latin')) needModel = 'latin';
       const usedModel = groups.model || '', quality = groups.quality ?? 1, odd = groups.odd || 0, pageLang = groups.lang || '', credPage = !!groups.credits;
@@ -2410,7 +2459,7 @@ class WebBrowser {
           }
         } catch {}
       }
-      const res = { blocks: groups.map((g, i) => ({ x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, text: g.text, tr: keep[i] ? g.text : ai === 'ok' ? (tr.texts[i] || '') : M.unprotect(tr.texts[i] || '', prot[i].keep), vertical: g.vertical, bg: g.bg || '', bubble: g.bubble || null, caps: !!g.caps, lh: g.lh || 0, n: g.n || 1, ...(Array.isArray(g.boxes) && g.boxes.length > 1 ? { boxes: g.boxes } : {}), ...(table[i] ? { skip: true } : {}), ...(g.prose ? { prose: true } : {}), ...(g.layout === 'lines' ? { layout: 'lines', slots: g.slots, align: g.align } : {}) })), w, captured: scale === 0, from: tr.from, to, needModel, model: usedModel, ai, aiWhy };
+      const res = { blocks: groups.map((g, i) => ({ x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, text: g.text, tr: keep[i] ? g.text : ai === 'ok' ? (tr.texts[i] || '') : M.unprotect(tr.texts[i] || '', prot[i].keep), vertical: g.vertical, bg: g.bg || '', bubble: g.bubble || null, caps: !!g.caps, lh: g.lh || 0, n: g.n || 1, ...(Array.isArray(g.boxes) && g.boxes.length > 1 ? { boxes: g.boxes } : {}), ...(table[i] ? { skip: true } : {}), ...(g.prose ? { prose: true } : {}), ...(g.layout === 'lines' ? { layout: 'lines', slots: g.slots, align: g.align } : {}), ...(g.patches ? { patches: g.patches, ink: g.ink } : {}) })), w, captured: scale === 0, from: tr.from, to, needModel, model: usedModel, ai, aiWhy };
       // 1.7.2 : « Tutoyer dans les scans » (activé par défaut) : vers le français, « vous » devient « tu » quand l'anglais parle à une seule personne
       if (String(to).split('-')[0] === 'fr' && S.tutoie !== false) { try { const TU = require('./tutoie'); res.blocks.forEach(b => { if (b.tr && b.tr !== b.text && b.layout !== 'lines') b.tr = TU.toTu(b.tr, b.text); }); } catch {} }
       // traduction habituelle après un échec de l'IA : gardée sous la clé du traducteur habituel (l'IA reprendra demain)
@@ -2418,6 +2467,7 @@ class WebBrowser {
       // 1.7.2 : jamais de codes « <0x..> » dans une bulle, quel que soit le chemin de la traduction
       for (const b of res.blocks || []) if (b && /<0x[0-9a-f]{2}>/i.test(b.tr || '')) b.tr = require('./local-mt').bytesFix(b.tr);
       res.v = 2;
+      if (join) { const f = w / join.img.getSize().width; res.join = { top: join.top * f, H: join.H * f }; }
       if (scale !== 0 && ai !== 'error') this.scanCache().set(skey, res, true);
       return { ...res, key: skey };
     });

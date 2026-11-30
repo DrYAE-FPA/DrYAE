@@ -251,6 +251,7 @@ async function drawScanPop() {
     <div class="tools" style="grid-template-columns:1fr 1fr;margin:0 0 6px">
       <button id="scCbz" ${h ? '' : 'disabled'} title="${esc(T('Usage personnel seulement, pour des fichiers que vous avez le droit de copier'))}">${ic('save')}<span>${esc(T('Enregistrer en .cbz'))}</span></button>
       <button id="scPdf" ${h ? '' : 'disabled'} title="${esc(T('Usage personnel seulement, pour des fichiers que vous avez le droit de copier'))}">${ic('save')}<span>${esc(T('Enregistrer en PDF'))}</span></button>
+      <button id="scDir" ${h ? '' : 'disabled'} title="${esc(T('Usage personnel seulement, pour des fichiers que vous avez le droit de copier'))}">${ic('folder')}<span>${esc(T('Dossier d\'images'))}</span></button>
     </div>
     ${cur?.scanLang?.from ? `<div class="prow"><span class="grow">${esc(T('Langue détectée'))}</span><b class="notr">${esc(langName(cur.scanLang.from))} → ${esc(langName(cur.scanLang.to))}</b></div>` : ''}
     <div class="prow"><span class="grow">${esc(T('Langue des images'))}<small>${esc(T('↓ : téléchargée à la première utilisation'))}</small></span><select id="scSrc">${ocrOpts}</select></div>
@@ -271,12 +272,13 @@ async function drawScanPop() {
   $('#scZone').onclick = () => { popClose(); pageCmd('scan-region'); };
   // 1.7.2 : un bouton par format ; un petit choix s'ouvre dessous : la traduction ou l'original
   const saveAs = (btn, fmt) => { const r = btn.getBoundingClientRect(); menu(r.left, r.bottom + 4, [
-    { title: fmt === 'pdf' ? 'Enregistrer en PDF' : 'Enregistrer en .cbz' },
+    { title: fmt === 'pdf' ? 'Enregistrer en PDF' : fmt === 'dir' ? 'Enregistrer dans un dossier d\'images' : 'Enregistrer en .cbz' },
     { label: 'La traduction', icon: 'translate', fn: () => { popClose(); pageCmd('scan-export', { fmt }); } },
     { label: "L'original (sans traduction)", icon: 'file', fn: () => { popClose(); pageCmd('scan-export', { fmt, original: true }); } },
   ]); };
   $('#scCbz').onclick = e => saveAs(e.currentTarget, 'cbz');
   $('#scPdf').onclick = e => saveAs(e.currentTarget, 'pdf');
+  $('#scDir').onclick = e => saveAs(e.currentTarget, 'dir');
   $('#scSrc').onchange = e => setB({ scan: { source: e.target.value } });
   $('#scTo').onchange = e => setB({ scan: { target: e.target.value } });
   popEl.querySelector('[data-set]').onclick = () => { popClose(); openPage('settings', 'scan'); };

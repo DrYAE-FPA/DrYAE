@@ -184,6 +184,7 @@ function draw() {
       ${row('Langue du texte dans les images', 'La première fois, les données de lecture de cette langue sont téléchargées (2 à 15 Mo).', sel('scSrc', Object.entries(OCR.langs).map(([k, l]) => [k, TR(l) + (OCR.have.includes(k) ? ' ✓' : '')]), S.source || 'eng'))}
       ${row('Traduire vers', '', sel('scTo', langOpts(true), S.target || ''))}
       ${row('Lire aussi l\'anglais', 'Pour les images qui mélangent deux langues (plus lent).', swk('scan.withEng', !!S.withEng))}
+      ${row('Effacer le texte écrit sur le dessin', 'Pour le texte hors des bulles (cris, bruitages, panneaux) : seules les lettres sont effacées et le dessin est refait dessous, sur le PC. Sinon, la traduction est posée sur un fond de couleur.', swk('scan.erase', S.erase !== false))}
       ${row('Tutoyer dans les scans', 'Vers le français : les personnages se tutoient (« tu ») quand l\'anglais parle à une seule personne. « Vous » est gardé pour un groupe.', swk('scan.tutoie', S.tutoie !== false))}
       ${row('Icônes d\'action sur les images', 'Au survol d\'une image traduite : original / traduction, comparer, relire, copier, retirer.', swk('scan.icons', S.icons !== false))}
       ${row('Police des bulles', '', selk('scan.font', [['auto', 'Bande dessinée'], ['sans', 'Standard'], ['serif', 'Avec empattements']], S.font === 'comic' ? 'auto' : S.font || 'auto'))}

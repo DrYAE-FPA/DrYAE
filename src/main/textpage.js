@@ -373,4 +373,35 @@ function relayout(groups, bmp, nativeImage) {
   return r;
 }
 
-module.exports = { relayout, isTextPage };
+// 1.7.3 : texte écrit sur le dessin (cri, bruitage, panneau, texte hors bulle sur un fond qui n'est pas uni) :
+// avant, la traduction était posée sur un rectangle de la couleur moyenne, qui cachait une partie du dessin.
+// Ici, seules les lettres sont effacées et le dessin est refait dessous, à partir des pixels voisins (même méthode que
+// pour les pages de texte, sur le PC, sans rien télécharger). Les bulles (fond uni) gardent la gomme habituelle.
+function ringSpread(bm, W, H, b) {
+  const c = colors(bm, W, H, b), d = [];
+  const st = Math.max(1, Math.round((b.x1 - b.x0) / 40)), sv = Math.max(1, Math.round((b.y1 - b.y0) / 12));
+  for (let x = b.x0; x <= b.x1; x += st) d.push(dist(px(bm, W, H, x, b.y0 - 4), c.bg), dist(px(bm, W, H, x, b.y1 + 4), c.bg));
+  for (let y = b.y0; y <= b.y1; y += sv) d.push(dist(px(bm, W, H, b.x0 - 4, y), c.bg), dist(px(bm, W, H, b.x1 + 4, y), c.bg));
+  d.sort((a, z) => a - z);
+  return { spread: d[Math.floor(d.length * 0.75)] || 0, ...c };
+}
+function erasePatches(groups, bmp, nativeImage) {
+  if (!Array.isArray(groups)) return groups;
+  const W = bmp.width, H = bmp.height, bm = bmp.data; let n = 0;
+  for (const g of groups) {
+    if (!g || g.bubble || g.vertical || g.layout === 'lines' || g.patches) continue;
+    const boxes = (Array.isArray(g.boxes) && g.boxes.length ? g.boxes : [[g.x0, g.y0, g.x1, g.y1]]).map(q => q.map(Math.round));
+    if (boxes.some(q => q[2] - q[0] < 6 || q[3] - q[1] < 6)) continue;
+    const info = boxes.map(q => ringSpread(bm, W, H, { x0: q[0], y0: q[1], x1: q[2], y1: q[3] }));
+    // fond presque uni autour du texte : la gomme de couleur suffit
+    if (Math.max(...info.map(i => i.spread)) < 40) continue;
+    const ms = boxes.map((q, i) => lineMask(bm, W, H, { x0: q[0], y0: q[1], x1: q[2], y1: q[3], ink: info[i].ink, bg: info[i].bg }));
+    const fp = fillPage(bm, W, H, ms); if (!fp) continue;
+    const ps = ms.map(m => patchFrom(fp, m, nativeImage)).filter(Boolean);
+    if (ps.length) { g.patches = ps; g.ink = hex(info[0].ink); n++; }
+    if (n >= 40) break;
+  }
+  return groups;
+}
+
+module.exports = { relayout, isTextPage, erasePatches };
