@@ -22,11 +22,12 @@ for i in range(6): Image.new('RGB', (300, 420), (40 * i, 120, 200)).save('${D}/g
     '/lazy': `<title>Plus tard</title><body style="margin:0"><img id="lz" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" data-src="/p1.png" style="width:600px;height:400px;display:block"></body>`,
     '/canvas': `<title>Canvas</title><body style="margin:0"><canvas id="cv" width="600" height="400"></canvas><script>const c = cv.getContext('2d'); c.fillStyle = '#ddeeff'; c.fillRect(0, 0, 600, 400);</script></body>`,
     '/web': `<title>Webtoon</title><body style="margin:0"><div style="width:600px">${['s1', 's2', 's3'].map(n => `<img src="/${n}.png" style="display:block">`).join('')}</div></body>`,
+    '/long': `<title>Long</title><body style="margin:0"><div style="width:600px">${[1, 2, 3, 1, 2, 3].map((n, i) => `<img src="/p${n}.png?${i}" style="display:block;margin-bottom:30px">`).join('')}</div><div style="height:2000px"></div></body>`,
     '/empty': `<title>Vide</title><body><p>Rien à voir ici.</p></body>`,
   };
   const srv = http.createServer((q, r) => {
     const f = D + q.url.split('?')[0];
-    if (/\.png$/.test(q.url) && fs.existsSync(f)) { r.writeHead(200, { 'content-type': 'image/png' }); return r.end(fs.readFileSync(f)); }
+    if (/\.png$/.test(f) && fs.existsSync(f)) { r.writeHead(200, { 'content-type': 'image/png' }); return r.end(fs.readFileSync(f)); }
     r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page[q.url] || '<title>?</title>');
   }).listen(0); await new Promise(r => srv.once('listening', r)); const port = srv.address().port, U = p => 'http://site.test:' + port + p;
   const HOME = '/tmp/claude-0/uihome-v173pick'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
@@ -36,7 +37,7 @@ for i in range(6): Image.new('RGB', (300, 420), (40 * i, 120, 200)).save('${D}/g
   await app.evaluate(({ ipcMain }) => {
     global.__calls = []; ipcMain.removeHandler('scan:image');
     ipcMain.handle('scan:image', async (_e, o) => {
-      global.__calls.push({ src: (o.src || '').replace(/^.*\//, ''), data: !!o.data, region: !!o.region, join: o.join ? { prev: !!o.join.prev, next: !!o.join.next } : null, rect: o.rect || null });
+      global.__calls.push({ src: (o.src || '').replace(/^.*\//, '').replace(/\?.*$/, ''), q: (/\?(\d+)$/.exec(o.src || '') || [])[1], data: !!o.data, region: !!o.region, join: o.join ? { prev: !!o.join.prev, next: !!o.join.next } : null, rect: o.rect || null });
       if (o.region) return { blocks: [{ x0: 5, y0: 5, x1: 60, y1: 30, text: 'FAR', tr: 'LOIN', bg: '#fff' }, { x0: 150, y0: 130, x1: 260, y1: 170, text: 'HERE', tr: 'ICI', bg: '#fff' }], w: o.rect.w, to: 'fr' };
       const text = /ad\.png/.test(o.src || '') ? 'JOIN OUR SCAN TEAM ON DISCORD' : 'HELLO THERE';
       return { blocks: [{ x0: 20, y0: 20, x1: 200, y1: 80, text, tr: 'BONJOUR', bubble: { x0: 10, y0: 10, x1: 210, y1: 90 }, bg: '#ffffff', caps: true, lh: 20 }], w: 600, to: 'fr', ...(o.join ? { join: { top: 300, H: 1500 } } : {}) };
@@ -55,6 +56,13 @@ for i in range(6): Image.new('RGB', (300, 420), (40 * i, 120, 200)).save('${D}/g
   let c = await calls();
   ok('colonne de lecture : les 3 pages d\'abord, l\'image à part en dernier', c.length === 4 && c.slice(0, 3).every(x => /^p\d/.test(x.src)) && c[3].src === 'ad.png', c.map(x => x.src));
   const status = () => b.evaluate(() => cur.wv.executeJavaScript('0')).catch(() => null);
+  // 1 bis. page par page : on commence à la page en cours de lecture, on descend, puis les pages du dessus
+  await b.evaluate(() => { try { pageCmd('scan'); } catch {} }).catch(() => {}); await reset();
+  await b.evaluate(u => cur.wv.loadURL(u).catch(() => {}), U('/long')); await wait(2200);
+  await inPage('scrollTo(0, 3 * 430 + 20)'); await wait(400);
+  await b.evaluate(() => pageCmd('scan-auto')); await wait(4000);
+  c = (await calls()).map(x => x.q);
+  ok('page par page : d\'abord la page lue, puis celles d\'en dessous, puis celles du dessus', c.join() === '3,4,5,2,1,0', c);
   // 2. galerie : rien tout seul ; survol → bouton « Traduire cette image »
   await go('/gal'); await wait(3000);
   c = await calls(); ok('galerie (chaque image est un lien) : rien n\'est traduit tout seul', c.length === 0, c);

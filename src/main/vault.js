@@ -236,7 +236,12 @@ class Vault {
       }
       this.save();
     });
-    ipcMain.handle('br:pwList', () => ({ logins: this.listView(), never: this.data.never, settings: this.P() }));
+    ipcMain.handle('br:pwList', () => ({ logins: this.listView(), never: this.data.never, settings: this.P(), check: this.data.check || null }));
+    // 1.7.3 : panneau « Mots de passe » de la barre de droite (seulement depuis l'interface du navigateur, jamais une page web)
+    const ui = e => { try { return /^file:.*\/browser\.html/.test(e.senderFrame ? e.senderFrame.url : e.sender.getURL()); } catch { return false; } };
+    ipcMain.handle('br:pwReveal', async (e, origin, username) => { if (!ui(e)) return ''; const l = this.find(origin, username); if (!l) return ''; await this.confirm('pw'); return this.dec(l.password); });
+    ipcMain.handle('br:pwUpdate', (e, o, old) => { if (!ui(e)) return false; this.upsert(o, old); return true; });
+    ipcMain.handle('br:pwImport', e => (ui(e) ? this.importCsv() : null));
   }
 }
 module.exports = { Vault, parseCsv, readLogins, siteOf };

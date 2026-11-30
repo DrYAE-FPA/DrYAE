@@ -455,31 +455,74 @@ async function drawSide() {
   } else if ((sideTab === 'ws' || sideTab === 'col') && window.WORK) {
     await WORK.drawSide(sideTab, body);
   } else if (sideTab === 'pw') {
-    // 1.7.3 : mots de passe enregistrés (sites et identifiants ; le mot de passe reste dans le gestionnaire)
+    // 1.7.3 (tests partie 4) : sur le modèle demandé — recherche + menu ⋯, filtre Tout / Alertes, une carte par mot de passe
+    // (site web, nom d'utilisateur, mot de passe masqué avec copier et afficher, bouton Modifier). Afficher ou copier
+    // le mot de passe passe par la confirmation de Windows Hello si elle est activée dans le gestionnaire.
     const r = await B.call('br:pwList').catch(() => null); const L = (r && r.logins) || []; const q = (SIDEQ.pw || '').toLowerCase();
-    const F = L.filter(x => !q || (x.host + ' ' + x.username).toLowerCase().includes(q)).sort((a, b) => (b.used || b.t || 0) - (a.used || a.t || 0));
-    // 1.7.3 (tests partie 3) : présentation plus soignée — pastille de couleur avec l'initiale du site, site et identifiant
-    // sur deux lignes, boutons au survol, nombre de mots de passe, regroupés par site
-    const hue = h => { let n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) % 360; return n; };
+    const key = x => x.origin + '\u0000' + x.username, ck = r && r.check;
+    const why = new Map();
+    if (ck) { for (const c of ck.compromised || []) why.set(c.key, 'Trouvé dans une fuite de données'); for (const g of ck.reused || []) for (const k of g) if (!why.has(k)) why.set(k, 'Utilisé sur plusieurs sites'); for (const k of ck.weak || []) if (!why.has(k)) why.set(k, 'Mot de passe faible'); }
+    const alerts = L.filter(x => why.has(key(x))).length, flt = SIDEQ.pwF === 'alert' && ck ? 'alert' : 'all';
+    const F = L.filter(x => (flt === 'all' || why.has(key(x))) && (!q || (x.host + ' ' + x.username).toLowerCase().includes(q))).sort((a, b) => (b.used || b.t || 0) - (a.used || a.t || 0));
     const name = h => h.replace(/^www\./, '');
-    const site = x => x.site || name(x.host);
-    const groups = new Map(); for (const x of F) { const k = site(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
-    const row = x => { const h = name(x.host), c = hue(site(x));
-      return `<div class="pw-row" data-pwo="${esc(x.origin)}" title="${esc(x.origin)}" tabindex="0">
-        <span class="pw-av" style="background:hsl(${c} 55% 42%)">${esc((h[0] || '?').toUpperCase())}</span>
-        <span class="pw-tx"><b class="notr">${esc(h)}</b><small class="notr">${esc(x.username || T('(sans identifiant)'))}</small></span>
-        <span class="pw-act">${x.username ? `<button class="icon-btn" data-pwu="${esc(x.username)}" title="${esc(T('Copier l\'identifiant'))}">${ic('copy')}</button>` : ''}<button class="icon-btn" data-pwgo="${esc(x.origin)}" title="${esc(T('Ouvrir le site'))}">${ic('popout')}</button></span>
-      </div>`; };
-    body.innerHTML = `<div class="pw-head"><span class="pw-big">${ic('key')}</span><span class="grow"><b>${esc(T('Gestionnaire de mots de passe'))}</b><small>${esc(L.length === 1 ? T('1 mot de passe enregistré') : T('{0} mots de passe enregistrés').replace('{0}', L.length))}</small></span><button class="btn sm" data-page="passwords" title="${esc(T('Voir, modifier, ajouter ou vérifier les mots de passe'))}">${esc(T('Gérer'))}</button></div>`
-      + (L.length ? sideSearch('spQ', 'Rechercher dans les mots de passe', SIDEQ.pw || '') : '')
-      + (F.length ? [...groups.values()].slice(0, 300).map(g => g.map(row).join('')).join('')
-        : L.length ? `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`
-        : `<div class="pw-empty">${ic('key')}<b>${esc(T('Aucun mot de passe enregistré pour l\'instant.'))}</b><small>${esc(T('Quand tu te connectes à un site, DrYAE propose de garder le mot de passe, chiffré sur ton PC.'))}</small></div>`)
-      + `<p class="pw-note">${ic('shield')}<span>${esc(T('Les mots de passe ne s\'affichent jamais ici : ouvre « Gérer » pour les voir.'))}</span></p>`;
+    const card = (x, i) => `<div class="pwc${why.has(key(x)) ? ' warn' : ''}" data-pi="${i}">
+        <div class="pwl">${esc(T('Site web'))}</div>
+        <a class="pws notr" href="#" data-pwgo="${i}" title="${esc(x.origin)}">${ic('globe')}<span>${esc(name(x.host))}</span></a>
+        ${why.has(key(x)) ? `<div class="pwa">${ic('shield')}<span>${esc(T(why.get(key(x))))}</span></div>` : ''}
+        <div class="pwl">${esc(T('Nom d\'utilisateur'))}</div>
+        <div class="pwv"><span class="notr">${esc(x.username || T('(sans identifiant)'))}</span>${x.username ? `<button class="icon-btn" data-pwu="${i}" title="${esc(T('Copier le nom d\'utilisateur'))}">${ic('copy')}</button>` : ''}</div>
+        <div class="pwl">${esc(T('Mot de passe'))}</div>
+        <div class="pwv"><span class="pwp notr">••••••••</span><button class="icon-btn" data-pwc="${i}" title="${esc(T('Copier le mot de passe'))}">${ic('copy')}</button><button class="icon-btn" data-pwe="${i}" title="${esc(T('Afficher le mot de passe'))}">${ic('eye')}</button></div>
+        <div class="pwf"><button class="btn sm pwm" data-pwm="${i}">${esc(T('Modifier'))}</button></div>
+      </div>`;
+    body.innerHTML = sideSearch('spQ', 'Rechercher des mots de passe', SIDEQ.pw || '', `<button class="icon-btn pwmenu" id="pwMenu" title="${esc(T('Plus d\'actions'))}">${ic('more')}</button>`)
+      + (L.length ? `<div class="pwflt"><label><input type="radio" name="pwF" value="all" ${flt === 'all' ? 'checked' : ''}> ${esc(T('Tout'))} (${L.length})</label><label title="${esc(ck ? T('Mots de passe faibles, utilisés sur plusieurs sites ou trouvés dans une fuite') : T('Lancez la vérification pour voir les alertes'))}"><input type="radio" name="pwF" value="alert" ${flt === 'alert' ? 'checked' : ''}> ${esc(T('Alertes'))}${ck ? ` (${alerts})` : ''}</label></div>` : '')
+      + (F.length ? F.slice(0, 300).map(card).join('')
+        : L.length ? `<p class="hint">${esc(T(flt === 'alert' ? 'Aucune alerte : vos mots de passe sont en bon état.' : 'Rien ne correspond.'))}</p>`
+        : `<div class="pw-empty">${ic('key')}<b>${esc(T('Aucun mot de passe enregistré pour l\'instant.'))}</b><small>${esc(T('Quand tu te connectes à un site, DrYAE propose de garder le mot de passe, chiffré sur ton PC.'))}</small><button class="btn sm" data-pwadd>${esc(T('Ajouter un mot de passe'))}</button></div>`);
     bindSideSearch('spQ', 'pw');
-    body.querySelectorAll('[data-pwo]').forEach(b => { b.onclick = () => newTab(b.dataset.pwo); b.onkeydown = e => { if (e.key === 'Enter') newTab(b.dataset.pwo); }; });
-    body.querySelectorAll('[data-pwgo]').forEach(b => (b.onclick = e => { e.stopPropagation(); newTab(b.dataset.pwgo); }));
-    body.querySelectorAll('[data-pwu]').forEach(b => (b.onclick = e => { e.stopPropagation(); navigator.clipboard.writeText(b.dataset.pwu).catch(() => {}); toast(T('Identifiant copié')); }));
+    const at = i => F[+i];
+    body.querySelectorAll('input[name=pwF]').forEach(x => (x.onchange = () => { if (x.value === 'alert' && !ck) { openPage('passwords', 'check'); return; } SIDEQ.pwF = x.value; drawSide(); }));
+    body.querySelectorAll('[data-pwadd]').forEach(x => (x.onclick = () => openPage('passwords', 'add')));
+    body.querySelectorAll('[data-pwgo]').forEach(x => (x.onclick = e => { e.preventDefault(); newTab(at(x.dataset.pwgo).origin); }));
+    body.querySelectorAll('[data-pwu]').forEach(x => (x.onclick = () => { navigator.clipboard.writeText(at(x.dataset.pwu).username).catch(() => {}); toast(T('Nom d\'utilisateur copié')); }));
+    const reveal = async l => { try { return await B.call('br:pwReveal', l.origin, l.username); } catch { return ''; } };
+    body.querySelectorAll('[data-pwc]').forEach(x => (x.onclick = async () => { const pw = await reveal(at(x.dataset.pwc)); if (!pw) return; await navigator.clipboard.writeText(pw).catch(() => {}); toast(T('Mot de passe copié')); }));
+    body.querySelectorAll('[data-pwe]').forEach(x => (x.onclick = async () => {
+      const sp = x.parentElement.querySelector('.pwp');
+      if (sp.dataset.on) { sp.textContent = '••••••••'; delete sp.dataset.on; x.classList.remove('on'); x.title = T('Afficher le mot de passe'); return; }
+      const pw = await reveal(at(x.dataset.pwe)); if (!pw) return;
+      sp.textContent = pw; sp.dataset.on = '1'; x.innerHTML = ic('eye'); x.classList.add('on'); x.title = T('Masquer le mot de passe');
+      // remasqué tout seul après 30 secondes
+      setTimeout(() => { if (sp.isConnected && sp.dataset.on) { sp.textContent = '••••••••'; delete sp.dataset.on; x.classList.remove('on'); } }, 30000);
+    }));
+    body.querySelectorAll('[data-pwm]').forEach(x => (x.onclick = async () => {
+      const l = at(x.dataset.pwm), c = x.closest('.pwc'); const pw = await reveal(l); if (!pw) return;
+      c.classList.add('edit');
+      c.innerHTML = `<div class="pwl">${esc(T('Site web'))}</div><div class="pws notr">${ic('globe')}<span>${esc(name(l.host))}</span></div>
+        <div class="pwl">${esc(T('Nom d\'utilisateur'))}</div><input class="pwi notr" id="pwEU" value="${esc(l.username)}" autocomplete="off">
+        <div class="pwl">${esc(T('Mot de passe'))}</div><input class="pwi notr" id="pwEP" type="text" value="${esc(pw)}" autocomplete="off" spellcheck="false">
+        <div class="pwf"><button class="btn sm" data-x>${esc(T('Annuler'))}</button><button class="btn sm pri" data-ok>${esc(T('Enregistrer'))}</button></div>`;
+      c.querySelector('[data-x]').onclick = () => drawSide();
+      c.querySelector('[data-ok]').onclick = async () => {
+        const u = c.querySelector('#pwEU').value.trim(), p2 = c.querySelector('#pwEP').value;
+        if (!p2) { toast(T('Le mot de passe ne peut pas être vide')); return; }
+        try { await B.call('br:pwUpdate', { origin: l.origin, username: u, password: p2 }, { origin: l.origin, username: l.username }); toast(T('Mot de passe enregistré')); } catch { toast(T('Impossible d\'enregistrer')); }
+        drawSide();
+      };
+      c.querySelector('#pwEP').focus();
+    }));
+    const mb = $('#pwMenu');
+    if (mb) mb.onclick = e => { const rr = e.currentTarget.getBoundingClientRect(); menu(rr.right - 250, rr.bottom + 4, () => [
+      { label: T('Ajouter un mot de passe'), icon: 'plus', fn: () => openPage('passwords', 'add') },
+      { label: T('Importer depuis un fichier… (CSV de Chrome, Edge, Firefox…)'), icon: 'import', fn: async () => { const x = await B.call('br:pwImport').catch(() => null); if (x) { toast(T('{0} ajouté(s), {1} mis à jour, {2} ignoré(s)').replace('{0}', x.added).replace('{1}', x.updated).replace('{2}', x.skipped)); drawSide(); } } },
+      { label: T('Exporter les mots de passe'), icon: 'save', fn: () => openPage('passwords', 'settings') },
+      { label: T('Vérifier les mots de passe'), icon: 'shield', fn: () => openPage('passwords', 'check') },
+      { label: T('Supprimer tous les mots de passe'), icon: 'trash', fn: () => openPage('passwords', 'settings') },
+      '-',
+      { label: T('Options'), icon: 'gear', fn: () => openPage('passwords', 'settings') },
+      { label: T('Aide'), icon: 'help', fn: () => openPage('guide') },
+    ]); };
   } else if (sideTab === 'lib') {
     await drawLib(body);
   }

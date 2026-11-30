@@ -4,7 +4,7 @@
 
 ### 🇫🇷 Français
 
-Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bibliothèque « Mes BD » avec les couvertures, et un confort de lecture complet. Le nouveau « Contrôle multimédia » commande les vidéos et les sons de tous vos onglets, avec sous-titres instantanés.
+Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bibliothèque « Mes BD » avec les couvertures, et un confort de lecture complet. Le nouveau « Contrôle multimédia » commande les vidéos et les sons de tous vos onglets, avec sous-titres instantanés. Le Traducteur de scans traduit les chapitres page par page, lit en entier les bulles coupées des webtoons et efface le texte écrit sur le dessin.
 
 **Mes BD (bibliothèque)**
 - **Bibliothèque « Mes BD »**, dernière icône de la nouvelle barre latérale de droite : les BD, mangas et livres ouverts avec DrYAE et ceux des dossiers que vous ajoutez, rangés par série, avec leur couverture.
@@ -24,21 +24,38 @@ Un vrai lecteur de BD, de mangas et de livres : beaucoup plus de formats, une bi
 - « Ouvrir avec DrYAE » propose aussi ces formats. Les .zip, .rar et .7z sont seulement proposés dans « Ouvrir avec », jamais choisis par défaut.
 
 **Confort de lecture**
-- **Nouvelle présentation du lecteur** : chapitre, réglages (affichage, sens, défilement auto et vitesse, fond bleu nuit / crème / noir, largeur des pages, outils), plein écran, boutons « Précédent » et « Suivant » (chapitre ou tome), fin de chapitre et bouton rond pour remonter. Sur un écran étroit, les réglages se déroulent avec le bouton « Réglages ». Double-clic sur les pages : défilement auto.
-- **Miniatures** de toutes les pages, par chapitre (touche M).
+- **Nouvelle présentation du lecteur** : une barre légère (chapitre, « Affichage » et « Sens » dans de petites fenêtres qui glissent, petit bouton ▶ du défilement auto et sa vitesse, marque-page, loupe, plein écran), boutons « Précédent » et « Suivant » (chapitre ou tome), fin de chapitre et bouton rond pour remonter. Le fond suit le thème de DrYAE.
+- **Paramètres de BD** (touche P, ou en haut de « Mes BD ») : une fenêtre au fond de verre dépoli au-dessus de la page, avec 5 onglets — Mise en page (affichage, sens, barre du lecteur cachée ou affichée, barre de progression), Taille des pages, Image (luminosité, contraste, couleurs, lumière chaude, inverser), Raccourcis (chaque touche se change) et Comportement (chapitre suivant tout seul, tourner les pages d'un clic ou à la molette, double-clic). Les réglages sont gardés.
+- **Barre de progression** en mode page par page ou deux pages : fine pendant la lecture, elle grossit au passage de la souris (une case par page, de 1 au nombre de pages) ; en gardant la souris sur une case, un aperçu de la page s'affiche. Les miniatures restent sur la touche T.
 - **Chapitre suivant** : à la fin d'un fichier, le fichier suivant du dossier s'ouvre tout seul après quelques secondes (Échap pour rester).
 - **Double page intelligente** : la couverture seule, les pages déjà doubles seules.
 - **Espace intelligent** : descend d'un écran, puis passe à la page suivante.
-- **Loupe** (touche Z), **réglages de l'image** (luminosité, contraste, couleurs, lumière chaude, inverser), **défilement automatique** pour les webtoons (touche A, + et − pour la vitesse), **plein écran sans barre** (touche F), **marque-pages** (touche B).
+- **Loupe** (touche Z), **défilement automatique** pour les webtoons (touche Q, + et − pour la vitesse), **plein écran sans barre** (touche F), **marque-pages** (touche B).
 
 **Contrôle multimédia (nouvelle extension, remplace « Image dans l'image »)**
 - Dès qu'un onglet a une vidéo ou un son, un bouton apparaît dans la barre. Une carte par onglet, comme dans Chrome : image, site, titre, artiste, gros bouton lecture / pause, reculer / avancer de 10 s, barre de progression, morceau précédent / suivant (quand le site les propose), et détacher la vidéo dans une petite fenêtre. Clic sur le titre : on va à l'onglet.
 - **Image de la vidéo** : un bouton enregistre l'image de la vidéo à l'instant affiché (dans Images › DrYAE, et copiée).
 - **Sur tous les sites** : aussi les lecteurs intégrés dans un cadre d'un autre site, les flux en direct et les lecteurs sans boutons du navigateur.
 - **Sous-titres instantanés** et **Traduction instantanée** (avec le choix de la langue), pour toutes les vidéos : les paroles s'affichent dans une bande sous la vidéo. Elles viennent des sous-titres de la vidéo ; sans sous-titres, **la voix est reconnue sur votre PC** (modèle Whisper « tiny », licence MIT, environ 45 Mo téléchargés une seule fois ; le son n'est jamais envoyé). Taille et fond des sous-titres dans les paramètres.
+- **Sur YouTube (vidéos et Shorts)**, DrYAE demande à YouTube ses propres sous-titres, traduits dans la langue choisie : la traduction arrive tout de suite et suit la voix, sans toucher au bouton sous-titres de YouTube. En changeant de vidéo, l'ancien texte disparaît tout de suite.
+- Quand les sous-titres s'écrivent mot par mot, la traduction reste affichée pendant que la phrase continue.
+- **Reconnaissance de la voix** au choix dans les paramètres : « Rapide » (45 Mo) ou « Précise » (Whisper « base », 95 Mo, se trompe moins). Sans sous-titres, le texte arrive avec quelques secondes de retard : c'est le temps d'écouter la phrase.
+
+**Traducteur de scans**
+- **Page par page** : sur un chapitre, DrYAE traduit d'abord la page que vous lisez, puis celles d'en dessous une par une, puis celles du dessus ; « Page 3 sur 27 » montre où il en est. Une page trop longue à lire est réessayée à la fin.
+- **Les bonnes images** : seules les pages du chapitre (la « colonne de lecture ») sont traduites d'abord ; une image à part (marge, bas de page) l'est ensuite, sauf si ce sont les crédits d'une équipe. Une page de galerie n'est pas traduite toute seule. Les pages pas encore chargées sont prises à leur vraie adresse, et les pages affichées comme fond ou dessinées dans un « canvas » sont trouvées aussi.
+- **Webtoons** : une bulle coupée entre deux morceaux est lue et traduite en entier, et la traduction est préparée plus loin à l'avance.
+- **Texte écrit sur le dessin** (cris, bruitages, panneaux) : les lettres sont effacées et le dessin refait dessous, sur votre PC, aussi dans les fichiers enregistrés (réglage « Effacer le texte écrit sur le dessin »).
+- **Bouton « Traduire cette image »** au passage de la souris sur une image pas encore traduite.
+- **Zone** (Ctrl+Maj+S) : la bulle est traduite en entier, même si le rectangle la coupe.
+- **Messages clairs** (site qui bloque ses images, format non pris en charge, texte illisible…) et, quand il n'y a aucune image, deux boutons : « Traduire une zone » et « Signaler ».
+- **Dossier d'images** en plus du .cbz et du PDF : « page 001.jpg », « page 002.jpg »…
+
+**Mots de passe dans la barre latérale**
+- Une icône clé : recherche, filtre « Tout » / « Alertes » (faibles, utilisés sur plusieurs sites ou trouvés dans une fuite), une carte par mot de passe (site, nom d'utilisateur, mot de passe masqué avec copier et afficher, bouton « Modifier ») et un menu ⋯ (ajouter, importer un fichier CSV, exporter, vérifier, options). Afficher ou copier un mot de passe demande Windows Hello s'il est activé.
 
 **Barre latérale à droite (comme Firefox)**
-- Une barre d'icônes toujours visible tout à droite : Favoris, Historique, Espaces de travail, Collections, Hors ligne, Notes, et Mes BD en dernier. Le bouton « Panneau latéral » de la barre d'outils disparaît (le traducteur reste dans la barre d'outils).
+- Une barre d'icônes toujours visible tout à droite : Favoris, Historique, Espaces de travail, Collections, Hors ligne, Notes, Mots de passe, et Mes BD en dernier. Le bouton « Panneau latéral » de la barre d'outils disparaît (le traducteur reste dans la barre d'outils).
 - Favoris : recherche, « Barre personnelle » et « Autres marque-pages » en dossiers. Historique : recherche, groupé par jour, tri par date, site, date et site, date de visite ou pages les plus visitées.
 - « Autres marque-pages » tout à droite de la barre des favoris.
 
@@ -53,7 +70,7 @@ Ne téléchargez que ce que vous avez le droit de copier.
 
 ### 🇬🇧 English
 
-A real reader for comics, manga and books: many more formats, a "My comics" library with covers, and full reading comfort. The new "Media control" commands the videos and sounds of all your tabs, with live captions.
+A real reader for comics, manga and books: many more formats, a "My comics" library with covers, and full reading comfort. The new "Media control" commands the videos and sounds of all your tabs, with live captions. The Scan translator translates chapters page by page, reads webtoon bubbles cut in two as a whole and erases text written on the artwork.
 
 **My comics (library)**
 - **"My comics" library**, last icon of the new side bar on the right: comics, manga and books opened with DrYAE and those in the folders you add, sorted by series, with their cover.
@@ -73,21 +90,38 @@ A real reader for comics, manga and books: many more formats, a "My comics" libr
 - "Open with DrYAE" also offers these formats. .zip, .rar and .7z are only offered in "Open with", never chosen by default.
 
 **Reading comfort**
-- **New reader layout**: chapter, settings (display, direction, auto-scroll and speed, midnight blue / cream / black background, page width, tools), full screen, "Previous" and "Next" buttons (chapter or volume), end of chapter and a round back-to-top button. On a narrow screen, the settings unfold with the "Settings" button. Double-click the pages: auto-scroll.
-- **Thumbnails** of all pages, by chapter (M key).
+- **New reader layout**: a light bar (chapter, "Display" and "Direction" in small sliding windows, small ▶ auto-scroll button and its speed, bookmark, magnifier, full screen), "Previous" and "Next" buttons (chapter or volume), end of chapter and a round back-to-top button. The background follows DrYAE's theme.
+- **Comic settings** (P key, or at the top of "My comics"): a frosted-glass window over the page with 5 tabs — Page layout (display, direction, reader bar hidden or shown, progress bar), Page size, Image (brightness, contrast, colours, warm light, invert), Shortcuts (every key can be changed) and Behaviour (next chapter automatically, turn pages with a click or the mouse wheel, double-click). Settings are kept.
+- **Progress bar** in single or double page mode: thin while reading, it grows when the mouse passes over it (one box per page, from 1 to the number of pages); keep the mouse on a box to see a preview of the page. Thumbnails stay on the T key.
 - **Next chapter**: at the end of a file, the next file of the folder opens by itself after a few seconds (Esc to stay).
 - **Smart double page**: the cover alone, pages that are already double alone.
 - **Smart Space**: scrolls down one screen, then goes to the next page.
-- **Magnifier** (Z key), **image settings** (brightness, contrast, colours, warm light, invert), **auto-scroll** for webtoons (A key, + and − for speed), **clean full screen** (F key), **bookmarks** (B key).
+- **Magnifier** (Z key), **auto-scroll** for webtoons (Q key, + and − for speed), **clean full screen** (F key), **bookmarks** (B key).
 
 **Media control (new extension, replaces "Picture in picture")**
 - As soon as a tab has a video or a sound, a button appears in the toolbar. One card per tab, as in Chrome: picture, site, title, artist, big play / pause button, back / forward 10 s, progress bar, previous / next track (when the site offers them), and detach the video into a small window. Click the title to go to the tab.
 - **Video picture**: a button saves the video's picture at the moment shown (in Pictures › DrYAE, and copied).
 - **On every site**: also players embedded in a frame from another site, live streams and players without the browser's buttons.
 - **Live captions** and **Live translate** (with the choice of language), for all videos: the words show in a band under the video. They come from the video's subtitles; without subtitles, **the voice is recognised on your PC** (Whisper "tiny" model, MIT license, about 45 MB downloaded only once; the sound is never sent). Caption size and background in the settings.
+- **On YouTube (videos and Shorts)**, DrYAE asks YouTube for its own subtitles, translated into the chosen language: the translation comes at once and follows the voice, without touching YouTube's subtitles button. When you change video, the old text goes away at once.
+- When subtitles are written word by word, the translation stays on screen while the sentence goes on.
+- **Speech recognition** to choose in the settings: "Fast" (45 MB) or "Accurate" (Whisper "base", 95 MB, fewer mistakes). Without subtitles, the text comes a few seconds late: that is the time needed to hear the sentence.
+
+**Scan translator**
+- **Page by page**: on a chapter, DrYAE first translates the page you are reading, then the ones below one by one, then the ones above; "Page 3 of 27" shows where it is. A page that takes too long is tried again at the end.
+- **The right pictures**: only the chapter's pages (the "reading column") are translated first; a separate picture (margin, bottom of the page) comes next, unless it shows a team's credits. A gallery page is not translated by itself. Pages not loaded yet are taken from their real address, and pages shown as a background or drawn in a "canvas" are found too.
+- **Webtoons**: a bubble cut between two pieces is read and translated as a whole, and the translation is prepared further ahead.
+- **Text written on the artwork** (shouts, sound effects, signs): the letters are erased and the drawing rebuilt underneath, on your PC, also in saved files ("Erase text written on the artwork" setting).
+- **"Translate this image" button** when the mouse passes over a picture not translated yet.
+- **Area** (Ctrl+Shift+S): the bubble is translated as a whole, even if the rectangle cuts it.
+- **Clear messages** (site blocking its pictures, unsupported format, unreadable text…) and, when there is no picture at all, two buttons: "Translate an area" and "Report".
+- **Image folder** besides .cbz and PDF: "page 001.jpg", "page 002.jpg"…
+
+**Passwords in the side bar**
+- A key icon: search, "All" / "Alerts" filter (weak, used on several sites or found in a leak), one card per password (site, username, hidden password with copy and show, "Edit" button) and a ⋯ menu (add, import a CSV file, export, check, options). Showing or copying a password asks for Windows Hello if it is turned on.
 
 **Side bar on the right (as in Firefox)**
-- A bar of icons always visible at the far right: Bookmarks, History, Workspaces, Collections, Offline, Notes, and My comics last. The "Side panel" toolbar button is gone (the translator stays in the toolbar).
+- A bar of icons always visible at the far right: Bookmarks, History, Workspaces, Collections, Offline, Notes, Passwords, and My comics last. The "Side panel" toolbar button is gone (the translator stays in the toolbar).
 - Bookmarks: search, "Bookmarks toolbar" and "Other bookmarks" as folders. History: search, grouped by day, sorted by date, site, date and site, visit date or most visited pages.
 - "Other bookmarks" at the far right of the bookmarks bar.
 

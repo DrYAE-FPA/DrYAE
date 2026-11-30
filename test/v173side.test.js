@@ -51,8 +51,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     { origin: 'https://www.forum-test.net', host: 'www.forum-test.net', site: 'forum-test.net', username: 'moi@exemple.org', t: 2 },
     { origin: 'https://boutique.test', host: 'boutique.test', site: 'boutique.test', username: '', t: 1 }], never: [], settings: {} })); });
   await b.evaluate(() => toggleSide('pw')); await wait(900);
-  const pw = await b.evaluate(() => ({ rows: [...document.querySelectorAll('#side .pw-row b')].map(e => e.textContent), av: [...document.querySelectorAll('#side .pw-av')].map(e => e.textContent), head: !!document.querySelector('#side .pw-head [data-page=passwords]'), copy: document.querySelectorAll('#side .pw-row [data-pwu]').length }));
-  ok('Mots de passe : en-tête « Gérer », pastilles avec initiale, site et identifiant, copier seulement s\'il y a un identifiant', pw.head && pw.rows.join() === 'exemple.org,forum-test.net,boutique.test' && pw.av.join('') === 'EFB' && pw.copy === 2, pw);
-  if (process.env.SHOT) { await b.hover('#side .pw-row'); await wait(300); await b.screenshot({ path: '/tmp/pwside.png' }); }
+  const pw = await b.evaluate(() => ({ sites: [...document.querySelectorAll('#side .pwc .pws span')].map(e => e.textContent), cards: document.querySelectorAll('#side .pwc').length, copyU: document.querySelectorAll('#side [data-pwu]').length, copyP: document.querySelectorAll('#side [data-pwc]').length, eye: document.querySelectorAll('#side [data-pwe]').length, edit: document.querySelectorAll('#side [data-pwm]').length, menu: !!document.querySelector('#pwMenu'), flt: document.querySelector('#side .pwflt')?.textContent.replace(/\s+/g, ' ').trim() }));
+  ok('Mots de passe (modèle demandé) : une carte par mot de passe (site, identifiant, mot de passe masqué, Modifier), menu ⋯, filtre Tout / Alertes', pw.cards === 3 && pw.sites.join() === 'exemple.org,forum-test.net,boutique.test' && pw.copyU === 2 && pw.copyP === 3 && pw.eye === 3 && pw.edit === 3 && pw.menu && /Tout \(3\)/.test(pw.flt) && /Alertes/.test(pw.flt), pw);
+  // afficher : le mot de passe vient du gestionnaire (ici une réponse fixe), puis Modifier → formulaire
+  await app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('br:pwReveal'); ipcMain.handle('br:pwReveal', () => 'motdepasse-test'); global.__upd = null; ipcMain.removeHandler('br:pwUpdate'); ipcMain.handle('br:pwUpdate', (_e, o, old) => { global.__upd = { o, old }; return true; }); });
+  await b.click('#side [data-pwe]'); await wait(300);
+  const shown = await b.evaluate(() => document.querySelector('#side .pwp').textContent);
+  ok('œil : le mot de passe s\'affiche', shown === 'motdepasse-test', shown);
+  await b.click('#side [data-pwm]'); await wait(300);
+  await b.fill('#side #pwEP', 'nouveau-mdp'); await b.click('#side .pwc.edit [data-ok]'); await wait(400);
+  const upd = await app.evaluate(() => global.__upd);
+  ok('Modifier : le nouveau mot de passe est enregistré pour ce site et cet identifiant', upd && upd.o.password === 'nouveau-mdp' && upd.old.origin === 'https://exemple.org' && upd.old.username === 'lecteur42', upd);
+  if (process.env.SHOT) { await wait(500); await b.screenshot({ path: '/tmp/pwside.png' }); }
   await app.close(); srv.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });

@@ -486,7 +486,7 @@ function pageFeatures() {
   // ---------- 1.7.3 : sous-titres instantanés et traduction instantanée (Contrôle multimédia) ----------
   // 1) les sous-titres de la vidéo quand il y en a (pistes de la page, sous-titres automatiques des grands sites,
   //    lecteurs courants) ; 2) sinon, la voix est reconnue sur le PC (Whisper, voir src/main/asr.js) à partir du son
-  //    de la vidéo, par morceaux de 4 secondes. DrYAE affiche le texte dans une bande sous la vidéo et le traduit si demandé.
+  //    de la vidéo, par morceaux de 3 secondes. DrYAE affiche le texte dans une bande sous la vidéo et le traduit si demandé.
   const CC = { on: false, tr: false, to: '', box: null, last: '', shown: '', cache: new Map(), timer: 0, tracks: [], style: null, since: 0, asr: null, asrText: '', asrAt: 0 };
   const ccMark = v => { try { webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.cc'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
   const ccVideo = () => pickVideo(120) || [...document.querySelectorAll('video')].find(v => v.clientWidth > 160 && !v.paused) || null;
@@ -519,11 +519,14 @@ function pageFeatures() {
     pr.onaudioprocess = e => {
       if (v.paused || !CC.on) return;
       const d = e.inputBuffer.getChannelData(0); a.buf.push(new Float32Array(d)); a.n += d.length;
-      if (a.n < 16000 * 4) return;
+      // 1.7.3 (tests partie 4 : décalage avec la voix) : morceaux de 3 secondes au lieu de 4 ; si le morceau d'avant est
+      // encore en cours de lecture, le son est gardé (jusqu'à 8 s) au lieu d'être perdu
+      if (a.n < 16000 * 3 || a.busy && a.n < 16000 * 8) return;
+      if (a.busy) { const drop = a.n - 16000 * 8; if (drop > 0) { while (a.buf.length && a.n - a.buf[0].length >= 16000 * 8) { a.n -= a.buf[0].length; a.buf.shift(); } } return; }
       const all = new Float32Array(a.n); let o = 0; for (const x of a.buf) { all.set(x, o); o += x.length; } a.buf = []; a.n = 0;
       let e2 = 0; for (let i = 0; i < all.length; i += 4) e2 += all[i] * all[i];
       if (Math.sqrt(e2 / (all.length / 4)) < 0.004) return; // silence
-      if (a.busy) return; a.busy = true;
+      a.busy = true;
       ipcRenderer.invoke('asr:chunk', all, null, CC.model || 'tiny').then(r => {
         if (!r) return;
         if (r.wait) { const p = r.progress || {}; CC.asrNote = p.state === 'error' ? pt('Modèle de reconnaissance de la voix : téléchargement impossible ({0})').replace('{0}', p.error || '') : pt('Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %').replace('{0}', p.total ? Math.round(p.done / p.total * 100) : 0); return; }
@@ -1252,7 +1255,14 @@ function pageFeatures() {
     scan.gallery = false;
     for (const e of P.main) e._side = false;
     for (const e of P.side) e._side = true;
-    for (const e of [...P.main, ...P.side]) if (!scan.items.has(e) && !e._obs) { e._obs = 1; (P.webtoon && !e._side ? scan.ioFar : scan.io).observe(e); }
+    // colonne de lecture (ou webtoon) : toutes ses pages sont mises en file tout de suite, traduites une par une dans l'ordre
+    // de lecture (voir scanPickNext) ; les images à part attendent d'être près de l'écran
+    const seq = P.main.length >= 2;
+    scan.order = seq ? P.main : [];
+    scan.hold = true; // toutes les pages en file d'abord, puis on choisit la première (sinon la 1re de la liste partirait)
+    for (const e of P.main) if (!scan.items.has(e) && !(scan.obs || (scan.obs = new WeakSet())).has(e)) { scan.obs.add(e); if (seq) scanQueue(e); else (P.webtoon ? scan.ioFar : scan.io).observe(e); }
+    scan.hold = false; scanNext();
+    for (const e of P.side) if (!scan.items.has(e) && !(scan.obs || (scan.obs = new WeakSet())).has(e)) { scan.obs.add(e); scan.io.observe(e); }
   }
   function noImages() {
     status(pt('Aucune image à traduire sur cette page'));
@@ -1294,7 +1304,7 @@ function pageFeatures() {
   // état du traducteur visible par la page (lu par les tests ; rien de privé : messages et boutons affichés)
   const scanMark = () => { try { const r = scan?.hvBtn?.getBoundingClientRect(); const v = { st: scan ? scan.bar.querySelector('.st').textContent : '', hv: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, nobar: !!(scan?.nobar?.isConnected) }; webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.scan'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
   const status = s => { if (scan) { scan.bar.querySelector('.st').textContent = s; scanMark(); } };
-  function scanQueue(img, first, fresh) { if (!scan) return; if (scan.items.has(img)) { const it = scan.items.get(img); if (!first || it.blocks) return; } scan.items.set(img, { blocks: null, box: null, fresh: !!fresh }); if (scan.hvEl === img) { scan.hvBtn?.remove(); scan.hvBtn = null; scan.hvEl = null; } if (img._side && !first) (scan.sideQ || (scan.sideQ = [])).push(img); else { first ? scan.queue.unshift(img) : scan.queue.push(img); } scanNext(); }
+  function scanQueue(img, first, fresh) { if (!scan) return; if (scan.items.has(img)) { const it = scan.items.get(img); if (!first || it.blocks) return; } scan.items.set(img, { blocks: null, box: null, fresh: !!fresh }); if (scan.hvEl === img) { scan.hvBtn?.remove(); scan.hvBtn = null; scan.hvEl = null; } if (img._side && !first) (scan.sideQ || (scan.sideQ = [])).push(img); else { if (first) img._first = true; first ? scan.queue.unshift(img) : scan.queue.push(img); } scanNext(); }
   const retry = new WeakMap();
   async function imgBytes(img) {
     try {
@@ -1327,12 +1337,25 @@ function pageFeatures() {
     if (/decode|unsupported|format|invalid image/i.test(m)) return pt('Format d\'image non pris en charge');
     return ptf('Traduction impossible : {0}', m.replace(/^.*Error: /, '').slice(0, 80));
   }
+  // 1.7.3 (tests partie 4 : « en défilement, tout n'est pas traduit ») : page par page — on finit une page, puis on passe à
+  // celle d'en dessous. D'abord une image demandée par un clic, puis la page en cours de lecture, puis les suivantes vers
+  // le bas, puis celles du dessus ; une page qui a pris trop de temps est réessayée une fois, à la fin.
+  function scanPickNext() {
+    const q = scan.queue;
+    for (let i = q.length - 1; i >= 0; i--) if (!q[i].isConnected) { scan.items.delete(q[i]); q.splice(i, 1); }
+    if (!q.length) return scan.sideQ.shift();
+    const f = q.findIndex(e => e._first); if (f >= 0) { const e = q.splice(f, 1)[0]; e._first = false; return e; }
+    let best = 0, bs = Infinity;
+    q.forEach((e, i) => { const r = e.getBoundingClientRect(); const v = (e._late ? 1e9 : 0) + (r.bottom > 0 ? r.top : 1e8 - r.bottom); if (v < bs) { bs = v; best = i; } });
+    return q.splice(best, 1)[0];
+  }
   async function scanNext() {
-    if (!scan || scan.busy || (!scan.queue.length && !(scan.sideQ || []).length)) return;
+    if (!scan || scan.busy || scan.hold || (!scan.queue.length && !(scan.sideQ || []).length)) return;
     scan.busy = true;
     // images à part (marge, bas de page) : après toutes celles de la colonne de lecture
-    const img = scan.queue.shift() || scan.sideQ.shift();
-    status(pt('Lecture des images…'));
+    const img = scanPickNext();
+    if (!img) { scan.busy = false; return; }
+    { const k = (scan.order || []).indexOf(img); status(k >= 0 && scan.order.length > 1 ? ptf('Traduction de la page {0} sur {1}…', k + 1, scan.order.length) : pt('Lecture des images…')); }
     try {
       if (img.tagName === 'IMG' && !img.complete && !lazyUrl(img)) await new Promise(r => { img.addEventListener('load', r, { once: true }); setTimeout(r, 8000); });
       const r = img.getBoundingClientRect(); let dpr = 1; try { dpr = webFrame.getZoomFactor() || 1; } catch {}
@@ -1365,6 +1388,7 @@ function pageFeatures() {
       // image pas encore lisible (hors de l'écran, protégée) : on réessaie quand elle sera bien visible (3 fois au plus)
       const n = (retry.get(img) || 0) + 1;
       if (scan && /inaccessible/i.test(String(e.message || e)) && n <= 3) { retry.set(img, n); scan.items.delete(img); setTimeout(() => scan && scan.io.observe(img), 1500); }
+      else if (scan && /délai|timeout/i.test(String(e.message || e)) && !img._late) { img._late = true; scan.items.delete(img); setTimeout(() => scan && scanQueue(img), 500); }
       else status(scanWhy(e.message || e));
     }
     if (scan) { scan.busy = false; scanNext(); }

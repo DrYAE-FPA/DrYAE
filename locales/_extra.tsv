@@ -2127,3 +2127,23 @@ Choisir où créer le dossier des images	Choose where to create the image folder
 page	page	página	página	страница	صفحة
 Effacer le texte écrit sur le dessin	Erase text written on the artwork	Borrar el texto escrito sobre el dibujo	Apagar o texto escrito sobre o desenho	Стирать текст, написанный на рисунке	مسح النص المكتوب على الرسم
 Pour le texte hors des bulles (cris, bruitages, panneaux) : seules les lettres sont effacées et le dessin est refait dessous, sur le PC. Sinon, la traduction est posée sur un fond de couleur.	For text outside the bubbles (shouts, sound effects, signs): only the letters are erased and the artwork is rebuilt underneath, on the PC. Otherwise, the translation is placed on a coloured background.	Para el texto fuera de los bocadillos (gritos, onomatopeyas, carteles): solo se borran las letras y el dibujo se rehace debajo, en el PC. Si no, la traducción se pone sobre un fondo de color.	Para o texto fora dos balões (gritos, onomatopeias, placas): só as letras são apagadas e o desenho é refeito por baixo, no PC. Caso contrário, a tradução é colocada sobre um fundo de cor.	Для текста вне облачков (крики, звуки, вывески): стираются только буквы, а рисунок под ними восстанавливается на ПК. Иначе перевод кладётся на цветной фон.	للنص خارج الفقاعات (صرخات، مؤثرات صوتية، لافتات): تُمسح الحروف فقط ويُعاد رسم ما تحتها على الحاسوب. وإلا توضع الترجمة على خلفية ملوّنة.
+Traduction de la page {0} sur {1}…	Translating page {0} of {1}…	Traduciendo la página {0} de {1}…	A traduzir a página {0} de {1}…	Перевод страницы {0} из {1}…	ترجمة الصفحة {0} من {1}…
+Site web	Website	Sitio web	Site	Сайт	الموقع
+Nom d'utilisateur	Username	Nombre de usuario	Nome de utilizador	Имя пользователя	اسم المستخدم
+Copier le nom d'utilisateur	Copy username	Copiar el nombre de usuario	Copiar o nome de utilizador	Копировать имя пользователя	نسخ اسم المستخدم
+Afficher le mot de passe	Show password	Mostrar la contraseña	Mostrar a palavra-passe	Показать пароль	إظهار كلمة المرور
+Masquer le mot de passe	Hide password	Ocultar la contraseña	Ocultar a palavra-passe	Скрыть пароль	إخفاء كلمة المرور
+Plus d'actions	More actions	Más acciones	Mais ações	Другие действия	إجراءات أخرى
+Mots de passe faibles, utilisés sur plusieurs sites ou trouvés dans une fuite	Weak passwords, used on several sites or found in a leak	Contraseñas débiles, usadas en varios sitios o encontradas en una filtración	Palavras-passe fracas, usadas em vários sites ou encontradas numa fuga	Слабые пароли, используемые на нескольких сайтах или найденные в утечке	كلمات مرور ضعيفة أو مستخدمة في عدة مواقع أو مسرّبة
+Lancez la vérification pour voir les alertes	Run the check to see alerts	Ejecuta la comprobación para ver las alertas	Executa a verificação para ver os alertas	Запустите проверку, чтобы увидеть предупреждения	شغّل الفحص لرؤية التنبيهات
+Alertes	Alerts	Alertas	Alertas	Предупреждения	تنبيهات
+Nom d'utilisateur copié	Username copied	Nombre de usuario copiado	Nome de utilizador copiado	Имя пользователя скопировано	تم نسخ اسم المستخدم
+Le mot de passe ne peut pas être vide	The password can't be empty	La contraseña no puede estar vacía	A palavra-passe não pode estar vazia	Пароль не может быть пустым	لا يمكن أن تكون كلمة المرور فارغة
+Impossible d'enregistrer	Couldn't save	No se pudo guardar	Não foi possível guardar	Не удалось сохранить	تعذّر الحفظ
+Importer depuis un fichier… (CSV de Chrome, Edge, Firefox…)	Import from a file… (CSV from Chrome, Edge, Firefox…)	Importar desde un archivo… (CSV de Chrome, Edge, Firefox…)	Importar de um ficheiro… (CSV do Chrome, Edge, Firefox…)	Импорт из файла… (CSV из Chrome, Edge, Firefox…)	استيراد من ملف… (CSV من Chrome وEdge وFirefox…)
+Vérifier les mots de passe	Check passwords	Comprobar las contraseñas	Verificar as palavras-passe	Проверить пароли	فحص كلمات المرور
+Supprimer tous les mots de passe	Delete all passwords	Eliminar todas las contraseñas	Eliminar todas as palavras-passe	Удалить все пароли	حذف كل كلمات المرور
+Trouvé dans une fuite de données	Found in a data leak	Encontrada en una filtración de datos	Encontrada numa fuga de dados	Найден в утечке данных	موجودة في تسريب بيانات
+Utilisé sur plusieurs sites	Used on several sites	Usada en varios sitios	Usada em vários sites	Используется на нескольких сайтах	مستخدمة في عدة مواقع
+Mot de passe faible	Weak password	Contraseña débil	Palavra-passe fraca	Слабый пароль	كلمة مرور ضعيفة
+Aucune alerte : vos mots de passe sont en bon état.	No alerts: your passwords are in good shape.	Sin alertas: tus contraseñas están en buen estado.	Sem alertas: as tuas palavras-passe estão em bom estado.	Предупреждений нет: ваши пароли в порядке.	لا تنبيهات: كلمات مرورك في حالة جيدة.

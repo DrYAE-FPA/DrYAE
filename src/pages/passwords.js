@@ -216,5 +216,6 @@ function drawSettings() {
 }
 const h0 = location.hash.replace('#', '');
 if (VIEWS.some(v => v[0] === h0)) view = h0;
-addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (VIEWS.some(v => v[0] === h) && h !== view) go(h); });
-load();
+addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h === 'add') { history.replaceState(null, '', '#'); editLogin(); return; } if (VIEWS.some(v => v[0] === h) && h !== view) go(h); });
+// 1.7.3 : « Ajouter un mot de passe » depuis la barre de droite
+load().then(() => { if (h0 === 'add') { history.replaceState(null, '', '#'); editLogin(); } });
