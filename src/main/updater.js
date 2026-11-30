@@ -4,7 +4,7 @@ const path = require('path');
 const { app, shell } = require('electron');
 
 // date de construction de cette copie de DrYAE (écrite par la construction sur GitHub) :
-// une version refaite avec le même numéro (ex. 1.6.9 corrigée) est reconnue comme une mise à jour
+// une construction plus récente avec le même numéro est reconnue comme une mise à jour
 function buildDate() {
   try { const d = Date.parse(require('../../package.json').dryaeBuild || ''); if (!isNaN(d)) return d; } catch {}
   // copie construite avant cette option (1.6.9 d'origine) : date d'installation de l'application
@@ -56,7 +56,7 @@ class Updater {
         try { fs.writeFileSync(alt, yml); autoUpdater.updateConfigPath = alt; } catch {}
       }
       autoUpdater.setFeedURL({ provider: 'github', owner: g.owner, repo: g.repo });
-      // même numéro de version mais construction plus récente (version refaite) : proposée aussi
+      // même numéro de version mais construction plus récente : proposée aussi
       const orig = autoUpdater.isUpdateAvailable.bind(autoUpdater);
       autoUpdater.isUpdateAvailable = info => this.wanted(info, orig);
       autoUpdater.on('checking-for-update', () => this.set({ status: 'checking', error: null }));
@@ -74,7 +74,7 @@ class Updater {
       setInterval(() => this.auto() && this.check(), 6 * 3600 * 1000);
     } catch (e) { console.error('updater', e.message); }
   }
-  // version proposée ? (retour en arrière choisi, version écartée, version refaite avec le même numéro)
+  // version proposée ? (retour en arrière choisi, version écartée, construction plus récente avec le même numéro)
   async wanted(info, orig) {
     // retour à une version précédente choisie dans les Paramètres : c'est elle qu'on veut
     if (this.target) return !!info && info.version === this.target;
