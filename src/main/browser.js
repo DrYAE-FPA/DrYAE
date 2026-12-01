@@ -978,12 +978,17 @@ class WebBrowser {
     try { const w = BrowserWindow.fromWebContents(wc); w?.setMenu(null); } catch {}
   }
   // 1.7.0 : lecteur de BD et de mangas
-  async openComic(file, from) {
-    try { const r = await require('./comics').register(file); this.open('dryae://bd/' + (r.book ? 'book.html#' : 'viewer.html#') + r.id + (r.start != null ? '&p=' + r.start : ''), { from }); try { require('./library').opened(file, r); } catch {} return r; }
+  async openComic(file, from, opts = {}) {
+    // 1.7.4 : un PDF s'ouvre dans le lecteur choisi (lecteur PDF par défaut ; « Lire comme une BD » le retient pour ce fichier)
+    if (/\.pdf$/i.test(file) && !opts.bd) {
+      const L = require('./library'); const r0 = L.readerOf(file) || ((this.B().docReader || {}).pdf) || 'pdf';
+      if (r0 === 'pdf') { this.open(require('url').pathToFileURL(file).href + (opts.page ? '#page=' + opts.page : ''), { from }); return { pdfViewer: true }; }
+    }
+    try { const r = await require('./comics').register(file); if (opts.page && r) r.start = opts.page - 1; this.open('dryae://bd/' + (r.book ? 'book.html#' : 'viewer.html#') + r.id + (r.start != null ? '&p=' + r.start : ''), { from }); try { require('./library').opened(file, r); } catch {} return r; }
     catch (e) { this.wc?.send('toast', (global.DRYAE_T || (x => x))('Impossible d\'ouvrir cette BD : {0}').replace('{0}', e.message)); return null; }
   }
   // 1.7.3 : PDF affiché dans le lecteur PDF → « Lire comme une BD » (page par page, double page, sens manga…)
-  async pdfAsComic(url, from) {
+  async pdfAsComic(url, from, page) {
     const T = global.DRYAE_T || (x => x);
     try {
       let u = url || ''; try { const x = new URL(u); if (/^dryae:\/\/pdf\//.test(u)) u = x.searchParams.get('file') || u; } catch {}
@@ -997,7 +1002,8 @@ class WebBrowser {
         file = path.join(d, require('crypto').createHash('sha1').update(u).digest('hex').slice(0, 8) + '-' + name); fs.writeFileSync(file, buf);
       }
       if (!file) throw new Error(T('ouvrez d\'abord un PDF'));
-      return this.openComic(file, from);
+      if (/^file:/i.test(u)) try { require('./library').setReader(file, 'bd'); } catch {}
+      return this.openComic(file, from, { bd: true, page: +page || 0 });
     } catch (e) { this.wc?.send('toast', T('Impossible d\'ouvrir cette BD : {0}').replace('{0}', e.message)); return null; }
   }
   async pickComic(from) {
@@ -1702,6 +1708,22 @@ class WebBrowser {
     ipcMain.handle('br:followNews', (_e, id) => (L().followsList().find(x => x.id === id) || {}).news || []);
     ipcMain.handle('br:followCheck', () => this.checkFollows(true));
     ipcMain.handle('br:pdfComic', (e, url) => this.pdfAsComic(url, e.sender));
+    // 1.7.4 : outils du lecteur PDF, documents récents et recherche dans tous les PDF
+    require('./pdftools')({ win: () => this.win, open: (url, from) => this.open(url, { from }), library: L(), asComic: (u, from, page) => this.pdfAsComic(u, from, page),
+      ocr: (img, owner) => require('./ocr-pool').readBubbles(img, {}, owner) });
+    ipcMain.handle('br:docOpen', (e, u, page) => {
+      u = String(u || ''); if (!/^(https?|file):/i.test(u) && path.isAbsolute(u)) u = require('url').pathToFileURL(u).href; // résultat de recherche : chemin du fichier
+      if (/^(https?|file):/i.test(u)) this.open(u.replace(/#.*$/, '') + (page > 1 ? '#page=' + (page | 0) : ''), { from: e.sender }); return true;
+    });
+    ipcMain.handle('br:docForget', (_e, u) => { L().docForget(u); return L().view(); });
+    ipcMain.handle('br:docSearch', async (_e, q) => {
+      const v = L().view(), seen = new Set(), files = [];
+      for (const d of v.docs) if (d.local) { try { const f = require('url').fileURLToPath(d.u); if (!seen.has(f) && fs.existsSync(f)) { seen.add(f); files.push({ file: f, title: d.title || path.basename(f) }); } } catch {} }
+      for (const x of v.items) if (/\.pdf$/i.test(x.file || '') && !seen.has(x.file) && fs.existsSync(x.file)) { seen.add(x.file); files.push({ file: x.file, title: x.name }); }
+      return require('./pdftools').searchAll(files, String(q || ''), path.join(app.getPath('userData'), 'doc-text'));
+    });
+    // le lecteur de BD → « Lire comme un document » (même page), retenu pour ce fichier
+    global.DRYAE_ASDOC = (file, page) => { try { require('./library').setReader(file, 'pdf'); this.open(require('url').pathToFileURL(file).href + (page > 1 ? '#page=' + page : '')); } catch {} };
     ipcMain.handle('br:openComic', (e, kind) => kind === 'dir' ? this.pickComicDir(e.sender) : this.pickComic(e.sender));
     ipcMain.handle('br:newWindow', (_e, url, inc) => { this.newWindow(typeof url === 'string' ? url : '', { incognito: !!inc }); });
     ipcMain.handle('br:session', (_e, sess) => { if (this.isExtraUi(_e.sender)) { const x = this.extraOf(_e.sender); if (x && sess && Array.isArray(sess.tabs)) { const all = this.store.extraSessions || (this.store.extraSessions = {}); all[x._sid] = { tabs: sess.tabs.filter(t => /^(https?|dryae):/.test(t.url)).slice(0, 50), active: sess.active | 0, b: x.getBounds() }; if (!all[x._sid].tabs.length) delete all[x._sid]; this.saveStore(); } return; } if (sess && Array.isArray(sess.tabs)) { this.store.session = { tabs: sess.tabs.filter(t => /^(https?|dryae):/.test(t.url)).slice(0, 50), active: sess.active | 0 }; this.saveStore(); } });
@@ -2051,7 +2073,12 @@ class WebBrowser {
       const pdfDoc = /^dryae:\/\/pdf\//i.test(f?.url || '');
       if (pdfDoc) {
         const l = B.lights || {};
-        e.returnValue = { pt: Object.fromEntries(keys.map(k => [k, T(k)])), internal: false, doc: 'pdf', lang: this.settings.get().lang, capture: false, pip: null, translate: null, scan: null, hides: [], marks: [], speed: 1, a11y: {}, reader: {}, dataSaver: false, cookieRefuse: false,
+        // 1.7.4 : outils du lecteur (menu « Outils ») dans la langue de DrYAE ; traducteur de scans sur les pages du PDF
+        // (« Traduire la page ») et traduction d'une sélection de texte
+        const sc = B.scan || {}, t = B.translate || {};
+        e.returnValue = { pt: Object.fromEntries(keys.map(k => [k, T(k)])), pdfStr: Object.fromEntries(require('./pdf-strings.json').map(k => [k, T(k)])), internal: false, doc: 'pdf', lang: this.settings.get().lang, capture: false, pip: null,
+          translate: this.modOn('translate') ? { selection: t.selection || 'button', off: false, hideSame: t.hideSame !== false, delay: Math.max(0, Math.min(3000, +t.delay || 0)), target: target(), second: t.second || '', pageAuto: false } : null,
+          scan: this.modOn('scan') ? { auto: false, font: sc.font || 'auto', icons: sc.icons !== false, minSize: 250 } : null, hides: [], marks: [], speed: 1, a11y: {}, reader: {}, dataSaver: false, cookieRefuse: false,
           lights: this.modOn('lights') ? { ...l, global: !!this.lightsGlobal, night: (l.nightHosts || []).includes(host) || this.nightBySchedule(host), nightOff: (l.nightExcept || []).includes(host) } : null };
         return;
       }

@@ -386,8 +386,8 @@ async function mediaAct(t, act) {
 }
 // ---------------------------------------------------------------- panneau latéral
 // 1.7.3 : comme Firefox : une barre d'icônes toujours visible tout à droite ; Favoris en premier, Historique ensuite,
-// « Mes BD » en dernier (le traducteur n'y est plus : bouton de la barre d'outils)
-const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['pw', 'key', 'Mots de passe'], ['lib', 'book', 'Mes BD']];
+// « Ma bibliothèque » (« Mes BD » avant la 1.7.4) en dernier (le traducteur n'y est plus : bouton de la barre d'outils)
+const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], ['ws', 'spaces', 'Espaces de travail'], ['col', 'col', 'Collections'], ['off', 'save', 'Hors ligne'], ['notes', 'file', 'Notes'], ['pw', 'key', 'Mots de passe'], ['lib', 'book', 'Ma bibliothèque']];
 let sideTab = localStorage.getItem('dryae-side') || 'bm';
 if (!SIDE_TABS.some(x => x[0] === sideTab)) sideTab = 'bm';
 const SIDEQ = { bm: '', hist: '', histSort: localStorage.getItem('dryae-hsort') || 'date', shut: new Set() };
@@ -538,8 +538,8 @@ $('#side').addEventListener('click', async e => {
   if (url.startsWith('off:')) { const f = await B.call('br:offlineOpen', url.slice(4)); if (f) newTab(f); return; }
   if (e.ctrlKey) newTab(url, { background: true }); else navigate(cur, url);
 });
-// ---------------------------------------------------------------- 1.7.3 : bibliothèque « Mes BD »
-let LIB = null; const LIBF = { q: '', f: 'all' }; const libCovers = new Map();
+// ---------------------------------------------------------------- 1.7.3 : bibliothèque « Ma bibliothèque » (BD, mangas, livres ; 1.7.4 : documents PDF)
+let LIB = null; const LIBF = { q: '', f: 'all', dq: '', hits: null }; const libCovers = new Map();
 async function libCount() { try { LIB = await B.call('br:lib'); window.LIBN = LIB.items.length + LIB.follows.length; window.LIBNEWS = LIB.follows.reduce((n, f) => n + (f.news || 0), 0); drawBmBar(); drawSideBar(); } catch {} }
 B.on('lib-changed', async () => { await libCount(); if ($('#side').classList.contains('on') && sideTab === 'lib' && !$('#side').contains(document.activeElement?.matches?.('input') ? document.activeElement : null)) drawSide(); });
 setTimeout(libCount, 1500);
@@ -557,12 +557,20 @@ async function drawLib(body) {
     <div class="lib-tools"><button class="btn sm primary" data-la="open">${esc(T('Ouvrir un fichier…'))}</button><button class="btn sm" data-la="folder">${esc(T('Ajouter un dossier'))}</button>${LIB.folders.length ? `<button class="btn sm" data-la="refresh" title="${esc(T('Chercher les nouveaux fichiers dans les dossiers'))}">${ic('reload')}</button>` : ''}</div>
     ${web ? `<div class="lib-tools">${followed ? `<button class="btn sm" data-la="unfollow" data-fid="${esc(followed.id)}">${esc(T('Ne plus suivre cette série'))}</button>` : `<button class="btn sm" data-la="follow" title="${esc(T('DrYAE vérifie cette page toutes les 6 heures et vous signale les nouveaux chapitres'))}">${esc(T('Suivre cette série'))}</button>`}<button class="btn sm" data-la="cbz" title="${esc(T('Les images de cette page dans un fichier .cbz (seulement ce que vous avez le droit de copier)'))}">${esc(T('Télécharger ce chapitre (.cbz)'))}</button></div>` : ''}
     ${LIB.cont.length ? `<h4 style="margin-top:10px">${esc(T('Continuer la lecture'))}</h4><div class="lib-grid">${LIB.cont.map(card).join('')}</div>` : ''}
+    <h4 style="margin-top:10px">${esc(T('Documents'))}</h4>
+    <div class="lib-tools"><input id="docQ" type="search" placeholder="${esc(T('Chercher un mot dans mes PDF…'))}" value="${esc(F.dq)}" title="${esc(T('Cherche dans le texte des PDF récents et de ceux de vos dossiers (sur cet ordinateur)'))}"><button class="btn sm" data-la="fromImages" title="${esc(T('Choisir des images (photos, scans) et en faire un PDF'))}">${esc(T('Images → PDF'))}</button></div>
+    ${F.hits ? (F.hits.length ? F.hits.map((r, i) => `<div class="lib-row"><button class="sl grow" data-hit="${i}" title="${esc(r.file)}"><span class="notr"><b>${esc(r.title)}</b> · ${esc(T('p.'))} ${r.page}<br><small style="color:var(--dim)">${esc(r.snippet)}</small></span></button></div>`).join('') : `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`) : ''}
+    ${(LIB.docs || []).length ? (LIB.docs || []).slice(0, 12).map(d => `<div class="lib-row"><button class="sl grow" data-dopen="${esc(d.u)}" title="${esc(d.u)}">${ic('file')} <span class="notr">${esc(d.title || d.u.split(/[\\/]/).pop())}</span> <small style="color:var(--dim)">${d.pages ? esc(T('p.')) + ' ' + (d.page || 1) + '/' + d.pages : ''}</small></button><button class="icon-btn" data-la="docforget" data-u="${esc(d.u)}" title="${esc(T('Retirer de la liste (le fichier n\'est pas supprimé)'))}">${ic('x')}</button></div>`).join('') : `<p class="hint">${esc(T('Les PDF que vous ouvrez apparaissent ici : DrYAE les rouvre à la bonne page.'))}</p>`}
     ${LIB.follows.length ? `<h4 style="margin-top:10px">${esc(T('Séries suivies'))} <button class="icon-btn" data-la="check" title="${esc(T('Vérifier maintenant'))}">${ic('reload')}</button></h4>${LIB.follows.map(f => `<div class="lib-row"><button class="sl grow" data-fopen="${esc(f.id)}" title="${esc(f.url)}"><span class="notr">${esc(f.title || f.url)}</span></button>${f.news ? `<b class="nb" title="${esc(T('Nouveaux chapitres'))}">+${f.news}</b>` : f.err ? `<small style="color:var(--dim)" title="${esc(T('La page n\'a pas pu être lue : ouvrez-la une fois (vérification du site ?)'))}">?</small>` : ''}<button class="icon-btn" data-la="unfollow" data-fid="${esc(f.id)}" title="${esc(T('Ne plus suivre cette série'))}">${ic('x')}</button></div>`).join('')}` : ''}
     ${LIB.items.length ? `<h4 style="margin-top:10px">${esc(T('Bibliothèque'))}</h4><div class="lib-tools"><input id="libQ" type="search" placeholder="${esc(T('Chercher…'))}" value="${esc(F.q)}"><select id="libF"><option value="all">${esc(T('Tout'))}</option><option value="unread">${esc(T('Non lus'))}</option><option value="reading">${esc(T('En cours'))}</option><option value="read">${esc(T('Lus'))}</option></select></div>
       ${[...groups].map(([g, L]) => `<details class="lib-s" ${groups.size < 6 || q ? 'open' : ''}><summary class="notr">${esc(g)} <small style="color:var(--dim)">(${L.length})</small></summary><div class="lib-grid">${L.map(card).join('')}</div></details>`).join('') || `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`}`
     : `<p class="hint">${esc(T('Ouvrez une BD, un manga ou un livre, ou ajoutez le dossier où vous les rangez : ils apparaîtront ici avec leur couverture, et DrYAE retiendra où vous vous êtes arrêté.'))}</p>`}
     ${LIB.folders.length ? `<h4 style="margin-top:10px">${esc(T('Dossiers'))}</h4>${LIB.folders.map(p => `<div class="lib-row"><span class="grow notr" title="${esc(p)}">${esc(p)}</span><button class="icon-btn" data-la="rmfolder" data-p="${esc(p)}" title="${esc(T('Retirer ce dossier de la bibliothèque (les fichiers ne sont pas supprimés)'))}">${ic('x')}</button></div>`).join('')}` : ''}`;
   const sel = body.querySelector('#libF'); if (sel) { sel.value = F.f; sel.onchange = () => { F.f = sel.value; drawSide(); }; }
+  const dq = body.querySelector('#docQ'); if (dq) dq.onkeydown = async ev => {
+    if (ev.key !== 'Enter') return; F.dq = dq.value.trim(); if (F.dq.length < 2) { F.hits = null; return drawSide(); }
+    toast(T('Recherche dans vos PDF…')); F.hits = await B.call('br:docSearch', F.dq).catch(() => []); drawSide();
+  };
   const qi = body.querySelector('#libQ'); if (qi) { let t = 0; qi.oninput = () => { clearTimeout(t); t = setTimeout(() => { F.q = qi.value; drawSide().then(() => { const n = $('#libQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250); }; }
   // couvertures : chargées petit à petit (gardées en mémoire pendant la session)
   const todo = [...body.querySelectorAll('[data-cover]')];
@@ -574,9 +582,13 @@ $('#side').addEventListener('click', async e => {
   if (sideTab !== 'lib') return;
   const c = e.target.closest('[data-lk]'); if (c) { const x = LIB?.items.find(i => i.k === c.dataset.lk); if (x) B.call('br:libOpen', x.file); return; }
   const fo = e.target.closest('[data-fopen]'); if (fo) { const f = LIB.follows.find(x => x.id === fo.dataset.fopen); if (!f) return; newTab(f.url); if (f.news) { const L = await B.call('br:followNews', f.id).catch(() => []); B.call('br:followRead', f.id); toast(T('{0} nouveau(x) chapitre(s) : {1}').replace('{0}', L.length).replace('{1}', L.slice(-3).map(n => n.t || n.h).join(', '))); } return; }
+  const dop = e.target.closest('[data-dopen]'); if (dop) { const d = (LIB?.docs || []).find(x => x.u === dop.dataset.dopen); B.call('br:docOpen', dop.dataset.dopen, d?.page || 1); return; }
+  const hit = e.target.closest('[data-hit]'); if (hit) { const r = LIBF.hits?.[+hit.dataset.hit]; if (r) B.call('br:docOpen', r.file, r.page); return; }
   const a = e.target.closest('[data-la]'); if (!a) return;
   const k = a.dataset.la;
-  if (k === 'open') B.call('br:openComic', 'file');
+  if (k === 'docforget') { await B.call('br:docForget', a.dataset.u); drawSide(); }
+  else if (k === 'fromImages') B.call('pdf:fromImages').catch(err => toast(String(err?.message || err)));
+  else if (k === 'open') B.call('br:openComic', 'file');
   else if (k === 'folder') { await B.call('br:libFolderAdd'); drawSide(); }
   else if (k === 'refresh') { await B.call('br:libRefresh'); drawSide(); }
   else if (k === 'rmfolder') { await B.call('br:libFolderRemove', a.dataset.p); drawSide(); }

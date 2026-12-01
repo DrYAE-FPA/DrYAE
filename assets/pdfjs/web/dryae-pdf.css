@@ -1,0 +1,63 @@
+/* DrYAE : outils ajoutés au lecteur PDF (pdf.js, Mozilla, Apache-2.0) */
+#dryaeBtn { width: auto; min-width: max-content; white-space: nowrap; padding: 0 8px; margin-right: 8px; font-weight: 600; font-size: 12px; color: var(--main-color); }
+#dryaeBtn::before { display: none; }
+.dy-menu { position: fixed; z-index: 100000; top: 34px; right: 8px; width: 300px; max-height: calc(100vh - 50px); overflow: auto; background: var(--doorhanger-bg-color, #fff); color: var(--main-color, #000);
+  border: 1px solid rgba(128,128,128,.35); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.28); padding: 6px; font: 13px system-ui, "Segoe UI", sans-serif; }
+.dy-menu[hidden], .dy-dlg[hidden], .dy-bar[hidden] { display: none; }
+.dy-menu h4 { margin: 8px 6px 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; opacity: .6; }
+.dy-menu button.it { display: flex; width: 100%; justify-content: space-between; gap: 8px; align-items: center; border: 0; background: none; color: inherit; text-align: left; padding: 6px 8px; border-radius: 5px; font: inherit; cursor: pointer; }
+.dy-menu button.it:hover, .dy-menu button.it:focus-visible { background: rgba(80,120,255,.14); }
+.dy-menu button.it kbd { font: 11px system-ui; opacity: .6; }
+.dy-menu .row { display: flex; gap: 4px; padding: 2px 6px 6px; flex-wrap: wrap; }
+.dy-menu .row button { flex: 1; border: 1px solid rgba(128,128,128,.4); background: none; color: inherit; border-radius: 5px; padding: 4px 2px; font: 12px system-ui; cursor: pointer; }
+.dy-menu .row button.on { background: #3b6cf6; color: #fff; border-color: #3b6cf6; }
+.dy-menu label.ck { display: flex; gap: 8px; align-items: center; padding: 5px 8px; cursor: pointer; }
+.dy-menu .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(128,128,128,.6); vertical-align: -1px; margin-right: 3px; }
+.dy-sw-normal { background: #fff; } .dy-sw-dark { background: #1e1e1e; } .dy-sw-sepia { background: #f4ecd8; } .dy-sw-theme { background: #0f172a; }
+
+/* inverser les couleurs (négatif) : pages seulement */
+body.dy-invert #viewer .canvasWrapper { filter: invert(1) hue-rotate(180deg); }
+
+/* fenêtres */
+.dy-dlg { position: fixed; z-index: 100001; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font: 13px system-ui, "Segoe UI", sans-serif; }
+.dy-dlg .box { background: var(--doorhanger-bg-color, #fff); color: var(--main-color, #000); border-radius: 10px; padding: 16px 18px; width: min(520px, 92vw); max-height: 86vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+.dy-dlg h3 { margin: 0 0 10px; font-size: 15px; }
+.dy-dlg p { margin: 6px 0; line-height: 1.4; }
+.dy-dlg .note { font-size: 12px; opacity: .75; }
+.dy-dlg textarea, .dy-dlg input[type=password], .dy-dlg input[type=text], .dy-dlg select { width: 100%; box-sizing: border-box; font: 13px system-ui; padding: 6px; border-radius: 5px; border: 1px solid rgba(128,128,128,.5); background: transparent; color: inherit; }
+.dy-dlg select option { color: #000; }
+.dy-dlg textarea { min-height: 90px; }
+.dy-dlg .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.dy-dlg .btns button, .dy-dlg .choice button { border: 1px solid rgba(128,128,128,.5); background: none; color: inherit; border-radius: 6px; padding: 6px 12px; font: 13px system-ui; cursor: pointer; }
+.dy-dlg .btns button.pri { background: #3b6cf6; border-color: #3b6cf6; color: #fff; }
+.dy-dlg .choice { display: flex; flex-direction: column; gap: 6px; }
+.dy-dlg .choice button { text-align: left; }
+.dy-dlg table.keys { width: 100%; border-collapse: collapse; }
+.dy-dlg table.keys td { padding: 4px; border-bottom: 1px solid rgba(128,128,128,.2); }
+.dy-dlg table.keys input { width: 120px; text-align: center; }
+
+/* choix d'une zone */
+.dy-zone { position: fixed; z-index: 100002; inset: 0; cursor: crosshair; background: rgba(0,0,0,.08); }
+.dy-zone .r { position: fixed; border: 2px dashed #3b6cf6; background: rgba(59,108,246,.12); }
+.dy-zone .tip { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 6px 12px; border-radius: 6px; font: 13px system-ui; }
+
+/* barre du lecteur à voix haute */
+.dy-bar { position: fixed; z-index: 100000; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: var(--doorhanger-bg-color, #fff); color: var(--main-color, #000);
+  border: 1px solid rgba(128,128,128,.35); border-radius: 22px; padding: 5px 10px; box-shadow: 0 6px 22px rgba(0,0,0,.3); font: 12.5px system-ui; max-width: 94vw; }
+.dy-bar button { border: 0; background: none; color: inherit; font: 14px system-ui; cursor: pointer; padding: 3px 6px; border-radius: 5px; }
+.dy-bar button:hover { background: rgba(80,120,255,.14); }
+.dy-bar select { font: 12px system-ui; max-width: 170px; background: transparent; color: inherit; border: 1px solid rgba(128,128,128,.4); border-radius: 4px; }
+.dy-bar select option { color: #000; }
+.dy-bar .txt { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .8; }
+.textLayer span.dy-say { background: rgba(255, 210, 0, .45) !important; color: transparent; border-radius: 2px; }
+
+/* mode lecture */
+.dy-read { position: fixed; z-index: 99999; inset: 32px 0 0 0; overflow: auto; background: #fbfaf6; color: #222; }
+.dy-read.c-dark { background: #1e1e1e; color: #e8e8e8; } .dy-read.c-sepia { background: #f4ecd8; color: #5b4636; } .dy-read.c-theme { background: #0f172a; color: #e2e8f0; }
+.dy-read .in { max-width: 760px; margin: 0 auto; padding: 24px 28px 80px; font-family: Georgia, "Times New Roman", serif; line-height: 1.65; }
+.dy-read .in p { margin: 0 0 .9em; }
+.dy-read .in p.dy-say { background: rgba(255, 210, 0, .3); border-radius: 3px; }
+.dy-read .pg { font: 11px system-ui; opacity: .5; margin: 22px 0 8px; border-top: 1px solid rgba(128,128,128,.3); padding-top: 4px; }
+.dy-read .tools { position: sticky; top: 0; display: flex; justify-content: flex-end; gap: 6px; padding: 6px 10px; background: inherit; border-bottom: 1px solid rgba(128,128,128,.2); }
+.dy-read .tools button { border: 1px solid rgba(128,128,128,.4); background: none; color: inherit; border-radius: 5px; padding: 3px 10px; font: 12px system-ui; cursor: pointer; }
+.dy-toast { position: fixed; z-index: 100003; left: 50%; top: 46px; transform: translateX(-50%); background: #222; color: #fff; padding: 8px 14px; border-radius: 7px; font: 13px system-ui; max-width: 80vw; box-shadow: 0 6px 20px rgba(0,0,0,.3); }

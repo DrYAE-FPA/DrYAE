@@ -166,6 +166,8 @@ async function navigate(tab, input) {
   const url = await toUrl(input);
   if (!url) return showStart(tab);
   if (/^magnet:/i.test(url)) return B.call('br:download', { url, page: tab.url, incognito: tab.incognito });
+  // 1.7.4 : PDF de l'ordinateur aussi dans le lecteur PDF de DrYAE (avant : lecteur intégré de Chromium, sans les outils)
+  if (/^file:\/\/.+\.pdf(#page=\d+)?$/i.test(url) && CFG.pdfViewer !== false) return navigate(tab, pdfViewerUrl(url));
   const wv = ensureWebview(tab);
   tab.url = url; tab.title = hostOf(url) || url;
   wv.src = url;
@@ -1271,7 +1273,8 @@ B.on('restore-session', async sess => {
 B.on('theme', t => applyTheme(t));
 B.on('show-shortcuts', () => showShortcuts());
 // PDF : ouvert dans le lecteur PDF de DrYAE (pdf.js)
-const pdfViewerUrl = u => 'dryae://pdf/web/viewer.html?lang=' + encodeURIComponent((window.I18N && I18N.lang) || CFG.lang || 'fr') + '&file=' + encodeURIComponent('dryae://pdf/_get?u=' + encodeURIComponent(u));
+// 1.7.4 : « #page=N » à la fin de l'adresse du PDF : ouvert à cette page
+const pdfViewerUrl = u => { const m = /#page=(\d+)$/.exec(u || ''); if (m) u = u.slice(0, m.index); return 'dryae://pdf/web/viewer.html?lang=' + encodeURIComponent((window.I18N && I18N.lang) || CFG.lang || 'fr') + '&file=' + encodeURIComponent('dryae://pdf/_get?u=' + encodeURIComponent(u)) + (m ? '#page=' + m[1] : ''); };
 B.on('open-pdf', ({ wcId, url }) => { const go = n => { const t = tabByWc(wcId) || (n > 5 ? cur : null); if (t) navigate(t, pdfViewerUrl(url)); else setTimeout(() => go(n + 1), 100); }; setTimeout(() => go(0), 30); });
 B.on('close-wc', id => { const t = tabByWc(id); if (t) closeTab(t); });
 $('#lockB').onclick = e => popOpen('site', e.currentTarget);

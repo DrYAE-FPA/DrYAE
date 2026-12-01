@@ -18,6 +18,8 @@ async function load() {
   info = await r.json(); document.title = info.name + ' — DrYAE'; $('#title').textContent = info.name;
   let count = info.count;
   if (info.pdf) {
+    // 1.7.4 : revenir au lecteur PDF (DrYAE retient ce choix pour ce fichier)
+    const bd = $('#bDoc'); bd.hidden = false; bd.title = tr('Lire comme un document (lecteur PDF, même page)'); bd.onclick = () => fetch('_asdoc?id=' + id + '&p=' + (cur + 1)).catch(() => {});
     // PDF : pages dessinées ici par pdf.js (déjà fourni avec DrYAE), une à une quand elles approchent
     const lib = await import('./_pdfjs/pdf.mjs');
     lib.GlobalWorkerOptions.workerSrc = './_pdfjs/pdf.worker.mjs';

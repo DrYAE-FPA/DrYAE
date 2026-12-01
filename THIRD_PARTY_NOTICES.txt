@@ -126,9 +126,22 @@ PDF viewer (folder resources/app/assets/pdfjs)
 
 PDF.js 6.5.438 by Mozilla — Apache-2.0 — https://github.com/mozilla/pdf.js
   The viewer (web/viewer.html) was modified for DrYAE: unused languages
-  removed, a small script added (web/dryae-pdf.js) to choose the language
-  and turn on the signature tool. The full license is in
-  assets/pdfjs/LICENSE.
+  removed, a small script and style sheet added (web/dryae-pdf.js,
+  web/dryae-pdf.css) to choose the language, turn on built-in tools
+  (signature, comments, organize pages) and add the DrYAE "Tools" menu.
+  The full license is in assets/pdfjs/LICENSE.
+
+------------------------------------------------------------------------
+PDF tools (save edited, searchable, smaller or protected PDF files)
+------------------------------------------------------------------------
+
+@cantoo/pdf-lib 2.11 — MIT — Copyright (c) 2019 Andrew Dillon, and the
+  Cantoo contributors — https://github.com/cantoo-scribe/pdf-lib
+@cantoo/fontkit 2.0 — MIT — Copyright (c) 2014 Devon Govett, and the
+  Cantoo contributors — https://github.com/cantoo-scribe/fontkit
+Used by these libraries (all MIT unless stated): culori, fflate,
+  node-html-better-parser, html-entities, tslib (0BSD), brotli, dfa,
+  restructure, base64-js. Their licenses are in node_modules/<name>/LICENSE.
 
 ------------------------------------------------------------------------
 Ad-blocking filter lists (assets/adblock/engine.bin, compiled data)

@@ -55,6 +55,8 @@ async function bdRequest(url) {
       // ouvert seulement quand on y va (le lecteur demande « _next » puis suit le lien) : numéro donné maintenant
       try { const r = await C.register(nf); return new Response(JSON.stringify({ id: r.id, name: r.name, book: !!r.book }), { headers: { 'content-type': 'application/json' } }); } catch { return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
     }
+    // 1.7.4 : « Lire comme un document » (un PDF ouvert dans le lecteur de BD → lecteur PDF, même page)
+    if (x.pathname === '/_asdoc') { const i = C.info(id); if (i && i.file && /\.pdf$/i.test(i.file) && global.DRYAE_ASDOC) global.DRYAE_ASDOC(i.file, +x.searchParams.get('p') || 1); return new Response('{}', { headers: { 'content-type': 'application/json' } }); }
     if (x.pathname === '/_theme') { let t = {}; try { t = global.DRYAE_THEMEFN ? global.DRYAE_THEMEFN() : {}; } catch {} return new Response(JSON.stringify({ mode: t.mode, accent: t.accent }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); }
     if (x.pathname === '/_book') { const i = C.bookInfo(id); return i ? new Response(JSON.stringify(i), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }) : new Response('{}', { status: 404 }); }
     // pdf.js (déjà fourni pour le lecteur PDF) servi aussi au lecteur de BD

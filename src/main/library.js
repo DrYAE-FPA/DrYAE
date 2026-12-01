@@ -1,4 +1,4 @@
-// DrYAE 1.7.3 — bibliothèque « Mes BD » (panneau latéral) : les BD, mangas et livres ouverts avec DrYAE et ceux des
+// DrYAE 1.7.3 — bibliothèque « Ma bibliothèque » (panneau latéral, « Mes BD » avant la 1.7.4) : les BD, mangas et livres ouverts avec DrYAE et ceux des
 // dossiers choisis, avec leur couverture, la page où l'on s'est arrêté (« Continuer la lecture »), lu / non lu,
 // les marque-pages ; et les séries suivies sur des sites (nouveaux chapitres repérés).
 // Tout est gardé sur ce PC (library.json et les couvertures en petites images) ; rien n'est envoyé.
@@ -13,7 +13,7 @@ function init(userDir, onChange) {
   dir = userDir; file = path.join(dir, 'library.json'); if (onChange) emit = onChange;
   try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { data = null; }
   if (!data || typeof data !== 'object') data = {};
-  data.items = data.items || {}; data.folders = data.folders || []; data.follows = data.follows || [];
+  data.items = data.items || {}; data.folders = data.folders || []; data.follows = data.follows || []; data.docs = data.docs || []; data.readers = data.readers || {};
 }
 const D = () => { if (!data) init(require('electron').app.getPath('userData')); return data; };
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(data)); fs.renameSync(file + '.tmp', file); } catch {} }, 400); emit(); }
@@ -84,7 +84,7 @@ function view() {
   const d = D();
   const items = Object.entries(d.items).map(([k, x]) => ({ k, name: x.name, series: x.series, file: x.file, pos: x.pos || 0, pages: x.pages || 0, read: !!x.read, last: x.last || 0, added: x.added || 0, marks: (x.marks || []).length, book: !!x.book, pdf: !!x.pdf, missing: !fs.existsSync(x.file), meta: x.meta || null }));
   const cont = items.filter(x => !x.read && x.last && x.pos > 0 && !x.missing).sort((a, b) => b.last - a.last).slice(0, 8);
-  return { folders: d.folders, items: items.sort((a, b) => natural(a.series, b.series) || natural(a.name, b.name)), cont, follows: d.follows.map(f => ({ ...f, seen: undefined, news: (f.news || []).length })) };
+  return { docs: d.docs.map(o => ({ ...o, local: /^file:/i.test(o.u) })), folders: d.folders, items: items.sort((a, b) => natural(a.series, b.series) || natural(a.name, b.name)), cont, follows: d.follows.map(f => ({ ...f, seen: undefined, news: (f.news || []).length })) };
 }
 // petite couverture (gardée dans bd-covers)
 async function cover(k) {
@@ -119,4 +119,16 @@ function seenOn(url, r) {
 function readNews(id) { const f = D().follows.find(x => x.id === id); if (f) { f.news = []; save(); } }
 function followsList() { return D().follows; }
 
-module.exports = { init, opened, progress, mark, setRead, forget, nextOf, prevOf, addFolder, removeFolder, refresh, view, cover, follow, unfollow, seenOn, readNews, followsList, CHAP_JS, keyOf, saveNow, D };
+// 1.7.4 : documents (PDF) ouverts dans le lecteur PDF : les 40 derniers, avec la page où l'on s'est arrêté
+function docOpened(u, title, pages, page) {
+  const d = D(); let x = d.docs.find(o => o.u === u);
+  if (!x) { x = { u, added: Date.now() }; d.docs.unshift(x); }
+  Object.assign(x, { title: title || x.title || '', pages: pages || x.pages || 0, last: Date.now() }); if (page) x.page = page;
+  d.docs.sort((a, b) => (b.last || 0) - (a.last || 0)); d.docs.length = Math.min(d.docs.length, 40); save();
+}
+function docPos(u, page) { const x = D().docs.find(o => o.u === u); if (x && x.page !== page) { x.page = page; x.last = Date.now(); save(); } }
+function docForget(u) { const d = D(); d.docs = d.docs.filter(o => o.u !== u); save(); }
+// lecteur choisi pour un fichier précis (un PDF qui est une BD, ou l'inverse)
+function readerOf(f) { return D().readers[keyOf(f)] || ''; }
+function setReader(f, r) { const d = D(); if (r) d.readers[keyOf(f)] = r; else delete d.readers[keyOf(f)]; save(); }
+module.exports = { init, opened, progress, mark, setRead, forget, nextOf, prevOf, addFolder, removeFolder, refresh, view, cover, follow, unfollow, seenOn, readNews, followsList, CHAP_JS, keyOf, saveNow, D, docOpened, docPos, docForget, readerOf, setReader };

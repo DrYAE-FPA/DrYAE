@@ -7,7 +7,8 @@ const ok = (n, v, x) => console.log((v ? 'OK  ' : 'ÉCHEC ') + n, x !== undefine
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const HOME = '/tmp/claude-0/uihome-v173formats'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
-  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'browser', browser: { showBookmarksBar: true } }));
+  // 1.7.4 : les PDF s'ouvrent par défaut dans le lecteur PDF ; ici, réglage « lecteur de BD » (le PDF lu comme une BD)
+  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'browser', browser: { showBookmarksBar: true, docReader: { pdf: 'bd' } } }));
   const F = HOME + '/bd'; fs.mkdirSync(F);
   execFileSync('python3', [path.join(__dirname, 'fixtures', 'make-v173.py'), F]);
   const app = await _electron.launch({ args: ['.', '--no-sandbox'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });

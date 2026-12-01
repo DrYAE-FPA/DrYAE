@@ -2147,3 +2147,105 @@ Trouvé dans une fuite de données	Found in a data leak	Encontrada en una filtra
 Utilisé sur plusieurs sites	Used on several sites	Usada en varios sitios	Usada em vários sites	Используется на нескольких сайтах	مستخدمة في عدة مواقع
 Mot de passe faible	Weak password	Contraseña débil	Palavra-passe fraca	Слабый пароль	كلمة مرور ضعيفة
 Aucune alerte : vos mots de passe sont en bon état.	No alerts: your passwords are in good shape.	Sin alertas: tus contraseñas están en buen estado.	Sem alertas: as tuas palavras-passe estão em bom estado.	Предупреждений нет: ваши пароли в порядке.	لا تنبيهات: كلمات مرورك في حالة جيدة.
+Impossible : {0}	Not possible: {0}	No es posible: {0}	Não foi possível: {0}	Невозможно: {0}	غير ممكن: {0}
+Marges blanches affichées	White margins shown	Márgenes blancos visibles	Margens brancas visíveis	Белые поля показаны	الهوامش البيضاء ظاهرة
+Page vide	Empty page	Página vacía	Página vazia	Пустая страница	صفحة فارغة
+Marges blanches coupées (cliquez encore pour les remettre)	White margins trimmed (click again to bring them back)	Márgenes blancos recortados (haz clic otra vez para recuperarlos)	Margens brancas cortadas (clique novamente para as repor)	Белые поля обрезаны (нажмите ещё раз, чтобы вернуть)	تم قص الهوامش البيضاء (انقر مرة أخرى لإعادتها)
+Fermer le mode lecture	Close reading mode	Cerrar el modo lectura	Fechar o modo de leitura	Закрыть режим чтения	إغلاق وضع القراءة
+Page {0}	Page {0}	Página {0}	Página {0}	Страница {0}	الصفحة {0}
+Ce PDF ne contient pas de texte (pages scannées). Utilisez « Rendre le texte cherchable » d'abord.	This PDF has no text (scanned pages). Use “Make text searchable” first.	Este PDF no contiene texto (páginas escaneadas). Usa primero «Hacer el texto buscable».	Este PDF não contém texto (páginas digitalizadas). Use primeiro «Tornar o texto pesquisável».	В этом PDF нет текста (отсканированные страницы). Сначала используйте «Сделать текст доступным для поиска».	لا يحتوي ملف PDF هذا على نص (صفحات ممسوحة ضوئيًا). استخدم «جعل النص قابلاً للبحث» أولاً.
+Phrase précédente	Previous sentence	Frase anterior	Frase anterior	Предыдущая фраза	الجملة السابقة
+Phrase suivante	Next sentence	Frase siguiente	Frase seguinte	Следующая фраза	الجملة التالية
+Voix	Voice	Voz	Voz	Голос	الصوت
+Voix de Windows	Windows voices	Voces de Windows	Vozes do Windows	Голоса Windows	أصوات ويندوز
+Lecture à voix haute indisponible	Read aloud is not available	La lectura en voz alta no está disponible	A leitura em voz alta não está disponível	Чтение вслух недоступно	القراءة بصوت عالٍ غير متاحة
+Plus de texte à lire	No more text to read	No hay más texto que leer	Não há mais texto para ler	Больше нет текста для чтения	لا يوجد نص آخر للقراءة
+Tracez un rectangle sur la page (Échap pour annuler)	Draw a rectangle on the page (Esc to cancel)	Dibuja un rectángulo en la página (Esc para cancelar)	Desenhe um retângulo na página (Esc para cancelar)	Нарисуйте прямоугольник на странице (Esc — отмена)	ارسم مستطيلاً على الصفحة (Esc للإلغاء)
+Zone choisie	Selected area	Zona elegida	Zona escolhida	Выбранная область	المنطقة المحددة
+Enregistrer l'image	Save image	Guardar la imagen	Guardar a imagem	Сохранить изображение	حفظ الصورة
+Copier comme image	Copy as image	Copiar como imagen	Copiar como imagem	Копировать как изображение	نسخ كصورة
+Copier le texte	Copy text	Copiar el texto	Copiar o texto	Копировать текст	نسخ النص
+Aucun texte trouvé dans cette zone	No text found in this area	No se encontró texto en esta zona	Nenhum texto encontrado nesta zona	В этой области текст не найден	لم يُعثر على نص في هذه المنطقة
+Texte copié	Text copied	Texto copiado	Texto copiado	Текст скопирован	تم نسخ النص
+Image copiée	Image copied	Imagen copiada	Imagem copiada	Изображение скопировано	تم نسخ الصورة
+Enregistrer en images	Save as images	Guardar como imágenes	Guardar como imagens	Сохранить как изображения	حفظ كصور
+Pages	Pages	Páginas	Páginas	Страницы	الصفحات
+Toutes les pages ({0})	All pages ({0})	Todas las páginas ({0})	Todas as páginas ({0})	Все страницы ({0})	كل الصفحات ({0})
+Écran	Screen	Pantalla	Ecrã	Экран	الشاشة
+Bonne	Good	Buena	Boa	Хорошее	جيدة
+Impression	Print	Impresión	Impressão	Печать	الطباعة
+Préparation des images…	Preparing images…	Preparando las imágenes…	A preparar as imagens…	Подготовка изображений…	جارٍ تجهيز الصور…
+Préparation des images… {0}/{1}	Preparing images… {0}/{1}	Preparando las imágenes… {0}/{1}	A preparar as imagens… {0}/{1}	Подготовка изображений… {0}/{1}	جارٍ تجهيز الصور… {0}/{1}
+{0} image(s) enregistrée(s)	{0} image(s) saved	{0} imagen(es) guardada(s)	{0} imagem(ns) guardada(s)	Сохранено изображений: {0}	تم حفظ {0} صورة
+Rendre le texte cherchable	Make text searchable	Hacer el texto buscable	Tornar o texto pesquisável	Сделать текст доступным для поиска	جعل النص قابلاً للبحث
+DrYAE lit le texte des pages scannées (sur cet ordinateur) et l'ajoute, invisible, sous les pages : vous pourrez chercher (Ctrl+F), sélectionner et copier. Les pages ne changent pas à l'œil. Un nouveau PDF est enregistré.	DrYAE reads the text of scanned pages (on this computer) and adds it, invisible, under the pages: you can then search (Ctrl+F), select and copy. The pages look the same. A new PDF is saved.	DrYAE lee el texto de las páginas escaneadas (en este ordenador) y lo añade, invisible, bajo las páginas: podrás buscar (Ctrl+F), seleccionar y copiar. Las páginas se ven igual. Se guarda un PDF nuevo.	O DrYAE lê o texto das páginas digitalizadas (neste computador) e adiciona-o, invisível, por baixo das páginas: poderá pesquisar (Ctrl+F), selecionar e copiar. As páginas ficam iguais. É guardado um novo PDF.	DrYAE распознаёт текст отсканированных страниц (на этом компьютере) и добавляет его, невидимым, под страницы: можно будет искать (Ctrl+F), выделять и копировать. Внешне страницы не меняются. Сохраняется новый PDF.	يقرأ DrYAE نص الصفحات الممسوحة (على هذا الكمبيوتر) ويضيفه بشكل غير مرئي تحت الصفحات: يمكنك البحث (Ctrl+F) والتحديد والنسخ. لا يتغير شكل الصفحات. يُحفظ ملف PDF جديد.
+Commencer	Start	Empezar	Começar	Начать	ابدأ
+Lecture du texte…	Reading the text…	Leyendo el texto…	A ler o texto…	Распознавание текста…	جارٍ قراءة النص…
+Arrêt…	Stopping…	Deteniendo…	A parar…	Остановка…	جارٍ الإيقاف…
+Lecture du texte… page {0}/{1} (cliquez pour arrêter)	Reading the text… page {0}/{1} (click to stop)	Leyendo el texto… página {0}/{1} (haz clic para detener)	A ler o texto… página {0}/{1} (clique para parar)	Распознавание текста… страница {0}/{1} (нажмите, чтобы остановить)	جارٍ قراءة النص… الصفحة {0}/{1} (انقر للإيقاف)
+PDF enregistré : {0} ligne(s) de texte ajoutée(s)	PDF saved: {0} line(s) of text added	PDF guardado: {0} línea(s) de texto añadida(s)	PDF guardado: {0} linha(s) de texto adicionada(s)	PDF сохранён: добавлено строк текста: {0}	تم حفظ PDF: أُضيف {0} سطر من النص
+Tracez un rectangle autour du texte à remplacer (Échap pour annuler)	Draw a rectangle around the text to replace (Esc to cancel)	Dibuja un rectángulo alrededor del texto que quieres reemplazar (Esc para cancelar)	Desenhe um retângulo à volta do texto a substituir (Esc para cancelar)	Нарисуйте прямоугольник вокруг заменяемого текста (Esc — отмена)	ارسم مستطيلاً حول النص المراد استبداله (Esc للإلغاء)
+Modifier le texte	Edit text	Modificar el texto	Modificar o texto	Изменить текст	تعديل النص
+Nouveau texte	New text	Texto nuevo	Novo texto	Новый текст	النص الجديد
+Couleur du texte	Text color	Color del texto	Cor do texto	Цвет текста	لون النص
+L'ancien passage est caché sous un rectangle de la couleur du fond et le nouveau texte est écrit dessus. L'ancien texte reste dans le fichier : ne vous en servez pas pour effacer une information secrète. Un nouveau PDF est enregistré.	The old passage is hidden under a rectangle of the background color and the new text is written on top. The old text stays in the file: do not use this to remove secret information. A new PDF is saved.	El pasaje antiguo queda oculto bajo un rectángulo del color del fondo y el texto nuevo se escribe encima. El texto antiguo sigue en el archivo: no lo uses para borrar información secreta. Se guarda un PDF nuevo.	A passagem antiga fica escondida sob um retângulo da cor do fundo e o novo texto é escrito por cima. O texto antigo continua no ficheiro: não use isto para apagar informação secreta. É guardado um novo PDF.	Старый фрагмент закрывается прямоугольником цвета фона, а новый текст пишется поверх. Старый текст остаётся в файле: не используйте это для удаления секретных сведений. Сохраняется новый PDF.	يُخفى المقطع القديم تحت مستطيل بلون الخلفية ويُكتب النص الجديد فوقه. يبقى النص القديم في الملف: لا تستخدم هذا لحذف معلومات سرية. يُحفظ ملف PDF جديد.
+Enregistrer le PDF modifié	Save the edited PDF	Guardar el PDF modificado	Guardar o PDF modificado	Сохранить изменённый PDF	حفظ ملف PDF المعدَّل
+Réduire la taille du PDF	Reduce PDF size	Reducir el tamaño del PDF	Reduzir o tamanho do PDF	Уменьшить размер PDF	تقليل حجم PDF
+Les photos du PDF sont réenregistrées plus légères. Le texte ne change pas. Un nouveau PDF est enregistré.	The photos in the PDF are saved again in a lighter form. The text does not change. A new PDF is saved.	Las fotos del PDF se vuelven a guardar más ligeras. El texto no cambia. Se guarda un PDF nuevo.	As fotos do PDF são guardadas de novo mais leves. O texto não muda. É guardado um novo PDF.	Фотографии в PDF пересохраняются в более лёгком виде. Текст не меняется. Сохраняется новый PDF.	تُعاد حفظ صور PDF بحجم أخف. لا يتغير النص. يُحفظ ملف PDF جديد.
+Normal (bonne qualité)	Normal (good quality)	Normal (buena calidad)	Normal (boa qualidade)	Обычное (хорошее качество)	عادي (جودة جيدة)
+Fort (fichier plus petit)	Strong (smaller file)	Fuerte (archivo más pequeño)	Forte (ficheiro mais pequeno)	Сильное (файл меньше)	قوي (ملف أصغر)
+Réduire	Reduce	Reducir	Reduzir	Уменьшить	تقليل
+Réduction…	Reducing…	Reduciendo…	A reduzir…	Уменьшение…	جارٍ التقليل…
+{0} → {1} ({2} image(s) allégée(s))	{0} → {1} ({2} image(s) made lighter)	{0} → {1} ({2} imagen(es) aligerada(s))	{0} → {1} ({2} imagem(ns) aliviada(s))	{0} → {1} (облегчено изображений: {2})	{0} → {1} (تخفيف {2} صورة)
+Protéger par un mot de passe	Protect with a password	Proteger con contraseña	Proteger com palavra-passe	Защитить паролем	الحماية بكلمة مرور
+Il faudra ce mot de passe pour ouvrir le nouveau PDF (chiffrement AES-256). Notez-le bien : DrYAE ne pourra pas le retrouver.	This password will be needed to open the new PDF (AES-256 encryption). Write it down: DrYAE cannot recover it.	Hará falta esta contraseña para abrir el PDF nuevo (cifrado AES-256). Apúntala bien: DrYAE no podrá recuperarla.	Esta palavra-passe será necessária para abrir o novo PDF (encriptação AES-256). Anote-a bem: o DrYAE não a poderá recuperar.	Этот пароль понадобится для открытия нового PDF (шифрование AES-256). Запишите его: DrYAE не сможет его восстановить.	ستحتاج إلى كلمة المرور هذه لفتح ملف PDF الجديد (تشفير AES-256). دوّنها جيدًا: لن يتمكن DrYAE من استعادتها.
+Mot de passe (4 caractères ou plus)	Password (4 characters or more)	Contraseña (4 caracteres o más)	Palavra-passe (4 caracteres ou mais)	Пароль (4 символа или больше)	كلمة المرور (4 أحرف أو أكثر)
+Encore une fois	Once more	Otra vez	Mais uma vez	Ещё раз	مرة أخرى
+Protéger	Protect	Proteger	Proteger	Защитить	حماية
+Les deux mots de passe sont différents	The two passwords are different	Las dos contraseñas son diferentes	As duas palavras-passe são diferentes	Пароли не совпадают	كلمتا المرور مختلفتان
+Mot de passe trop court	Password too short	Contraseña demasiado corta	Palavra-passe demasiado curta	Слишком короткий пароль	كلمة المرور قصيرة جدًا
+PDF protégé enregistré	Protected PDF saved	PDF protegido guardado	PDF protegido guardado	Защищённый PDF сохранён	تم حفظ ملف PDF المحمي
+Cliquez dans une case puis appuyez sur la combinaison voulue (avec Ctrl ou Alt). Retour arrière : aucun raccourci.	Click a box, then press the key combination you want (with Ctrl or Alt). Backspace: no shortcut.	Haz clic en una casilla y pulsa la combinación que quieras (con Ctrl o Alt). Retroceso: sin atajo.	Clique numa caixa e prima a combinação pretendida (com Ctrl ou Alt). Retrocesso: sem atalho.	Щёлкните поле и нажмите нужное сочетание (с Ctrl или Alt). Backspace — без сочетания.	انقر في خانة ثم اضغط التركيبة المطلوبة (مع Ctrl أو Alt). مفتاح الحذف للخلف: بلا اختصار.
+Raccourcis du lecteur PDF	PDF reader shortcuts	Atajos del lector PDF	Atalhos do leitor de PDF	Сочетания клавиш PDF-читалки	اختصارات قارئ PDF
+Remettre par défaut	Reset to default	Restablecer	Repor predefinições	Сбросить	إعادة الافتراضي
+Inverser les couleurs (négatif)	Invert colors (negative)	Invertir los colores (negativo)	Inverter as cores (negativo)	Инвертировать цвета (негатив)	عكس الألوان (سلبي)
+Traduire et lire le texte	Translate and read the text	Traducir y leer el texto	Traduzir e ler o texto	Перевод и чтение текста	ترجمة النص وقراءته
+Modifier et enregistrer	Edit and save	Modificar y guardar	Modificar e guardar	Изменить и сохранить	تعديل وحفظ
+Outils DrYAE	DrYAE tools	Herramientas de DrYAE	Ferramentas do DrYAE	Инструменты DrYAE	أدوات DrYAE
+Copier une zone	Copy an area	Copiar una zona	Copiar uma zona	Копировать область	نسخ منطقة
+Couleurs suivantes	Next colors	Colores siguientes	Cores seguintes	Следующие цвета	الألوان التالية
+Inverser les couleurs	Invert colors	Invertir los colores	Inverter as cores	Инвертировать цвета	عكس الألوان
+Couper les marges blanches	Trim white margins	Recortar los márgenes blancos	Cortar as margens brancas	Обрезать белые поля	قص الهوامش البيضاء
+Modifier un texte	Edit a text	Modificar un texto	Modificar um texto	Изменить текст	تعديل نص
+Remettre les marges blanches	Show white margins again	Recuperar los márgenes blancos	Repor as margens brancas	Вернуть белые поля	إعادة الهوامش البيضاء
+Créer un PDF avec des images	Create a PDF from images	Crear un PDF con imágenes	Criar um PDF com imagens	Создать PDF из изображений	إنشاء PDF من صور
+Réduire la taille	Reduce size	Reducir el tamaño	Reduzir o tamanho	Уменьшить размер	تقليل الحجم
+Raccourcis clavier…	Keyboard shortcuts…	Atajos de teclado…	Atalhos de teclado…	Сочетания клавиш…	اختصارات لوحة المفاتيح…
+Normal	Normal	Normal	Normal	Обычный	عادي
+document introuvable	document not found	documento no encontrado	documento não encontrado	документ не найден	المستند غير موجود
+Enregistrer le PDF	Save PDF	Guardar el PDF	Guardar o PDF	Сохранить PDF	حفظ PDF
+texte cherchable	searchable text	texto buscable	texto pesquisável	текст для поиска	نص قابل للبحث
+Enregistrer le PDF avec son texte	Save the PDF with its text	Guardar el PDF con su texto	Guardar o PDF com o seu texto	Сохранить PDF с текстом	حفظ PDF مع نصه
+zone	area	zona	zona	область	منطقة
+Choisir les images (dans l'ordre des pages)	Choose the images (in page order)	Elige las imágenes (en el orden de las páginas)	Escolha as imagens (pela ordem das páginas)	Выберите изображения (в порядке страниц)	اختر الصور (بترتيب الصفحات)
+réduit	reduced	reducido	reduzido	уменьшенный	مصغّر
+Enregistrer le PDF réduit	Save the reduced PDF	Guardar el PDF reducido	Guardar o PDF reduzido	Сохранить уменьшенный PDF	حفظ PDF المصغّر
+mot de passe trop court	password too short	contraseña demasiado corta	palavra-passe demasiado curta	слишком короткий пароль	كلمة المرور قصيرة جدًا
+protégé	protected	protegido	protegido	защищённый	محمي
+Enregistrer le PDF protégé	Save the protected PDF	Guardar el PDF protegido	Guardar o PDF protegido	Сохранить защищённый PDF	حفظ PDF المحمي
+modifié	edited	modificado	modificado	изменённый	معدَّل
+Ma bibliothèque	My library	Mi biblioteca	A minha biblioteca	Моя библиотека	مكتبتي
+Chercher un mot dans mes PDF…	Search a word in my PDFs…	Buscar una palabra en mis PDF…	Pesquisar uma palavra nos meus PDF…	Найти слово в моих PDF…	ابحث عن كلمة في ملفات PDF الخاصة بي…
+Cherche dans le texte des PDF récents et de ceux de vos dossiers (sur cet ordinateur)	Searches the text of recent PDFs and those in your folders (on this computer)	Busca en el texto de los PDF recientes y de los de tus carpetas (en este ordenador)	Pesquisa no texto dos PDF recentes e dos das suas pastas (neste computador)	Ищет в тексте недавних PDF и PDF из ваших папок (на этом компьютере)	يبحث في نص ملفات PDF الأخيرة وتلك الموجودة في مجلداتك (على هذا الكمبيوتر)
+Choisir des images (photos, scans) et en faire un PDF	Choose images (photos, scans) and make a PDF	Elige imágenes (fotos, escaneos) y crea un PDF	Escolha imagens (fotos, digitalizações) e crie um PDF	Выберите изображения (фото, сканы) и сделайте PDF	اختر صورًا (صور فوتوغرافية، مسح ضوئي) واصنع منها PDF
+Images → PDF	Images → PDF	Imágenes → PDF	Imagens → PDF	Изображения → PDF	صور ← PDF
+p.	p.	p.	p.	с.	ص.
+Retirer de la liste (le fichier n'est pas supprimé)	Remove from the list (the file is not deleted)	Quitar de la lista (el archivo no se borra)	Remover da lista (o ficheiro não é apagado)	Убрать из списка (файл не удаляется)	إزالة من القائمة (لا يُحذف الملف)
+Les PDF que vous ouvrez apparaissent ici : DrYAE les rouvre à la bonne page.	The PDFs you open appear here: DrYAE reopens them at the right page.	Los PDF que abres aparecen aquí: DrYAE los vuelve a abrir en la página correcta.	Os PDF que abre aparecem aqui: o DrYAE reabre-os na página certa.	Открытые вами PDF появляются здесь: DrYAE открывает их на нужной странице.	تظهر هنا ملفات PDF التي تفتحها: يعيد DrYAE فتحها على الصفحة الصحيحة.
+Recherche dans vos PDF…	Searching your PDFs…	Buscando en tus PDF…	A pesquisar nos seus PDF…	Поиск в ваших PDF…	جارٍ البحث في ملفات PDF…
+Lire comme un document (lecteur PDF, même page)	Read as a document (PDF reader, same page)	Leer como documento (lector PDF, misma página)	Ler como documento (leitor de PDF, mesma página)	Читать как документ (PDF-читалка, та же страница)	القراءة كمستند (قارئ PDF، نفس الصفحة)
+Ouvrir les PDF de Ma bibliothèque avec	Open PDFs from My library with	Abrir los PDF de Mi biblioteca con	Abrir os PDF da minha biblioteca com	Открывать PDF из «Моей библиотеки» в	فتح ملفات PDF من مكتبتي باستخدام
+Le lecteur choisi par défaut pour les PDF. Pour un fichier, vous pouvez changer à tout moment : « Lire comme une BD » dans le lecteur PDF, « Lire comme un document » dans le lecteur de BD (DrYAE retient ce choix pour ce fichier).	The default reader for PDFs. For one file you can switch at any time: “Read as a comic” in the PDF reader, “Read as a document” in the comic reader (DrYAE remembers this choice for that file).	El lector por defecto para los PDF. Para un archivo, puedes cambiar en cualquier momento: «Leer como cómic» en el lector PDF, «Leer como documento» en el lector de cómics (DrYAE recuerda esta elección para ese archivo).	O leitor predefinido para os PDF. Para um ficheiro, pode mudar a qualquer momento: «Ler como BD» no leitor de PDF, «Ler como documento» no leitor de BD (o DrYAE lembra-se desta escolha para esse ficheiro).	Читалка по умолчанию для PDF. Для отдельного файла можно переключиться в любой момент: «Читать как комикс» в PDF-читалке, «Читать как документ» в читалке комиксов (DrYAE запоминает выбор для этого файла).	القارئ الافتراضي لملفات PDF. لملف واحد يمكنك التبديل في أي وقت: «القراءة كقصة مصورة» في قارئ PDF، و«القراءة كمستند» في قارئ القصص المصورة (يتذكر DrYAE هذا الاختيار لذلك الملف).
+Le lecteur PDF (documents, cours)	The PDF reader (documents, courses)	El lector PDF (documentos, cursos)	O leitor de PDF (documentos, cursos)	PDF-читалке (документы, курсы)	قارئ PDF (مستندات، دروس)
+Le lecteur de BD (bandes dessinées, mangas)	The comic reader (comics, manga)	El lector de cómics (cómics, mangas)	O leitor de BD (banda desenhada, mangás)	Читалке комиксов (комиксы, манга)	قارئ القصص المصورة (قصص مصورة، مانغا)
+Aucune photo à alléger dans ce PDF : il est déjà léger	No photos to make lighter in this PDF: it is already small	No hay fotos que aligerar en este PDF: ya es ligero	Não há fotos para aliviar neste PDF: já é leve	В этом PDF нет фотографий для облегчения: он уже лёгкий	لا توجد صور لتخفيفها في ملف PDF هذا: إنه خفيف بالفعل

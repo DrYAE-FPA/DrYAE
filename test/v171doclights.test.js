@@ -51,7 +51,8 @@ function makePdf() {
   await b.evaluate(() => pageCmd('lights')); await wait(1000);
   ok('lecteur PDF : lumières éteintes', await lit());
   await b.evaluate(() => pageCmd('night', { on: true })); await wait(800);
-  const pv = app.windows().find(x => x.url().startsWith('dryae://pdf/'));
+  // 1.7.4 : le PDF de l'ordinateur (onglet d'avant) est aussi dans le lecteur de DrYAE : on prend celui de l'adresse locale
+  const pv = app.windows().find(x => x.url().startsWith('dryae://pdf/') && x.url().includes('127.0.0.1'));
   const pf2 = pv ? await pv.evaluate(() => [getComputedStyle(document.documentElement).filter, [...document.querySelectorAll('canvas')].some(c => /invert/.test(getComputedStyle(c).filter))]) : [];
   ok('lecteur PDF : mode nuit, pages foncées aussi', /invert/.test(pf2[0] || '') && pf2[1] === false, pf2);
   srv.close();

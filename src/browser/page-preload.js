@@ -1302,7 +1302,8 @@ function pageFeatures() {
     }
   }
   // état du traducteur visible par la page (lu par les tests ; rien de privé : messages et boutons affichés)
-  const scanMark = () => { try { const r = scan?.hvBtn?.getBoundingClientRect(); const v = { st: scan ? scan.bar.querySelector('.st').textContent : '', hv: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, nobar: !!(scan?.nobar?.isConnected) }; webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.scan'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
+  // (pas dans le lecteur PDF : y écrire cette valeur bloque la page)
+  const scanMark = () => { if (CFG.doc === 'pdf') return; try { const r = scan?.hvBtn?.getBoundingClientRect(); const v = { st: scan ? scan.bar.querySelector('.st').textContent : '', hv: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, nobar: !!(scan?.nobar?.isConnected) }; webFrame.executeJavaScript(`try { Object.defineProperty(window, Symbol.for('dryae.scan'), { value: ${JSON.stringify(v)}, configurable: true }); } catch {}`); } catch {} };
   const status = s => { if (scan) { scan.bar.querySelector('.st').textContent = s; scanMark(); } };
   function scanQueue(img, first, fresh) { if (!scan) return; if (scan.items.has(img)) { const it = scan.items.get(img); if (!first || it.blocks) return; } scan.items.set(img, { blocks: null, box: null, fresh: !!fresh }); if (scan.hvEl === img) { scan.hvBtn?.remove(); scan.hvBtn = null; scan.hvEl = null; } if (img._side && !first) (scan.sideQ || (scan.sideQ = [])).push(img); else { if (first) img._first = true; first ? scan.queue.unshift(img) : scan.queue.push(img); } scanNext(); }
   const retry = new WeakMap();
@@ -1315,7 +1316,19 @@ function pageFeatures() {
     } catch { return null; }
   }
   // adresse et contenu à envoyer pour une image, un « canvas » ou une page affichée comme fond
+  // 1.7.4 : lecteur PDF : la page est redessinée nette par le lecteur lui-même (pas de copie de l'écran)
+  let pdfPgSeq = 0;
+  const pdfPage = n => new Promise(ok => {
+    const id = ++pdfPgSeq, t = setTimeout(() => { removeEventListener('message', f); ok(null); }, 30000);
+    const f = ev => { const d = ev.data; if (ev.source !== window || !d || d.dryaePdfPageRes !== id) return; removeEventListener('message', f); clearTimeout(t); ok(d.data ? { data: new Uint8Array(d.data), w: d.w, h: d.h } : null); };
+    addEventListener('message', f); window.postMessage({ dryaePdfPage: id, n }, '*');
+  });
   async function scanSrc(e) {
+    if (CFG.doc === 'pdf' && e.tagName === 'CANVAS') {
+      const n = +(e.closest('.page[data-page-number]')?.dataset.pageNumber || 0);
+      const P = n ? await pdfPage(n) : null;
+      if (P) return { src: '', data: P.data, natural: { w: P.w, h: P.h } };
+    }
     let src = pageSrc(e), data = null;
     if (e.tagName === 'CANVAS') { try { const b = await new Promise(r => e.toBlob(r, 'image/png')); data = b ? new Uint8Array(await b.arrayBuffer()) : null; } catch { data = null; } src = ''; }
     else {
@@ -2136,4 +2149,20 @@ function pageFeatures() {
       case 'state': return toHost('dryae-state', { translated: !!trOrig, lights: !!lights, night: !!nightKey, scan: !!scan });
     }
   });
+
+  // 1.7.4 : lecteur PDF de DrYAE : ses outils (menu « Outils ») demandent ici ce qu'ils ne peuvent pas faire seuls.
+  // Seulement dans ce lecteur, seulement ces demandes ; DrYAE vérifie aussi de son côté que la demande vient du lecteur.
+  if (TOP && CFG.doc === 'pdf' && /^dryae:\/\/pdf\//.test(location.href)) {
+    const OPS = new Set(['ocr', 'searchable', 'clipImage', 'clipText', 'saveImages', 'fromImages', 'compress', 'protect', 'edit', 'asComic', 'opened', 'pos']);
+    addEventListener('message', async ev => {
+      const d = ev.data; if (ev.source !== window || !d || typeof d.dryaePdfReq !== 'number' || typeof d.op !== 'string') return;
+      const reply = (ok, val, err) => window.postMessage({ dryaePdfRes: d.dryaePdfReq, ok, val, err }, '*');
+      try {
+        if (d.op === 'strings') return reply(true, CFG.pdfStr || {});
+        if (d.op === 'scan') { if (!CFG.scan) throw new Error(pt('Le Traducteur de scans est désactivé')); scan ? scanStop() : scanStart(); return reply(true, !!scan); }
+        if (!OPS.has(d.op)) throw new Error('?');
+        reply(true, await ipcRenderer.invoke('pdf:' + d.op, d.arg));
+      } catch (e) { reply(false, null, String(e?.message || e)); }
+    });
+  }
 }
