@@ -2321,6 +2321,10 @@ class CommandManager {
   #position = -1;
   constructor(maxSize = 128) {
     this.#maxSize = maxSize;
+    globalThis.DRYAE_CMDS = this; // DrYAE : historique des actions (liste nommée)
+  }
+  dyHistory() {
+    return { list: this.#commands.map(c => c.dyLabel || ''), pos: this.#position };
   }
   add({
     cmd,
@@ -2343,6 +2347,7 @@ class CommandManager {
       post,
       type
     };
+    try { save.dyLabel = globalThis.DRYAE_CMD_LABEL?.(type) || ''; } catch {}
     if (this.#position === -1) {
       if (this.#commands.length > 0) {
         this.#commands.length = 0;
@@ -9949,6 +9954,7 @@ class CanvasGraphics {
     transparency = false,
     background = null
   }) {
+    this._dyBase = this.ctx; this._dyImgs = []; // DrYAE : couleurs des pages sans toucher aux images
     const width = this.ctx.canvas.width;
     const height = this.ctx.canvas.height;
     const savedFillStyle = this.ctx.fillStyle;
@@ -10096,12 +10102,33 @@ class CanvasGraphics {
     if (this.pageColors) {
       const hcmFilterId = this.filterFactory.addHCMFilter(this.pageColors.foreground, this.pageColors.background);
       if (hcmFilterId !== "none") {
+        // DrYAE : les images (photos, schémas) gardent leurs couleurs, seuls le fond et le texte changent
+        const keep = globalThis.DRYAE_KEEP_IMAGES && this.ctx === this._dyBase ? (this._dyImgs || []) : [];
+        const saved = [];
+        for (const [x, y, w, h] of keep) {
+          try { const c = this.canvasFactory.create(w, h); c.context.drawImage(this.ctx.canvas, x, y, w, h, 0, 0, w, h); saved.push([c, x, y, w, h]); } catch {}
+        }
         const savedFilter = this.ctx.filter;
         this.ctx.filter = hcmFilterId;
         this.ctx.drawImage(this.ctx.canvas, 0, 0);
         this.ctx.filter = savedFilter;
+        if (saved.length) {
+          this.ctx.save(); this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          for (const [c, x, y, w, h] of saved) { this.ctx.drawImage(c.canvas, x, y); this.canvasFactory.destroy(c); }
+          this.ctx.restore();
+        }
       }
     }
+  }
+  #dyNoteImage(ctx, width, height) {
+    if (!this.pageColors || !globalThis.DRYAE_KEEP_IMAGES || ctx !== this._dyBase) return;
+    try {
+      const m = ctx.getTransform(), P = [[0, 0], [width, 0], [0, -height], [width, -height]].map(([a, b]) => [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f]);
+      const W = ctx.canvas.width, H = ctx.canvas.height;
+      const x0 = Math.max(0, Math.floor(Math.min(...P.map(p => p[0])))), y0 = Math.max(0, Math.floor(Math.min(...P.map(p => p[1]))));
+      const x1 = Math.min(W, Math.ceil(Math.max(...P.map(p => p[0])))), y1 = Math.min(H, Math.ceil(Math.max(...P.map(p => p[1]))));
+      if (x1 - x0 > 2 && y1 - y0 > 2 && (x1 - x0) * (y1 - y0) < W * H * 0.85) (this._dyImgs ||= []).push([x0, y0, x1 - x0, y1 - y0]); // une image qui couvre toute la page (page scannée) prend les couleurs
+    } catch {}
   }
   _scaleImage(img, inverseTransform) {
     const width = img.width ?? img.displayWidth;
@@ -12132,6 +12159,7 @@ class CanvasGraphics {
       this.imagesTracker?.record(ctx, width, height, this.dependencyTracker.clipBox);
     }
     drawImageAtIntegerCoords(ctx, scaled.img, 0, 0, scaled.paintWidth, scaled.paintHeight, 0, -height, width, height);
+    this.#dyNoteImage(ctx, width, height);
     if (scaled.tmpCanvas) {
       this.canvasFactory.destroy(scaled.tmpCanvas);
     }

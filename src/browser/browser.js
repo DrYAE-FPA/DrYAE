@@ -294,7 +294,20 @@ function moveTab(t, ref, after) {
   $$('.tab').forEach(x => x.classList.remove('drop-l', 'drop-r'));
   saveSession();
 }
-function closeTab(tab) {
+function closeTab(tab, force) {
+  // 1.7.4 : lecteur PDF avec des annotations pas encore enregistrées : demander avant de fermer
+  let wvu = ''; try { wvu = tab.wv?.getURL?.() || ''; } catch {}
+  if (!force && !tab.moved && tab.wv && /^dryae:\/\/pdf\//.test(wvu || tab.url || '')) {
+    let asked = false;
+    Promise.race([tab.wv.executeJavaScript('!!(window.PDFViewerApplication && PDFViewerApplication._annotationStorageModified)'), new Promise(r => setTimeout(() => r(false), 800))])
+      .catch(() => false).then(async mod => {
+        if (!mod) return closeTab(tab, true);
+        asked = true;
+        const r = await askBox({ title: T('Annotations non enregistrées'), text: T('Ce PDF a des annotations (surlignages, notes, dessins…) qui ne sont pas encore enregistrées. Elles sont gardées par la sauvegarde automatique : DrYAE proposera de les récupérer à la prochaine ouverture.'), buttons: [{ v: 'close', label: T('Fermer quand même'), danger: true }], cancel: T('Ne pas fermer') });
+        if (r) { try { await Promise.race([tab.wv.executeJavaScript('window.dryaePdf && dryaePdf.autosaveTick && dryaePdf.autosaveTick(true)'), new Promise(ok => setTimeout(ok, 3000))]); } catch {} closeTab(tab, true); }
+      });
+    return;
+  }
   const i = tabs.indexOf(tab);
   if (tab.url && !tab.moved) { closedTabs.push({ url: tab.url, title: tab.title, fav: tab.fav, incognito: tab.incognito }); if (closedTabs.length > 25) closedTabs.shift(); B.call('br:closed', closedTabs.filter(c => !c.incognito)); }
   saveSession();

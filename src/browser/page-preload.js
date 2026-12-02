@@ -2153,12 +2153,14 @@ function pageFeatures() {
   // 1.7.4 : lecteur PDF de DrYAE : ses outils (menu « Outils ») demandent ici ce qu'ils ne peuvent pas faire seuls.
   // Seulement dans ce lecteur, seulement ces demandes ; DrYAE vérifie aussi de son côté que la demande vient du lecteur.
   if (TOP && CFG.doc === 'pdf' && /^dryae:\/\/pdf\//.test(location.href)) {
-    const OPS = new Set(['ocr', 'searchable', 'clipImage', 'clipText', 'saveImages', 'fromImages', 'compress', 'protect', 'edit', 'asComic', 'opened', 'pos']);
+    const OPS = new Set(['ocr', 'searchable', 'clipImage', 'clipText', 'saveImages', 'fromImages', 'compress', 'protect', 'edit', 'asComic', 'opened', 'pos',
+      'pages', 'merge', 'redact', 'clean', 'props', 'unlock', 'stamp', 'exportText', 'commentsExport', 'commentsImport', 'a11y', 'pickPdf', 'pickFolderPdfs', 'autosave', 'autosaveCheck', 'autosaveOpen', 'openVersion']);
     addEventListener('message', async ev => {
       const d = ev.data; if (ev.source !== window || !d || typeof d.dryaePdfReq !== 'number' || typeof d.op !== 'string') return;
       const reply = (ok, val, err) => window.postMessage({ dryaePdfRes: d.dryaePdfReq, ok, val, err }, '*');
       try {
         if (d.op === 'strings') return reply(true, CFG.pdfStr || {});
+        if (d.op === 'taken') return reply(true, CFG.pdfKeys || []); // raccourcis déjà pris par DrYAE (personnalisés)
         if (d.op === 'scan') { if (!CFG.scan) throw new Error(pt('Le Traducteur de scans est désactivé')); scan ? scanStop() : scanStart(); return reply(true, !!scan); }
         if (!OPS.has(d.op)) throw new Error('?');
         reply(true, await ipcRenderer.invoke('pdf:' + d.op, d.arg));

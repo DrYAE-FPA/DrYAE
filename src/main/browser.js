@@ -888,6 +888,8 @@ class WebBrowser {
       const k = String(i.key || '').toLowerCase(), c = i.control || i.meta;
       // dans les pages internes, Ctrl+F et Ctrl+A restent à la page (recherche et sélection de la liste)
       if (pages.isPageUrl(wc.getURL()) && c && !i.shift && ['f', 'a'].includes(k)) return;
+      // 1.7.4 : dans le lecteur PDF, Ctrl+K ouvre la palette des outils du lecteur
+      if (c && !i.shift && !i.alt && k === 'k' && /^dryae:\/\/pdf\//.test(wc.getURL())) return;
       const fkey = /^f(1|3|5|6|11|12)$/.test(k) || (/^f[89]$/.test(k) && !i.alt);
       const plain = ['t', 'n', 'w', 'p', 'l', 'k', 'e', 'f', 'g', 'j', 'h', 'd', 'r', 's', 'u', 'm', 'tab', 'pageup', 'pagedown', 'f4', 'f5', '+', '=', '-', '0', '/'];
       const withShift = ['t', 'n', 'p', 'o', 'a', 'x', 'y', 'i', 'q', 'r', 'g', 'b', 'd', 'e', 's', 'l', 'u', 'delete', 'tab', 'pageup', 'pagedown'];
@@ -1710,7 +1712,7 @@ class WebBrowser {
     ipcMain.handle('br:pdfComic', (e, url) => this.pdfAsComic(url, e.sender));
     // 1.7.4 : outils du lecteur PDF, documents récents et recherche dans tous les PDF
     require('./pdftools')({ win: () => this.win, open: (url, from) => this.open(url, { from }), library: L(), asComic: (u, from, page) => this.pdfAsComic(u, from, page),
-      ocr: (img, owner) => require('./ocr-pool').readBubbles(img, {}, owner) });
+      ocr: (img, owner, opts) => require('./ocr-pool').readBubbles(img, opts || {}, owner) });
     ipcMain.handle('br:docOpen', (e, u, page) => {
       u = String(u || ''); if (!/^(https?|file):/i.test(u) && path.isAbsolute(u)) u = require('url').pathToFileURL(u).href; // résultat de recherche : chemin du fichier
       if (/^(https?|file):/i.test(u)) this.open(u.replace(/#.*$/, '') + (page > 1 ? '#page=' + (page | 0) : ''), { from: e.sender }); return true;
@@ -2076,7 +2078,7 @@ class WebBrowser {
         // 1.7.4 : outils du lecteur (menu « Outils ») dans la langue de DrYAE ; traducteur de scans sur les pages du PDF
         // (« Traduire la page ») et traduction d'une sélection de texte
         const sc = B.scan || {}, t = B.translate || {};
-        e.returnValue = { pt: Object.fromEntries(keys.map(k => [k, T(k)])), pdfStr: Object.fromEntries(require('./pdf-strings.json').map(k => [k, T(k)])), internal: false, doc: 'pdf', lang: this.settings.get().lang, capture: false, pip: null,
+        e.returnValue = { pt: Object.fromEntries(keys.map(k => [k, T(k)])), pdfStr: Object.fromEntries(require('./pdf-strings.json').map(k => [k, T(k)])), pdfKeys: (B.keyList || []).map(x => String(x.c || '')).filter(Boolean), internal: false, doc: 'pdf', lang: this.settings.get().lang, capture: false, pip: null,
           translate: this.modOn('translate') ? { selection: t.selection || 'button', off: false, hideSame: t.hideSame !== false, delay: Math.max(0, Math.min(3000, +t.delay || 0)), target: target(), second: t.second || '', pageAuto: false } : null,
           scan: this.modOn('scan') ? { auto: false, font: sc.font || 'auto', icons: sc.icons !== false, minSize: 250 } : null, hides: [], marks: [], speed: 1, a11y: {}, reader: {}, dataSaver: false, cookieRefuse: false,
           lights: this.modOn('lights') ? { ...l, global: !!this.lightsGlobal, night: (l.nightHosts || []).includes(host) || this.nightBySchedule(host), nightOff: (l.nightExcept || []).includes(host) } : null };

@@ -67,7 +67,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   });
   ok('hors connexion : « En attente d\'internet », puis envoyé quand la connexion revient', q.r1.queued && q.st1 === 'queued' && q.n === 1 && q.st2 === 'sent', q);
 
-  // 4) suivi : réponse lue sur GitHub, puis « Corrigé dans la 1.7.4 »
+  // 4) suivi : réponse lue sur GitHub, puis « Corrigé dans la 9.9.9 »
   const t1 = await M(async R => {
     const x = R.list.find(y => y.section === 'downloads');
     global.__gh.issues = [{ number: 42, title: `[${x.code}] [Téléchargements] essai`, html_url: 'https://github.com/DrYAE-FPA/DrYAE/issues/42', user: { login: 'quelquun' }, comments: 1, state: 'open', labels: [], body: 'Signature : ' + x.sig }];
@@ -79,11 +79,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const t2 = await M(async R => {
     const x = R.list.find(y => y.issue === 42);
     global.__gh.issues[0].state = 'closed'; global.__gh.issues[0].state_reason = 'completed'; global.__gh.issues[0].comments = 2;
-    global.__gh.comments['42'].push({ user: { login: 'DrYAE-FPA' }, created_at: new Date().toISOString(), body: 'Corrigé dans la 1.7.4.' });
+    global.__gh.comments['42'].push({ user: { login: 'DrYAE-FPA' }, created_at: new Date().toISOString(), body: 'Corrigé dans la 9.9.9.' });
     R._iss = null; await R.check(true); const y = R.get(x.id); const v = R.view().list.find(z => z.id === x.id);
     return { st: y.state, fixedIn: y.fixedIn, here: v.fixedHere };
   });
-  ok('signalement fermé : « Corrigé dans la 1.7.4 » (mise à jour à venir)', t2.st === 'fixed' && t2.fixedIn === '1.7.4' && t2.here === false, t2);
+  ok('signalement fermé : « Corrigé dans la 9.9.9 » (mise à jour à venir)', t2.st === 'fixed' && t2.fixedIn === '9.9.9' && t2.here === false, t2);
 
   // 4 bis) le créateur de DrYAE répond depuis le même compte que le signalement : la réponse et la version comptent
   const t3 = await M(async R => {

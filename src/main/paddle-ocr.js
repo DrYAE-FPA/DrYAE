@@ -540,7 +540,37 @@ function splitProse(g) {
 
 // lit une image et renvoie les bulles de texte (coordonnées en pixels de l'image)
 // opts.model : modèle supplémentaire imposé ('korean'…) ; sinon « auto » essaie aussi les modèles installés
+// 1.7.4 : page de document (PDF scanné, cours photographié) : chaque ligne lue telle quelle, à sa place, avec sa note
+// de confiance — sans les règles des bandes dessinées (bulles, bruitages, titres tournés)
+async function readLines(img) {
+  await load();
+  const { width: W, height: H } = img;
+  let boxes = [];
+  if (H > W * 1.9) {
+    const step = Math.round(W * 1.3), over = Math.round(W * 0.15);
+    for (let y = 0; y < H; y += step) {
+      const y0 = Math.max(0, y - over), y1 = Math.min(H, y + step + over);
+      const part = { width: W, height: y1 - y0, data: img.data.subarray(y0 * W * 4, y1 * W * 4) };
+      for (const b of await detect(part, 2560)) boxes.push({ ...b, y0: b.y0 + y0, y1: b.y1 + y0 });
+    }
+    boxes.sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0));
+    boxes = boxes.filter((b, i) => !boxes.slice(0, i).some(a => { const ix = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), iy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0); return ix > 0 && iy > 0 && ix * iy > 0.5 * (b.x1 - b.x0) * (b.y1 - b.y0); }));
+  } else boxes = await detect(img, 2560);
+  const out = [];
+  for (const b of boxes) {
+    if (b.x1 - b.x0 < 6 || b.y1 - b.y0 < 6) continue;
+    let r = await recognize(img, b, null);
+    if (r.score < 0.85) { const r2 = await recognize(img, b, null, true); if (r2.score > r.score + 0.02) r = r2; }
+    const t = r.text.trim(); if (!t || r.score < 0.3) continue;
+    out.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, text: t, score: r.score, parts: [t], boxes: [[b.x0, b.y0, b.x1, b.y1]] });
+  }
+  // ordre de lecture : lignes de haut en bas, puis de gauche à droite sur une même ligne
+  out.sort((a, b) => { const ha = a.y1 - a.y0, same = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) < Math.min(ha, b.y1 - b.y0) * 0.5; return same ? a.x0 - b.x0 : a.y0 - b.y0; });
+  return out;
+}
+
 async function readBubbles(img, opts = {}) {
+  if (opts.doc) return readLines(img);
   await load();
   const { width: W, height: H } = img;
   let boxes = [];
@@ -820,5 +850,5 @@ function panelsOf(img) {
   return out.length > 1 ? out : null;
 }
 
-module.exports = { detect, recognize, readBubbles, SFX, load, EXTRA, EXTRA_OF, installed, download, removeModel, setDir, splitProse };
+module.exports = { detect, recognize, readBubbles, readLines, SFX, load, EXTRA, EXTRA_OF, installed, download, removeModel, setDir, splitProse };
 module.exports.ringBg = ringBg; module.exports.rotate90 = rotate90;

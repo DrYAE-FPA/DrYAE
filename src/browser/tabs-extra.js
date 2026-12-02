@@ -202,7 +202,7 @@ document.addEventListener('focusin', e => {
   if (t && t !== cur && t === cur.split) select(t);
 });
 const _closeTab = closeTab;
-closeTab = function (tab) { if (tab.split) unsplit(tab); _closeTab(tab); drawGroups(); };
+closeTab = function (tab, force) { if (tab.split) unsplit(tab); _closeTab(tab, force); drawGroups(); };
 
 // ---------------------------------------------------------------- recherche dans les onglets (Ctrl+Maj+A)
 function tabSearch() {
@@ -567,7 +567,10 @@ async function drawLib(body) {
     : `<p class="hint">${esc(T('Ouvrez une BD, un manga ou un livre, ou ajoutez le dossier où vous les rangez : ils apparaîtront ici avec leur couverture, et DrYAE retiendra où vous vous êtes arrêté.'))}</p>`}
     ${LIB.folders.length ? `<h4 style="margin-top:10px">${esc(T('Dossiers'))}</h4>${LIB.folders.map(p => `<div class="lib-row"><span class="grow notr" title="${esc(p)}">${esc(p)}</span><button class="icon-btn" data-la="rmfolder" data-p="${esc(p)}" title="${esc(T('Retirer ce dossier de la bibliothèque (les fichiers ne sont pas supprimés)'))}">${ic('x')}</button></div>`).join('')}` : ''}`;
   const sel = body.querySelector('#libF'); if (sel) { sel.value = F.f; sel.onchange = () => { F.f = sel.value; drawSide(); }; }
-  const dq = body.querySelector('#docQ'); if (dq) dq.onkeydown = async ev => {
+  const dq = body.querySelector('#docQ');
+  // 1.7.4 : le mot effacé ne revient plus (gardé seulement tant qu'il est dans la case)
+  if (dq) dq.oninput = () => { F.dq = dq.value; if (!dq.value.trim() && F.hits) { F.hits = null; drawSide(); setTimeout(() => body.querySelector('#docQ')?.focus(), 0); } };
+  if (dq) dq.onkeydown = async ev => {
     if (ev.key !== 'Enter') return; F.dq = dq.value.trim(); if (F.dq.length < 2) { F.hits = null; return drawSide(); }
     toast(T('Recherche dans vos PDF…')); F.hits = await B.call('br:docSearch', F.dq).catch(() => []); drawSide();
   };

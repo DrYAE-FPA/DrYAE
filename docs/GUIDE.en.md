@@ -193,6 +193,17 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Dimmed lights**: 1 click on the bulb dims or restores, 2 clicks open the settings. The veil follows the window size.
 - **Reports**: a problem detected by DrYAE comes with a description already written and three short questions to fill in.
 
+## 5a++++. PDF reader and My library (1.7.4)
+
+- **PDFs on your computer** open in DrYAE's PDF reader. At the top right, the **"Tools ▾"** button gathers every tool; **Ctrl+K** finds a tool by its name ("merge", "voice"…).
+- **View**: **Dark**, **Sepia** or **Theme** pages (only the background and the text change, images keep their colors), **Invert colors**, **Continuous / Single page / Two pages / Book** layout (remembered for each PDF), **Trim white margins**, **Reading mode** (text put back into paragraphs, A− / A+), **Read aloud** (Windows voices, highlighted sentence, speed).
+- **Translate, read, compare**: **Translate the page** (the Scan translator, page by page); select a sentence to translate it; **Make text searchable** for a scanned PDF (all pages, some pages or every PDF in a folder; image cleaned and straightened; doubtful words checked); **Copy an area** (text or image); **Compare with another version** (added words in green, removed in red, list of changes); **Measure** a distance or an area (with a scale for plans).
+- **Edit and save** (always a new PDF, next to the original): **Edit a text** (the old text is hidden, not erased); **Erase permanently** (the black areas really remove what is underneath, then DrYAE checks); **Organize pages** (blank page, pages from another PDF, extract, split); **Merge** (one bookmark per file); **Header, footer, watermark, page numbers**; **Save as images**; **Create a PDF from images**; **Export text** (Word with headings, or plain text); **Reduce size**; **Protect with a password**.
+- **Document**: **Properties** (title, author, language…), **PDF permissions** (what is forbidden; lifted only with the owner password), **Clean** before sending, **Export / import comments**, **Check accessibility**.
+- **Reader**: **History** (go back to an action, reopen a saved version), **Read as a comic**, **Keyboard shortcuts** (those already used by DrYAE are refused). A protected PDF: DrYAE asks for its password once, and the saved file stays protected.
+- **Backup copy**: your annotations are kept every minute. If you close an annotated PDF without saving it, DrYAE warns you and offers to recover them the next time it opens.
+- **My library** (formerly "My comics"): **Recent documents** reopened at the right page, **Search a word in my PDFs**, **Images → PDF**. Settings → **"Open PDFs from My library with"**: PDF reader or comic reader; in the comic reader, 📄 goes back to the PDF reader at the same page.
+
 ## 5b. Accessibility
 Settings → **Accessibility**: DrYAE text size (up to 200%), **high contrast** (or as Windows), **easy reading** (simple font and wider letter spacing, helpful for dyslexia), **reduce animations**, **simple mode** (only the essential buttons). Everything also works from the keyboard: Tab, arrows, Esc, F6 (address bar → buttons → page), Alt+F (menu). DrYAE works with screen readers (NVDA, Narrator). Your own shortcuts: Settings → **Keyboard shortcuts**.
 
@@ -239,7 +250,7 @@ Press **F1** to open this guide inside DrYAE; the full list of shortcuts is at t
 
 **Download manager (Windows shortcuts):** Ctrl+A (select all) · Ctrl+click / Shift+click · arrows and Shift+arrows · Home / End · Enter (open) · Space (pause/resume) · F2 (rename) · Del (remove from list) · Shift+Del (delete permanently) · Ctrl+Z (undo remove) · Ctrl+C (copy the file) · Ctrl+Shift+C (copy path) · Ctrl+V (paste a link) · Alt+Enter (properties) · Alt+Shift+P (details pane) · Ctrl+Shift+2…8 (views) · F3 / Ctrl+F (search) · F5 (refresh) · Ctrl+E (folder) · Ctrl+N (add link) · Ctrl+T (torrent) · Ctrl+O (.torrent file) · Ctrl+B (browser) · Esc.
 
-**Browser (standard shortcuts):** Ctrl+T · Ctrl+Shift+P (private tab) · Ctrl+W · Ctrl+Shift+T (reopen closed tab) · Ctrl+Tab · Ctrl+1…9 · Ctrl+L / F6 · Ctrl+K (command palette) · Ctrl+F / F3 · F5 / Ctrl+R · Alt+←/→ · Ctrl+D · Ctrl+H · Ctrl+J (download manager) · Ctrl+Shift+Y (detected files) · Ctrl+P · Ctrl+S · Ctrl+U · Ctrl+M (mute) · Ctrl+ +/−/0 · F11 · F12 · Ctrl+Shift+Del · Ctrl+Shift+Q.
+**Browser (standard shortcuts):** Ctrl+T · Ctrl+Shift+P (private tab) · Ctrl+W · Ctrl+Shift+T (reopen closed tab) · Ctrl+Tab · Ctrl+1…9 · Ctrl+L / F6 · Ctrl+K (command palette; in a PDF: find a reader tool) · Ctrl+F / F3 · F5 / Ctrl+R · Alt+←/→ · Ctrl+D · Ctrl+H · Ctrl+J (download manager) · Ctrl+Shift+Y (detected files) · Ctrl+P · Ctrl+S · Ctrl+U · Ctrl+M (mute) · Ctrl+ +/−/0 · F11 · F12 · Ctrl+Shift+Del · Ctrl+Shift+Q.
 
 ## Responsible use
 Only download content you have the right to copy: your own files, free content, or content you are allowed to download. Follow the terms of service of the sites you visit.

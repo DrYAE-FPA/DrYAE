@@ -61,3 +61,54 @@ body.dy-invert #viewer .canvasWrapper { filter: invert(1) hue-rotate(180deg); }
 .dy-read .tools { position: sticky; top: 0; display: flex; justify-content: flex-end; gap: 6px; padding: 6px 10px; background: inherit; border-bottom: 1px solid rgba(128,128,128,.2); }
 .dy-read .tools button { border: 1px solid rgba(128,128,128,.4); background: none; color: inherit; border-radius: 5px; padding: 3px 10px; font: 12px system-ui; cursor: pointer; }
 .dy-toast { position: fixed; z-index: 100003; left: 50%; top: 46px; transform: translateX(-50%); background: #222; color: #fff; padding: 8px 14px; border-radius: 7px; font: 13px system-ui; max-width: 80vw; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+
+/* 1.7.4 : calques sur les pages (comparaison, zones à effacer, mesures) */
+.dy-ov { position: absolute; pointer-events: none; z-index: 6; }
+.dy-ov > div { position: absolute; }
+.dy-red { background: #000; outline: 2px solid #d33; }
+.dy-ins { background: rgba(34, 170, 80, .32); border-bottom: 2px solid #1e9e4a; }
+.dy-del { width: 4px; margin-left: -3px; background: #e03131; border-radius: 2px; box-shadow: 0 0 0 1px #fff; pointer-events: auto; cursor: help; }
+.dy-meas { inset: 0; }
+.dy-meas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dy-meas polyline, .dy-meas polygon { fill: rgba(59,108,246,.15); stroke: #3b6cf6; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.dy-meas polyline { fill: none; }
+.dy-meas.draft polyline { stroke-dasharray: 5 4; }
+.dy-meas span { position: absolute; transform: translate(-50%, -130%); background: #3b6cf6; color: #fff; font: 12px system-ui; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+#viewerContainer.dy-measuring .page { cursor: crosshair; }
+.dy-mtip { position: fixed; z-index: 100002; top: 44px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 6px 10px; border-radius: 7px; font: 12.5px system-ui; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 92vw; }
+.dy-mtip button { background: #444; color: #fff; border: 0; border-radius: 4px; padding: 3px 8px; font: 12px system-ui; cursor: pointer; }
+
+/* palette des outils */
+.dy-pal { align-items: flex-start; padding-top: 12vh; }
+.dy-pal .box { width: min(560px, 92vw); padding: 10px; }
+.dy-pal .q { width: 100%; box-sizing: border-box; font: 15px system-ui; padding: 9px 10px; border-radius: 6px; border: 1px solid rgba(128,128,128,.5); background: transparent; color: inherit; }
+.dy-pal .list { max-height: 50vh; overflow: auto; margin-top: 6px; }
+.dy-dlg button.it { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; background: none; color: inherit; text-align: left; padding: 6px 8px; border-radius: 5px; font: 13px system-ui; cursor: pointer; }
+.dy-dlg button.it:hover, .dy-dlg button.it.sel { background: rgba(80,120,255,.16); }
+.dy-dlg button.it kbd { opacity: .6; font: 11px system-ui; }
+.dy-dlg button.it.undone { opacity: .5; text-decoration: line-through; }
+.dy-hist h4 { margin: 10px 0 4px; font-size: 12px; opacity: .7; }
+.dy-warn { color: #d33; font-size: 12px; min-height: 1em; margin: 4px 0; }
+.dy-verif { max-height: 50vh; overflow: auto; }
+.dy-verif input.meh { border-color: #e8a33d; background: rgba(232,163,61,.08); }
+.dy-verif input.bad { border-color: #e03131; background: rgba(224,49,49,.08); }
+.dy-dlg label.ck { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+.dy-dlg input[type=text] { margin-top: 2px; }
+.dy-dlg td input[type=text] { width: 100%; }
+
+/* sommaire : recherche ; miniatures : taille */
+.dy-osearch { position: sticky; top: 0; padding: 4px; background: var(--sidebar-bg-color, inherit); z-index: 1; }
+.dy-osearch input { width: 100%; box-sizing: border-box; font: 12px system-ui; padding: 4px 6px; border-radius: 4px; border: 1px solid rgba(128,128,128,.5); background: transparent; color: inherit; }
+.dy-thumbsize { display: flex; gap: 6px; align-items: center; padding: 4px 8px; font: 11px system-ui; opacity: .85; }
+.dy-thumbsize input { flex: 1; }
+#thumbnailsView .thumbnail { zoom: var(--dy-thumb, 1); }
+
+/* comparaison : liste des changements */
+.dy-cmp-panel { position: fixed; z-index: 99998; right: 10px; top: 44px; bottom: 14px; width: 300px; display: flex; flex-direction: column; background: var(--doorhanger-bg-color, #fff); color: var(--main-color, #000); border: 1px solid rgba(128,128,128,.35); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.25); font: 12.5px system-ui; }
+.dy-cmp-panel .hd { padding: 8px 30px 8px 10px; border-bottom: 1px solid rgba(128,128,128,.25); position: relative; }
+.dy-cmp-panel .hd .x { position: absolute; right: 6px; top: 6px; border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; }
+.dy-cmp-panel .note { opacity: .7; }
+.dy-cmp-panel .ls { overflow: auto; padding: 4px; }
+.dy-cmp-panel button.it { display: flex; width: 100%; justify-content: space-between; gap: 6px; border: 0; background: none; color: inherit; text-align: left; padding: 5px 6px; border-radius: 4px; cursor: pointer; font: 12px system-ui; }
+.dy-cmp-panel button.it:hover { background: rgba(80,120,255,.14); }
+.dy-cmp-panel button.add span { color: #1e9e4a; } .dy-cmp-panel button.del span { color: #e03131; text-decoration: line-through; }

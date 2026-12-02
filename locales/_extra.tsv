@@ -2249,3 +2249,230 @@ Le lecteur choisi par défaut pour les PDF. Pour un fichier, vous pouvez changer
 Le lecteur PDF (documents, cours)	The PDF reader (documents, courses)	El lector PDF (documentos, cursos)	O leitor de PDF (documentos, cursos)	PDF-читалке (документы, курсы)	قارئ PDF (مستندات، دروس)
 Le lecteur de BD (bandes dessinées, mangas)	The comic reader (comics, manga)	El lector de cómics (cómics, mangas)	O leitor de BD (banda desenhada, mangás)	Читалке комиксов (комиксы, манга)	قارئ القصص المصورة (قصص مصورة، مانغا)
 Aucune photo à alléger dans ce PDF : il est déjà léger	No photos to make lighter in this PDF: it is already small	No hay fotos que aligerar en este PDF: ya es ligero	Não há fotos para aliviar neste PDF: já é leve	В этом PDF нет фотографий для облегчения: он уже лёгкий	لا توجد صور لتخفيفها في ملف PDF هذا: إنه خفيف بالفعل
+{0} — page {1}/{2} (cliquez pour arrêter)	{0} — page {1}/{2} (click to stop)	{0} — página {1}/{2} (haz clic para detener)	{0} — página {1}/{2} (clique para parar)	{0} — страница {1}/{2} (нажмите, чтобы остановить)	{0} — الصفحة {1}/{2} (انقر للإيقاف)
+{0} commentaire(s) ajouté(s)	{0} comment(s) added	{0} comentario(s) añadido(s)	{0} comentário(s) adicionado(s)	Добавлено комментариев: {0}	تمت إضافة {0} تعليق
+{0} commentaire(s) exporté(s)	{0} comment(s) exported	{0} comentario(s) exportado(s)	{0} comentário(s) exportado(s)	Экспортировано комментариев: {0}	تم تصدير {0} تعليق
+{0} contrôle(s) réussi(s) sur {1}.	{0} of {1} check(s) passed.	{0} de {1} comprobación(es) superada(s).	{0} de {1} verificação(ões) aprovada(s).	Пройдено проверок: {0} из {1}.	نجح {0} من {1} فحص.
+{0} est déjà utilisé par « {1} ».	{0} is already used by “{1}”.	{0} ya lo usa «{1}».	{0} já é usado por «{1}».	{0} уже используется для «{1}».	{0} مستخدم بالفعل لـ «{1}».
+{0} est déjà utilisé par DrYAE. Choisissez une autre combinaison (par exemple avec Alt).	{0} is already used by DrYAE. Choose another combination (for example with Alt).	DrYAE ya usa {0}. Elige otra combinación (por ejemplo con Alt).	{0} já é usado pelo DrYAE. Escolha outra combinação (por exemplo com Alt).	{0} уже используется DrYAE. Выберите другое сочетание (например, с Alt).	{0} مستخدم بالفعل في DrYAE. اختر تركيبة أخرى (مثلاً مع Alt).
+{0} fichier(s) enregistré(s)	{0} file(s) saved	{0} archivo(s) guardado(s)	{0} ficheiro(s) guardado(s)	Сохранено файлов: {0}	تم حفظ {0} ملف
+{0} ligne(s) lue(s) avec un doute (en orange, les plus douteuses en rouge). Corrigez-les si besoin : DrYAE retient vos corrections de mots pour les prochaines fois.	{0} line(s) read with some doubt (orange; the most doubtful in red). Correct them if needed: DrYAE remembers your word corrections for next time.	{0} línea(s) leída(s) con dudas (en naranja, las más dudosas en rojo). Corrígelas si hace falta: DrYAE recuerda tus correcciones de palabras para la próxima vez.	{0} linha(s) lida(s) com dúvida (a laranja, as mais duvidosas a vermelho). Corrija-as se necessário: o DrYAE lembra-se das suas correções de palavras para a próxima vez.	Строк, прочитанных с сомнением: {0} (оранжевые; самые сомнительные — красные). Исправьте при необходимости: DrYAE запомнит ваши исправления слов.	{0} سطر قُرئ مع شك (بالبرتقالي، والأكثر شكًا بالأحمر). صحّحها إن لزم: يتذكر DrYAE تصحيحاتك للكلمات في المرات القادمة.
+{0} mot(s) ajouté(s) en vert, {1} supprimé(s) en rouge	{0} word(s) added in green, {1} removed in red	{0} palabra(s) añadida(s) en verde, {1} eliminada(s) en rojo	{0} palavra(s) adicionada(s) a verde, {1} removida(s) a vermelho	Добавлено слов: {0} (зелёным), удалено: {1} (красным)	{0} كلمة مضافة بالأخضر، {1} محذوفة بالأحمر
+{0} PDF rendu(s) cherchable(s) dans le dossier ({1} ligne(s) de texte)	{0} PDF(s) made searchable in the folder ({1} line(s) of text)	{0} PDF hecho(s) buscable(s) en la carpeta ({1} línea(s) de texto)	{0} PDF tornado(s) pesquisável(eis) na pasta ({1} linha(s) de texto)	PDF в папке, ставших доступными для поиска: {0} (строк текста: {1})	تم جعل {0} ملف PDF قابلاً للبحث في المجلد ({1} سطر من النص)
+{0} zone(s) choisie(s).	{0} area(s) selected.	{0} zona(s) elegida(s).	{0} zona(s) escolhida(s).	Выбрано областей: {0}.	تم اختيار {0} منطقة.
+{n} = numéro de la page, {N} = nombre de pages, {date} = date du jour. Un nouveau PDF est enregistré.	{n} = page number, {N} = number of pages, {date} = today's date. A new PDF is saved.	{n} = número de página, {N} = número de páginas, {date} = fecha de hoy. Se guarda un PDF nuevo.	{n} = número da página, {N} = número de páginas, {date} = data de hoje. É guardado um novo PDF.	{n} — номер страницы, {N} — число страниц, {date} — сегодняшняя дата. Сохраняется новый PDF.	{n} = رقم الصفحة، {N} = عدد الصفحات، {date} = تاريخ اليوم. يُحفظ ملف PDF جديد.
+↑ ↓ pour choisir, Entrée pour lancer, Échap pour fermer	↑ ↓ to choose, Enter to run, Esc to close	↑ ↓ para elegir, Intro para ejecutar, Esc para cerrar	↑ ↓ para escolher, Enter para executar, Esc para fechar	↑ ↓ — выбрать, Enter — запустить, Esc — закрыть	↑ ↓ للاختيار، Enter للتشغيل، Esc للإغلاق
+à droite	on the right	a la derecha	à direita	справа	يمينًا
+à gauche	on the left	a la izquierda	à esquerda	слева	يسارًا
+Actions sur ce PDF (annotations)	Actions on this PDF (annotations)	Acciones en este PDF (anotaciones)	Ações neste PDF (anotações)	Действия с этим PDF (аннотации)	الإجراءات على ملف PDF هذا (التعليقات التوضيحية)
+ajout	added	añadido	adicionado	добавление	إضافة
+Ajouter des commentaires	Add comments	Añadir comentarios	Adicionar comentários	Добавлять комментарии	إضافة تعليقات
+Ajouter une zone	Add an area	Añadir una zona	Adicionar uma zona	Добавить область	إضافة منطقة
+Annotations non enregistrées	Unsaved annotations	Anotaciones sin guardar	Anotações não guardadas	Несохранённые аннотации	تعليقات توضيحية غير محفوظة
+Appliquer	Apply	Aplicar	Aplicar	Применить	تطبيق
+Après la page (0 = au début)	After page (0 = at the start)	Después de la página (0 = al principio)	Depois da página (0 = no início)	После страницы (0 — в начало)	بعد الصفحة (0 = في البداية)
+au centre	in the center	en el centro	ao centro	по центру	في الوسط
+Aucun outil ne correspond	No matching tool	Ninguna herramienta coincide	Nenhuma ferramenta corresponde	Нет подходящих инструментов	لا توجد أداة مطابقة
+Aucune action pour l'instant.	No actions yet.	Ninguna acción por ahora.	Nenhuma ação por agora.	Пока нет действий.	لا توجد إجراءات حتى الآن.
+Aucune différence de texte.	No text differences.	Ninguna diferencia de texto.	Nenhuma diferença de texto.	Различий в тексте нет.	لا توجد اختلافات في النص.
+Aucune version enregistrée.	No saved versions.	Ninguna versión guardada.	Nenhuma versão guardada.	Нет сохранённых версий.	لا توجد نسخ محفوظة.
+Auteur	Author	Autor	Autor	Автор	المؤلف
+autorisé	allowed	permitido	permitido	разрешено	مسموح
+Ce PDF a des restrictions fixées par son auteur :	This PDF has restrictions set by its author:	Este PDF tiene restricciones fijadas por su autor:	Este PDF tem restrições definidas pelo seu autor:	У этого PDF есть ограничения, заданные автором:	لهذا الملف قيود وضعها مؤلفه:
+Ce PDF n'a aucune restriction.	This PDF has no restrictions.	Este PDF no tiene ninguna restricción.	Este PDF não tem restrições.	У этого PDF нет ограничений.	لا توجد قيود على هذا الملف.
+Ce PDF n'a pas de commentaires	This PDF has no comments	Este PDF no tiene comentarios	Este PDF não tem comentários	В этом PDF нет комментариев	لا يحتوي ملف PDF هذا على تعليقات
+Chercher dans le sommaire…	Search the outline…	Buscar en el índice…	Pesquisar no índice…	Поиск в оглавлении…	البحث في الفهرس…
+Chercher un outil (Ctrl+K)	Find a tool (Ctrl+K)	Buscar una herramienta (Ctrl+K)	Procurar uma ferramenta (Ctrl+K)	Найти инструмент (Ctrl+K)	البحث عن أداة (Ctrl+K)
+Chercher un outil…	Find a tool…	Buscar una herramienta…	Procurar uma ferramenta…	Найти инструмент…	البحث عن أداة…
+Cliquez le début puis la fin de la distance. Échap pour arrêter.	Click the start, then the end of the distance. Esc to stop.	Haz clic en el inicio y luego en el final de la distancia. Esc para parar.	Clique no início e depois no fim da distância. Esc para parar.	Щёлкните начало, затем конец отрезка. Esc — остановить.	انقر على البداية ثم النهاية. Esc للإيقاف.
+Cliquez les coins de la surface, double-clic pour finir. Échap pour arrêter.	Click the corners of the area, double-click to finish. Esc to stop.	Haz clic en las esquinas de la superficie, doble clic para terminar. Esc para parar.	Clique nos cantos da superfície, duplo clique para terminar. Esc para parar.	Щёлкайте углы площади, двойной щелчок — завершить. Esc — остановить.	انقر على زوايا المساحة، ونقرة مزدوجة للإنهاء. Esc للإيقاف.
+Cliquez une action pour revenir à ce moment-là (Ctrl+Z et Ctrl+Y marchent aussi).	Click an action to go back to that moment (Ctrl+Z and Ctrl+Y work too).	Haz clic en una acción para volver a ese momento (Ctrl+Z y Ctrl+Y también funcionan).	Clique numa ação para voltar a esse momento (Ctrl+Z e Ctrl+Y também funcionam).	Щёлкните действие, чтобы вернуться к этому моменту (Ctrl+Z и Ctrl+Y тоже работают).	انقر على إجراء للعودة إلى تلك اللحظة (يعمل Ctrl+Z وCtrl+Y أيضًا).
+Commencer à la page	Start at page	Empezar en la página	Começar na página	Начать со страницы	البدء من الصفحة
+Comparaison	Comparison	Comparación	Comparação	Сравнение	المقارنة
+Comparaison…	Comparing…	Comparando…	A comparar…	Сравнение…	جارٍ المقارنة…
+Comparer avec une autre version	Compare with another version	Comparar con otra versión	Comparar com outra versão	Сравнить с другой версией	المقارنة مع نسخة أخرى
+Continu	Continuous	Continuo	Contínuo	Непрерывно	متواصل
+Continuer	Continue	Continuar	Continuar	Продолжить	متابعة
+Copie sans restrictions enregistrée	Copy without restrictions saved	Copia sin restricciones guardada	Cópia sem restrições guardada	Копия без ограничений сохранена	تم حفظ نسخة بلا قيود
+Copier le texte et les images	Copy text and images	Copiar el texto y las imágenes	Copiar o texto e as imagens	Копировать текст и изображения	نسخ النص والصور
+correspond en vrai à	equals in reality	equivale en realidad a	corresponde na realidade a	соответствует в реальности	يساوي في الواقع
+Corriger le titre et la langue…	Fix the title and language…	Corregir el título y el idioma…	Corrigir o título e o idioma…	Исправить название и язык…	تصحيح العنوان واللغة…
+couleur	color	color	cor	цвет	اللون
+Des annotations faites sur ce PDF le {0} n'ont pas été enregistrées (DrYAE s'est fermé ou l'onglet a été fermé). Les récupérer ?	Annotations made on this PDF on {0} were not saved (DrYAE or the tab was closed). Recover them?	Las anotaciones hechas en este PDF el {0} no se guardaron (DrYAE o la pestaña se cerraron). ¿Recuperarlas?	As anotações feitas neste PDF em {0} não foram guardadas (o DrYAE ou o separador foi fechado). Recuperá-las?	Аннотации, сделанные в этом PDF {0}, не были сохранены (DrYAE или вкладка были закрыты). Восстановить их?	لم تُحفظ التعليقات التوضيحية التي أُضيفت إلى هذا الملف في {0} (أُغلق DrYAE أو علامة التبويب). هل تريد استعادتها؟
+Dessin	Drawing	Dibujo	Desenho	Рисунок	رسم
+Diviser : toutes les N pages	Split: every N pages	Dividir: cada N páginas	Dividir: a cada N páginas	Разделить: каждые N страниц	التقسيم: كل N صفحات
+Diviser le PDF en plusieurs fichiers	Split the PDF into several files	Dividir el PDF en varios archivos	Dividir o PDF em vários ficheiros	Разделить PDF на несколько файлов	تقسيم PDF إلى عدة ملفات
+Document	Document	Documento	Documento	Документ	المستند
+Droits du PDF	PDF permissions	Permisos del PDF	Permissões do PDF	Права PDF	أذونات PDF
+Échelle du plan	Plan scale	Escala del plano	Escala da planta	Масштаб плана	مقياس المخطط
+Échelle…	Scale…	Escala…	Escala…	Масштаб…	المقياس…
+Effacement et vérification…	Erasing and checking…	Borrando y verificando…	A apagar e verificar…	Удаление и проверка…	جارٍ المحو والتحقق…
+Effacer définitivement	Erase permanently	Borrar definitivamente	Apagar definitivamente	Удалить навсегда	المحو نهائيًا
+Effacer définitivement (caviarder)	Erase permanently (redact)	Borrar definitivamente (censurar)	Apagar definitivamente (rasurar)	Удалить навсегда (редактирование)	المحو نهائيًا (تنقيح)
+Effacer les mesures	Clear measurements	Borrar las medidas	Apagar as medições	Стереть измерения	مسح القياسات
+en bas	at the bottom	abajo	em baixo	внизу	في الأسفل
+en haut	at the top	arriba	em cima	вверху	في الأعلى
+En-tête	Header	Encabezado	Cabeçalho	Верхний колонтитул	الترويسة
+En-tête, pied de page, filigrane, numéros	Header, footer, watermark, page numbers	Encabezado, pie de página, marca de agua, números	Cabeçalho, rodapé, marca d'água, números	Колонтитулы, водяной знак, номера страниц	الترويسة والتذييل والعلامة المائية والأرقام
+Enlevé : {0}	Removed: {0}	Eliminado: {0}	Removido: {0}	Удалено: {0}	تمت الإزالة: {0}
+Enlève les informations cachées avant d'envoyer le PDF : auteur, logiciel et dates, métadonnées, JavaScript, actions automatiques, pièces jointes. Les calques ne sont pas touchés. Un nouveau PDF est enregistré.	Removes hidden information before you send the PDF: author, software and dates, metadata, JavaScript, automatic actions, attachments. Layers are left untouched. A new PDF is saved.	Quita la información oculta antes de enviar el PDF: autor, programa y fechas, metadatos, JavaScript, acciones automáticas, adjuntos. Las capas no se tocan. Se guarda un PDF nuevo.	Remove a informação oculta antes de enviar o PDF: autor, programa e datas, metadados, JavaScript, ações automáticas, anexos. As camadas não são alteradas. É guardado um novo PDF.	Удаляет скрытые сведения перед отправкой PDF: автор, программа и даты, метаданные, JavaScript, автоматические действия, вложения. Слои не затрагиваются. Сохраняется новый PDF.	يزيل المعلومات المخفية قبل إرسال PDF: المؤلف والبرنامج والتواريخ والبيانات الوصفية وJavaScript والإجراءات التلقائية والمرفقات. لا تُمس الطبقات. يُحفظ ملف PDF جديد.
+Enlever aussi les commentaires et annotations	Also remove comments and annotations	Quitar también los comentarios y anotaciones	Remover também os comentários e anotações	Также удалить комментарии и аннотации	إزالة التعليقات والتعليقات التوضيحية أيضًا
+Enregistrement…	Saving…	Guardando…	A guardar…	Сохранение…	جارٍ الحفظ…
+épaisseur	thickness	grosor	espessura	толщина	السماكة
+ex. BROUILLON	e.g. DRAFT	p. ej. BORRADOR	ex. RASCUNHO	напр. ЧЕРНОВИК	مثلاً: مسودة
+ex. Rapport de stage — {date}	e.g. Internship report — {date}	p. ej. Informe de prácticas — {date}	ex. Relatório de estágio — {date}	напр. Отчёт о практике — {date}	مثلاً: تقرير التدريب — {date}
+ex. Université — L2	e.g. University — Year 2	p. ej. Universidad — 2.º curso	ex. Universidade — 2.º ano	напр. Университет — 2 курс	مثلاً: الجامعة — السنة الثانية
+Exemple pour un plan au 1/100 : 10 mm sur le papier = 1 m en vrai. Sans échelle, DrYAE mesure la taille réelle du papier.	Example for a 1:100 plan: 10 mm on paper = 1 m in reality. Without a scale, DrYAE measures the real paper size.	Ejemplo para un plano a 1/100: 10 mm en el papel = 1 m en realidad. Sin escala, DrYAE mide el tamaño real del papel.	Exemplo para uma planta a 1/100: 10 mm no papel = 1 m na realidade. Sem escala, o DrYAE mede o tamanho real do papel.	Пример для плана 1:100: 10 мм на бумаге = 1 м в реальности. Без масштаба DrYAE измеряет реальный размер бумаги.	مثال لمخطط بمقياس 1/100: 10 مم على الورق = 1 م في الواقع. بدون مقياس، يقيس DrYAE الحجم الحقيقي للورق.
+Exporter le texte	Export text	Exportar el texto	Exportar o texto	Экспорт текста	تصدير النص
+Exporter le texte (Word ou texte)	Export text (Word or plain text)	Exportar el texto (Word o texto)	Exportar o texto (Word ou texto)	Экспорт текста (Word или текст)	تصدير النص (Word أو نص)
+Exporter les commentaires	Export comments	Exportar los comentarios	Exportar os comentários	Экспорт комментариев	تصدير التعليقات
+Extraire des pages dans un nouveau PDF	Extract pages into a new PDF	Extraer páginas a un PDF nuevo	Extrair páginas para um novo PDF	Извлечь страницы в новый PDF	استخراج صفحات إلى PDF جديد
+Filigrane (texte en travers des pages)	Watermark (text across the pages)	Marca de agua (texto atravesando las páginas)	Marca d'água (texto atravessado nas páginas)	Водяной знак (текст поперёк страниц)	علامة مائية (نص عبر الصفحات)
+Fusionner avec d'autres PDF	Merge with other PDFs	Combinar con otros PDF	Juntar com outros PDF	Объединить с другими PDF	الدمج مع ملفات PDF أخرى
+Historique (annuler, versions)	History (undo, versions)	Historial (deshacer, versiones)	Histórico (anular, versões)	История (отмена, версии)	السجل (تراجع، نسخ)
+ici	here	aquí	aqui	здесь	هنا
+Importer des commentaires	Import comments	Importar comentarios	Importar comentários	Импорт комментариев	استيراد تعليقات
+Imprimer en haute qualité	Print in high quality	Imprimir en alta calidad	Imprimir em alta qualidade	Печать в высоком качестве	الطباعة بجودة عالية
+Insérer les pages d'un autre PDF	Insert pages from another PDF	Insertar las páginas de otro PDF	Inserir as páginas de outro PDF	Вставить страницы из другого PDF	إدراج صفحات من PDF آخر
+Insérer une page blanche	Insert a blank page	Insertar una página en blanco	Inserir uma página em branco	Вставить пустую страницу	إدراج صفحة فارغة
+interdit	not allowed	prohibido	proibido	запрещено	ممنوع
+Langue du texte (ex. fr-FR, en-US)	Text language (e.g. fr-FR, en-US)	Idioma del texto (p. ej. es-ES, en-US)	Idioma do texto (ex. pt-PT, en-US)	Язык текста (напр. ru-RU, en-US)	لغة النص (مثلاً ar، en-US)
+Le texte du PDF est remis en paragraphes ; les lignes écrites plus grand deviennent des titres. Les images et la mise en page exacte ne sont pas reprises. Pages scannées : utilisez d'abord « Rendre le texte cherchable ».	The PDF text is put back into paragraphs; larger lines become headings. Images and the exact layout are not kept. Scanned pages: use “Make text searchable” first.	El texto del PDF se recompone en párrafos; las líneas escritas más grandes se vuelven títulos. Las imágenes y el diseño exacto no se conservan. Páginas escaneadas: usa primero «Hacer el texto buscable».	O texto do PDF é reorganizado em parágrafos; as linhas maiores tornam-se títulos. As imagens e o esquema exato não são mantidos. Páginas digitalizadas: use primeiro «Tornar o texto pesquisável».	Текст PDF собирается в абзацы; более крупные строки становятся заголовками. Изображения и точная вёрстка не сохраняются. Для сканов сначала используйте «Сделать текст доступным для поиска».	يُعاد ترتيب نص PDF في فقرات؛ تصبح الأسطر الأكبر عناوين. لا تُنقل الصور ولا التخطيط الدقيق. للصفحات الممسوحة: استخدم «جعل النص قابلاً للبحث» أولاً.
+Lecture de ce PDF… page {0}/{1}	Reading this PDF… page {0}/{1}	Leyendo este PDF… página {0}/{1}	A ler este PDF… página {0}/{1}	Чтение этого PDF… страница {0}/{1}	جارٍ قراءة هذا الملف… الصفحة {0}/{1}
+Lecture de l'autre version… page {0}/{1}	Reading the other version… page {0}/{1}	Leyendo la otra versión… página {0}/{1}	A ler a outra versão… página {0}/{1}	Чтение другой версии… страница {0}/{1}	جارٍ قراءة النسخة الأخرى… الصفحة {0}/{1}
+Lecture des deux versions…	Reading both versions…	Leyendo las dos versiones…	A ler as duas versões…	Чтение обеих версий…	جارٍ قراءة النسختين…
+Lecture du texte	Reading the text	Lectura del texto	Leitura do texto	Распознавание текста	قراءة النص
+Lecture du texte… page {0}/{1}	Reading the text… page {0}/{1}	Leyendo el texto… página {0}/{1}	A ler o texto… página {0}/{1}	Чтение текста… страница {0}/{1}	جارٍ قراءة النص… الصفحة {0}/{1}
+Lecture par les lecteurs d'écran	Screen reader access	Lectura por lectores de pantalla	Leitura por leitores de ecrã	Доступ для экранных дикторов	القراءة بقارئات الشاشة
+Les pages touchées deviennent des images : ce qui est sous les zones noires disparaît vraiment (texte, images, dessins). Le reste du texte reste cherchable. Les liens et commentaires de ces pages sont retirés. Un nouveau PDF est enregistré, puis vérifié.	The affected pages become images: whatever is under the black areas really disappears (text, images, drawings). The rest of the text stays searchable. Links and comments on these pages are removed. A new PDF is saved, then checked.	Las páginas afectadas se convierten en imágenes: lo que está bajo las zonas negras desaparece de verdad (texto, imágenes, dibujos). El resto del texto sigue siendo buscable. Se quitan los enlaces y comentarios de esas páginas. Se guarda un PDF nuevo y luego se verifica.	As páginas afetadas tornam-se imagens: o que está sob as zonas pretas desaparece mesmo (texto, imagens, desenhos). O resto do texto continua pesquisável. As ligações e comentários dessas páginas são removidos. É guardado um novo PDF, depois verificado.	Затронутые страницы становятся изображениями: всё под чёрными областями действительно исчезает (текст, изображения, рисунки). Остальной текст остаётся доступным для поиска. Ссылки и комментарии на этих страницах удаляются. Сохраняется новый PDF, затем он проверяется.	تتحول الصفحات المعنية إلى صور: ما تحت المناطق السوداء يختفي فعلاً (نص وصور ورسوم). يبقى باقي النص قابلاً للبحث. تُزال الروابط والتعليقات من هذه الصفحات. يُحفظ ملف PDF جديد ثم يُتحقق منه.
+Lever les restrictions	Lift restrictions	Quitar las restricciones	Levantar as restrições	Снять ограничения	رفع القيود
+Mesurer une distance	Measure a distance	Medir una distancia	Medir uma distância	Измерить расстояние	قياس مسافة
+Mesurer une surface	Measure an area	Medir una superficie	Medir uma área	Измерить площадь	قياس مساحة
+Mise en page (retenue pour ce PDF et pour les prochains)	Layout (kept for this PDF and the next ones)	Diseño (recordado para este PDF y los siguientes)	Esquema (lembrado para este PDF e os próximos)	Вид страниц (запоминается для этого и следующих PDF)	التخطيط (يُحفظ لهذا الملف وللملفات التالية)
+Modification	Change	Modificación	Alteração	Изменение	تعديل
+Modifier le contenu	Change the content	Modificar el contenido	Modificar o conteúdo	Изменять содержимое	تعديل المحتوى
+Mot de passe du propriétaire	Owner password	Contraseña del propietario	Palavra-passe do proprietário	Пароль владельца	كلمة مرور المالك
+Mots-clés (séparés par des virgules)	Keywords (comma-separated)	Palabras clave (separadas por comas)	Palavras-chave (separadas por vírgulas)	Ключевые слова (через запятую)	كلمات مفتاحية (مفصولة بفواصل)
+Nettoyer	Clean	Limpiar	Limpar	Очистить	تنظيف
+Nettoyer l'image avant de lire (noir et blanc, contraste)	Clean the image before reading (black and white, contrast)	Limpiar la imagen antes de leer (blanco y negro, contraste)	Limpar a imagem antes de ler (preto e branco, contraste)	Очистить изображение перед чтением (ч/б, контраст)	تنظيف الصورة قبل القراءة (أبيض وأسود، تباين)
+Nettoyer le document	Clean the document	Limpiar el documento	Limpar o documento	Очистить документ	تنظيف المستند
+Non, les supprimer	No, delete them	No, eliminarlas	Não, eliminá-las	Нет, удалить их	لا، احذفها
+Numéros de page	Page numbers	Números de página	Números de página	Номера страниц	أرقام الصفحات
+OK	OK	Aceptar	OK	ОК	موافق
+opacité	opacity	opacidad	opacidade	непрозрачность	العتامة
+Organiser les pages	Organize pages	Organizar las páginas	Organizar as páginas	Упорядочить страницы	تنظيم الصفحات
+Organiser les pages (insérer, extraire, diviser)	Organize pages (insert, extract, split)	Organizar las páginas (insertar, extraer, dividir)	Organizar as páginas (inserir, extrair, dividir)	Упорядочить страницы (вставить, извлечь, разделить)	تنظيم الصفحات (إدراج، استخراج، تقسيم)
+ou après les pages (ex. 3, 10)	or after pages (e.g. 3, 10)	o después de las páginas (p. ej. 3, 10)	ou depois das páginas (ex. 3, 10)	или после страниц (напр. 3, 10)	أو بعد الصفحات (مثلاً 3، 10)
+Page 1 sur 10	Page 1 of 10	Página 1 de 10	Página 1 de 10	Страница 1 из 10	الصفحة 1 من 10
+Pages à extraire (ex. 1-3, 7)	Pages to extract (e.g. 1-3, 7)	Páginas a extraer (p. ej. 1-3, 7)	Páginas a extrair (ex. 1-3, 7)	Страницы для извлечения (напр. 1-3, 7)	الصفحات المراد استخراجها (مثلاً 1-3، 7)
+Pages choisies	Chosen pages	Páginas elegidas	Páginas escolhidas	Выбранные страницы	الصفحات المختارة
+Pages choisies (ex. 5-20)	Chosen pages (e.g. 5-20)	Páginas elegidas (p. ej. 5-20)	Páginas escolhidas (ex. 5-20)	Выбранные страницы (напр. 5-20)	الصفحات المختارة (مثلاً 5-20)
+Passer les pages qui ont déjà du texte	Skip pages that already have text	Saltar las páginas que ya tienen texto	Saltar as páginas que já têm texto	Пропускать страницы, где уже есть текст	تخطي الصفحات التي تحتوي على نص بالفعل
+PDF caviardé enregistré et vérifié : rien ne reste sous les zones	Redacted PDF saved and checked: nothing is left under the areas	PDF censurado guardado y verificado: no queda nada bajo las zonas	PDF rasurado guardado e verificado: nada resta sob as zonas	Отредактированный PDF сохранён и проверен: под областями ничего не осталось	تم حفظ PDF المنقّح والتحقق منه: لم يبقَ شيء تحت المناطق
+PDF enregistré	PDF saved	PDF guardado	PDF guardado	PDF сохранён	تم حفظ PDF
+PDF fusionné : {0} fichier(s), {1} page(s), avec un signet par fichier	Merged PDF: {0} file(s), {1} page(s), with one bookmark per file	PDF combinado: {0} archivo(s), {1} página(s), con un marcador por archivo	PDF juntado: {0} ficheiro(s), {1} página(s), com um marcador por ficheiro	PDF объединён: файлов {0}, страниц {1}, по закладке на файл	PDF مدمج: {0} ملف، {1} صفحة، مع إشارة مرجعية لكل ملف
+PDF protégé	Protected PDF	PDF protegido	PDF protegido	Защищённый PDF	PDF محمي
+Pied de page	Footer	Pie de página	Rodapé	Нижний колонтитул	التذييل
+Pour déplacer, tourner ou supprimer des pages : barre de gauche → miniatures (outil de pdf.js). Un nouveau PDF est enregistré.	To move, rotate or delete pages: left bar → thumbnails (pdf.js tool). A new PDF is saved.	Para mover, girar o eliminar páginas: barra izquierda → miniaturas (herramienta de pdf.js). Se guarda un PDF nuevo.	Para mover, rodar ou eliminar páginas: barra da esquerda → miniaturas (ferramenta do pdf.js). É guardado um novo PDF.	Чтобы переместить, повернуть или удалить страницы: левая панель → миниатюры (инструмент pdf.js). Сохраняется новый PDF.	لنقل الصفحات أو تدويرها أو حذفها: الشريط الأيسر ← المصغّرات (أداة pdf.js). يُحفظ ملف PDF جديد.
+Préparation des pages…	Preparing pages…	Preparando las páginas…	A preparar as páginas…	Подготовка страниц…	جارٍ تجهيز الصفحات…
+Propriétés du document	Document properties	Propiedades del documento	Propriedades do documento	Свойства документа	خصائص المستند
+Propriétés enregistrées	Properties saved	Propiedades guardadas	Propriedades guardadas	Свойства сохранены	تم حفظ الخصائص
+Récupérer	Recover	Recuperar	Recuperar	Восстановить	استعادة
+Redresser les pages penchées	Straighten tilted pages	Enderezar las páginas inclinadas	Endireitar as páginas inclinadas	Выпрямлять наклонённые страницы	تقويم الصفحات المائلة
+Remplir les formulaires	Fill in forms	Rellenar formularios	Preencher formulários	Заполнять формы	ملء النماذج
+Rétablir (Ctrl+Y)	Redo (Ctrl+Y)	Rehacer (Ctrl+Y)	Refazer (Ctrl+Y)	Повторить (Ctrl+Y)	إعادة (Ctrl+Y)
+Rien à ajouter	Nothing to add	Nada que añadir	Nada a adicionar	Нечего добавлять	لا شيء لإضافته
+Rien de caché trouvé : copie enregistrée	Nothing hidden found: copy saved	No se encontró nada oculto: copia guardada	Nada oculto encontrado: cópia guardada	Скрытых сведений не найдено: копия сохранена	لم يُعثر على شيء مخفي: تم حفظ نسخة
+Si vous connaissez le mot de passe du propriétaire, DrYAE peut enregistrer une copie sans restrictions. Sans ce mot de passe, les restrictions restent.	If you know the owner password, DrYAE can save a copy without restrictions. Without this password, the restrictions stay.	Si conoces la contraseña del propietario, DrYAE puede guardar una copia sin restricciones. Sin esa contraseña, las restricciones se mantienen.	Se souber a palavra-passe do proprietário, o DrYAE pode guardar uma cópia sem restrições. Sem essa palavra-passe, as restrições mantêm-se.	Если вы знаете пароль владельца, DrYAE может сохранить копию без ограничений. Без этого пароля ограничения остаются.	إذا كنت تعرف كلمة مرور المالك، يمكن لـ DrYAE حفظ نسخة بلا قيود. بدون هذه الكلمة تبقى القيود.
+Signature	Signature	Firma	Assinatura	Подпись	التوقيع
+Sujet	Subject	Asunto	Assunto	Тема	الموضوع
+Supprimé	Removed	Eliminado	Removido	Удалено	محذوف
+Sur le papier (taille réelle, en mm)	On paper (real size, in mm)	En el papel (tamaño real, en mm)	No papel (tamanho real, em mm)	На бумаге (реальный размер, мм)	على الورق (الحجم الحقيقي، بالمليمتر)
+Surlignage	Highlight	Resaltado	Realce	Выделение	تمييز
+taille changée	resized	tamaño cambiado	tamanho alterado	размер изменён	تغيّر الحجم
+Taille des miniatures	Thumbnail size	Tamaño de las miniaturas	Tamanho das miniaturas	Размер миниатюр	حجم المصغّرات
+taille du texte	text size	tamaño del texto	tamanho do texto	размер текста	حجم النص
+Texte exporté	Text exported	Texto exportado	Texto exportado	Текст экспортирован	تم تصدير النص
+Texte simple (.txt)	Plain text (.txt)	Texto simple (.txt)	Texto simples (.txt)	Простой текст (.txt)	نص عادي (.txt)
+Tous les PDF d'un dossier…	All PDFs in a folder…	Todos los PDF de una carpeta…	Todos os PDF de uma pasta…	Все PDF в папке…	كل ملفات PDF في مجلد…
+Toutes ces pages ont déjà du texte : rien à faire	All these pages already have text: nothing to do	Todas estas páginas ya tienen texto: nada que hacer	Todas estas páginas já têm texto: nada a fazer	На всех этих страницах уже есть текст: делать нечего	كل هذه الصفحات تحتوي على نص بالفعل: لا شيء للقيام به
+Tracez une zone à effacer définitivement (Échap pour terminer)	Draw an area to erase permanently (Esc to finish)	Dibuja una zona para borrar definitivamente (Esc para terminar)	Desenhe uma zona a apagar definitivamente (Esc para terminar)	Нарисуйте область для окончательного удаления (Esc — закончить)	ارسم منطقة لمحوها نهائيًا (Esc للإنهاء)
+Traduire, lire, comparer	Translate, read, compare	Traducir, leer, comparar	Traduzir, ler, comparar	Перевод, чтение, сравнение	الترجمة والقراءة والمقارنة
+trait	stroke	trazo	traço	штрих	خط
+Trop de différences : ces deux PDF semblent être des documents différents.	Too many differences: these two PDFs seem to be different documents.	Demasiadas diferencias: estos dos PDF parecen documentos distintos.	Demasiadas diferenças: estes dois PDF parecem ser documentos diferentes.	Слишком много различий: похоже, это разные документы.	اختلافات كثيرة جدًا: يبدو أن هذين الملفين مستندان مختلفان.
+Une page	Single page	Una página	Uma página	Одна страница	صفحة واحدة
+Vérifier l'accessibilité	Check accessibility	Comprobar la accesibilidad	Verificar a acessibilidade	Проверить доступность	التحقق من سهولة الوصول
+Vérifier le texte lu	Check the text read	Revisar el texto leído	Verificar o texto lido	Проверить распознанный текст	التحقق من النص المقروء
+Vérifier les mots douteux avant d'enregistrer	Check doubtful words before saving	Revisar las palabras dudosas antes de guardar	Verificar as palavras duvidosas antes de guardar	Проверять сомнительные слова перед сохранением	التحقق من الكلمات المشكوك فيها قبل الحفظ
+Versions enregistrées par les outils	Versions saved by the tools	Versiones guardadas por las herramientas	Versões guardadas pelas ferramentas	Версии, сохранённые инструментами	النسخ التي حفظتها الأدوات
+Word (.docx), avec les titres	Word (.docx), with headings	Word (.docx), con los títulos	Word (.docx), com os títulos	Word (.docx), с заголовками	Word (.docx)، مع العناوين
+Fichier ouvert dans un autre programme ? Enregistrement impossible	File open in another program? Cannot save	¿Archivo abierto en otro programa? No se puede guardar	Ficheiro aberto noutro programa? Não é possível guardar	Файл открыт в другой программе? Сохранить невозможно	الملف مفتوح في برنامج آخر؟ تعذّر الحفظ
+Choisir le PDF à insérer	Choose the PDF to insert	Elegir el PDF que insertar	Escolher o PDF a inserir	Выберите PDF для вставки	اختر ملف PDF لإدراجه
+Aucune page choisie	No page chosen	Ninguna página elegida	Nenhuma página escolhida	Страницы не выбраны	لم تُختر أي صفحة
+pages	pages	páginas	páginas	страницы	الصفحات
+Enregistrer les pages extraites	Save the extracted pages	Guardar las páginas extraídas	Guardar as páginas extraídas	Сохранить извлечённые страницы	حفظ الصفحات المستخرجة
+Il n'y aurait qu'une seule partie	There would be only one part	Solo habría una parte	Haveria apenas uma parte	Получилась бы только одна часть	سيكون هناك جزء واحد فقط
+Choisir où enregistrer les parties	Choose where to save the parts	Elegir dónde guardar las partes	Escolher onde guardar as partes	Выберите, куда сохранить части	اختر مكان حفظ الأجزاء
+partie	part	parte	parte	часть	جزء
+Choisir les PDF à ajouter à la suite	Choose the PDFs to add after it	Elegir los PDF que añadir a continuación	Escolher os PDF a acrescentar a seguir	Выберите PDF для добавления в конец	اختر ملفات PDF لإضافتها بعده
+Enregistrer le PDF fusionné	Save the merged PDF	Guardar el PDF combinado	Guardar o PDF juntado	Сохранить объединённый PDF	حفظ PDF المدمج
+Vérification : du texte effacé est encore lisible. Rien n'a été enregistré.	Check: some erased text is still readable. Nothing was saved.	Verificación: parte del texto borrado sigue legible. No se ha guardado nada.	Verificação: algum texto apagado ainda é legível. Nada foi guardado.	Проверка: часть удалённого текста ещё читается. Ничего не сохранено.	التحقق: لا يزال بعض النص الممحو مقروءًا. لم يُحفظ شيء.
+Enregistrer le PDF caviardé	Save the redacted PDF	Guardar el PDF censurado	Guardar o PDF rasurado	Сохранить отредактированный PDF	حفظ PDF المنقّح
+Enregistrer le PDF nettoyé	Save the cleaned PDF	Guardar el PDF limpio	Guardar o PDF limpo	Сохранить очищенный PDF	حفظ PDF المنظّف
+Il faut le mot de passe du propriétaire	The owner password is required	Hace falta la contraseña del propietario	É necessária a palavra-passe do proprietário	Нужен пароль владельца	كلمة مرور المالك مطلوبة
+Ce PDF n'a pas de restrictions	This PDF has no restrictions	Este PDF no tiene restricciones	Este PDF não tem restrições	У этого PDF нет ограничений	لا توجد قيود على هذا الملف
+Ce mot de passe ouvre le PDF, mais ce n'est pas celui du propriétaire	This password opens the PDF, but it is not the owner password	Esta contraseña abre el PDF, pero no es la del propietario	Esta palavra-passe abre o PDF, mas não é a do proprietário	Этот пароль открывает PDF, но это не пароль владельца	كلمة المرور هذه تفتح الملف، لكنها ليست كلمة مرور المالك
+Mot de passe du propriétaire incorrect	Wrong owner password	Contraseña del propietario incorrecta	Palavra-passe do proprietário incorreta	Неверный пароль владельца	كلمة مرور المالك غير صحيحة
+Page {n} sur {N}	Page {n} of {N}	Página {n} de {N}	Página {n} de {N}	Страница {n} из {N}	الصفحة {n} من {N}
+Enregistrer le texte	Save the text	Guardar el texto	Guardar o texto	Сохранить текст	حفظ النص
+Enregistrer les commentaires	Save the comments	Guardar los comentarios	Guardar os comentários	Сохранить комментарии	حفظ التعليقات
+Commentaires	Comments	Comentarios	Comentários	Комментарии	التعليقات
+Choisir le fichier de commentaires	Choose the comments file	Elegir el archivo de comentarios	Escolher o ficheiro de comentários	Выберите файл комментариев	اختر ملف التعليقات
+Ce fichier ne contient pas de commentaires de DrYAE	This file does not contain DrYAE comments	Este archivo no contiene comentarios de DrYAE	Este ficheiro não contém comentários do DrYAE	Этот файл не содержит комментариев DrYAE	لا يحتوي هذا الملف على تعليقات من DrYAE
+Choisir l'autre version du PDF	Choose the other version of the PDF	Elegir la otra versión del PDF	Escolher a outra versão do PDF	Выберите другую версию PDF	اختر النسخة الأخرى من PDF
+Choisir le dossier des PDF scannés	Choose the folder of scanned PDFs	Elegir la carpeta de PDF escaneados	Escolher a pasta dos PDF digitalizados	Выберите папку со сканированными PDF	اختر مجلد ملفات PDF الممسوحة
+Fichier introuvable (déplacé ou supprimé ?)	File not found (moved or deleted?)	Archivo no encontrado (¿movido o eliminado?)	Ficheiro não encontrado (movido ou eliminado?)	Файл не найден (перемещён или удалён?)	الملف غير موجود (نُقل أو حُذف؟)
+récupéré	recovered	recuperado	recuperado	восстановлен	مستعاد
+métadonnées	metadata	metadatos	metadados	метаданные	البيانات الوصفية
+action à l'ouverture	action on opening	acción al abrir	ação ao abrir	действие при открытии	إجراء عند الفتح
+actions automatiques	automatic actions	acciones automáticas	ações automáticas	автоматические действия	إجراءات تلقائية
+pièces jointes	attachments	adjuntos	anexos	вложения	المرفقات
+formulaire XFA	XFA form	formulario XFA	formulário XFA	форма XFA	نموذج XFA
+auteur, logiciel et dates	author, software and dates	autor, programa y fechas	autor, programa e datas	автор, программа и даты	المؤلف والبرنامج والتواريخ
+commentaires et liens à script	comments and script links	comentarios y enlaces con script	comentários e ligações com script	комментарии и ссылки со скриптами	التعليقات والروابط ذات النصوص البرمجية
+pièces jointes et liens à script	attachments and script links	adjuntos y enlaces con script	anexos e ligações com script	вложения и ссылки со скриптами	المرفقات والروابط ذات النصوص البرمجية
+Titre du document	Document title	Título del documento	Título do documento	Название документа	عنوان المستند
+Le titre existe. Il est mieux affiché à la place du nom du fichier (réglé par « Propriétés »).	The title exists. It is better shown instead of the file name (set in “Properties”).	El título existe. Es mejor mostrarlo en lugar del nombre del archivo (se ajusta en «Propiedades»).	O título existe. É melhor mostrá-lo em vez do nome do ficheiro (definido em «Propriedades»).	Название есть. Лучше показывать его вместо имени файла (настраивается в «Свойствах»).	العنوان موجود. يُفضّل عرضه بدل اسم الملف (يُضبط من «الخصائص»).
+Ajoutez un titre avec « Propriétés du document ».	Add a title with “Document properties”.	Añade un título con «Propiedades del documento».	Adicione um título com «Propriedades do documento».	Добавьте название в «Свойствах документа».	أضف عنوانًا من «خصائص المستند».
+Langue du document	Document language	Idioma del documento	Idioma do documento	Язык документа	لغة المستند
+Langue : {0}	Language: {0}	Idioma: {0}	Idioma: {0}	Язык: {0}	اللغة: {0}
+Indiquez la langue (ex. fr-FR) avec « Propriétés du document » : les lecteurs d'écran choisissent la bonne voix.	Set the language (e.g. en-US) with “Document properties”: screen readers then pick the right voice.	Indica el idioma (p. ej. es-ES) con «Propiedades del documento»: los lectores de pantalla eligen la voz correcta.	Indique o idioma (ex. pt-PT) com «Propriedades do documento»: os leitores de ecrã escolhem a voz certa.	Укажите язык (напр. ru-RU) в «Свойствах документа»: экранные дикторы выберут правильный голос.	حدّد اللغة (مثلاً ar) من «خصائص المستند»: تختار قارئات الشاشة الصوت المناسب.
+Document balisé (structure)	Tagged document (structure)	Documento etiquetado (estructura)	Documento etiquetado (estrutura)	Документ с тегами (структура)	مستند موسوم (البنية)
+Titres, paragraphes et images sont décrits pour les lecteurs d'écran.	Headings, paragraphs and images are described for screen readers.	Títulos, párrafos e imágenes están descritos para los lectores de pantalla.	Títulos, parágrafos e imagens estão descritos para os leitores de ecrã.	Заголовки, абзацы и изображения описаны для экранных дикторов.	العناوين والفقرات والصور موصوفة لقارئات الشاشة.
+Le PDF n'a pas de structure (balises). Il faut le recréer depuis le logiciel d'origine (Word : Enregistrer en PDF, option « Balises de structure »).	The PDF has no structure (tags). It must be recreated from the original program (Word: Save as PDF, “Document structure tags” option).	El PDF no tiene estructura (etiquetas). Hay que recrearlo desde el programa original (Word: Guardar como PDF, opción «Etiquetas de la estructura del documento»).	O PDF não tem estrutura (etiquetas). É preciso recriá-lo no programa de origem (Word: Guardar como PDF, opção «Etiquetas da estrutura do documento»).	У PDF нет структуры (тегов). Его нужно заново создать в исходной программе (Word: Сохранить как PDF, параметр «Теги структуры документа»).	لا توجد بنية (وسوم) في الملف. يجب إعادة إنشائه من البرنامج الأصلي (Word: حفظ بتنسيق PDF، خيار «وسوم بنية المستند»).
+Texte réel (pas seulement des images)	Real text (not just images)	Texto real (no solo imágenes)	Texto real (não apenas imagens)	Настоящий текст (не только изображения)	نص حقيقي (وليس صورًا فقط)
+{0}/{1} page(s) sans texte : utilisez « Rendre le texte cherchable ».	{0}/{1} page(s) without text: use “Make text searchable”.	{0}/{1} página(s) sin texto: usa «Hacer el texto buscable».	{0}/{1} página(s) sem texto: use «Tornar o texto pesquisável».	Страниц без текста: {0}/{1}. Используйте «Сделать текст доступным для поиска».	{0}/{1} صفحة بلا نص: استخدم «جعل النص قابلاً للبحث».
+Toutes les pages contiennent du texte.	All pages contain text.	Todas las páginas contienen texto.	Todas as páginas contêm texto.	На всех страницах есть текст.	كل الصفحات تحتوي على نص.
+Signets (sommaire)	Bookmarks (outline)	Marcadores (índice)	Marcadores (índice)	Закладки (оглавление)	الإشارات المرجعية (الفهرس)
+Document court : pas obligatoire.	Short document: not required.	Documento corto: no es obligatorio.	Documento curto: não é obrigatório.	Короткий документ: не обязательно.	مستند قصير: ليس إلزاميًا.
+Le sommaire existe.	The outline exists.	El índice existe.	O índice existe.	Оглавление есть.	الفهرس موجود.
+Document long sans sommaire.	Long document without an outline.	Documento largo sin índice.	Documento longo sem índice.	Длинный документ без оглавления.	مستند طويل بلا فهرس.
+Texte de remplacement des images	Alternative text for images	Texto alternativo de las imágenes	Texto alternativo das imagens	Альтернативный текст изображений	النص البديل للصور
+Aucune image décrite dans la structure.	No image described in the structure.	Ninguna imagen descrita en la estructura.	Nenhuma imagem descrita na estrutura.	В структуре нет описанных изображений.	لا توجد صور موصوفة في البنية.
+{0}/{1} image(s) sans description.	{0}/{1} image(s) without a description.	{0}/{1} imagen(es) sin descripción.	{0}/{1} imagem(ns) sem descrição.	Изображений без описания: {0}/{1}.	{0}/{1} صورة بلا وصف.
+{1} image(s) décrite(s).	{1} image(s) described.	{1} imagen(es) descrita(s).	{1} imagem(ns) descrita(s).	Описано изображений: {1}.	تم وصف {1} صورة.
+Impossible à vérifier sans structure (balises).	Cannot be checked without structure (tags).	No se puede comprobar sin estructura (etiquetas).	Impossível verificar sem estrutura (etiquetas).	Невозможно проверить без структуры (тегов).	لا يمكن التحقق بدون بنية (وسوم).
+Ordre de tabulation	Tab order	Orden de tabulación	Ordem de tabulação	Порядок табуляции	ترتيب التنقل
+Pas de liens ni de champs.	No links or fields.	Sin enlaces ni campos.	Sem ligações nem campos.	Нет ссылок и полей.	لا روابط ولا حقول.
+{0} page(s) sans ordre de tabulation selon la structure.	{0} page(s) without a structure-based tab order.	{0} página(s) sin orden de tabulación según la estructura.	{0} página(s) sem ordem de tabulação segundo a estrutura.	Страниц без порядка табуляции по структуре: {0}.	{0} صفحة بلا ترتيب تنقل حسب البنية.
+Ordre de tabulation défini.	Tab order set.	Orden de tabulación definido.	Ordem de tabulação definida.	Порядок табуляции задан.	ترتيب التنقل محدد.
+Description des champs de formulaire	Form field descriptions	Descripción de los campos de formulario	Descrição dos campos de formulário	Описание полей формы	وصف حقول النموذج
+Pas de formulaire.	No form.	Sin formulario.	Sem formulário.	Формы нет.	لا يوجد نموذج.
+{0}/{1} champ(s) sans description.	{0}/{1} field(s) without a description.	{0}/{1} campo(s) sin descripción.	{0}/{1} campo(s) sem descrição.	Полей без описания: {0}/{1}.	{0}/{1} حقل بلا وصف.
+Tous les champs ont une description.	All fields have a description.	Todos los campos tienen descripción.	Todos os campos têm descrição.	У всех полей есть описание.	كل الحقول لها وصف.
+Lecture par les lecteurs d'écran autorisée	Screen reader access allowed	Lectura por lectores de pantalla permitida	Leitura por leitores de ecrã permitida	Доступ экранных дикторов разрешён	القراءة بقارئات الشاشة مسموحة
+Le PDF interdit l'extraction du texte pour l'accessibilité.	The PDF forbids extracting text for accessibility.	El PDF prohíbe extraer el texto para la accesibilidad.	O PDF proíbe a extração do texto para acessibilidade.	PDF запрещает извлекать текст для доступности.	يمنع الملف استخراج النص لأغراض سهولة الوصول.
+Autorisée.	Allowed.	Permitida.	Permitida.	Разрешено.	مسموحة.
+Ce PDF a des annotations (surlignages, notes, dessins…) qui ne sont pas encore enregistrées. Elles sont gardées par la sauvegarde automatique : DrYAE proposera de les récupérer à la prochaine ouverture.	This PDF has annotations (highlights, notes, drawings…) that are not saved yet. They are kept by the automatic backup: DrYAE will offer to recover them next time it opens.	Este PDF tiene anotaciones (resaltados, notas, dibujos…) que aún no se han guardado. Las conserva la copia automática: DrYAE ofrecerá recuperarlas la próxima vez que se abra.	Este PDF tem anotações (realces, notas, desenhos…) ainda não guardadas. São mantidas pela cópia automática: o DrYAE vai propor recuperá-las na próxima abertura.	В этом PDF есть несохранённые аннотации (выделения, заметки, рисунки…). Они хранятся в автосохранении: при следующем открытии DrYAE предложит их восстановить.	يحتوي هذا الملف على تعليقات توضيحية (تمييز، ملاحظات، رسوم…) غير محفوظة بعد. تحتفظ بها النسخة الاحتياطية التلقائية: سيقترح DrYAE استعادتها عند الفتح التالي.
+Fermer quand même	Close anyway	Cerrar de todos modos	Fechar mesmo assim	Всё равно закрыть	الإغلاق على أي حال
+Ne pas fermer	Don't close	No cerrar	Não fechar	Не закрывать	عدم الإغلاق

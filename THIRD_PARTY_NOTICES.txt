@@ -129,6 +129,8 @@ PDF.js 6.5.438 by Mozilla — Apache-2.0 — https://github.com/mozilla/pdf.js
   removed, a small script and style sheet added (web/dryae-pdf.js,
   web/dryae-pdf.css) to choose the language, turn on built-in tools
   (signature, comments, organize pages) and add the DrYAE "Tools" menu.
+  build/pdf.mjs is slightly modified by DrYAE: page colors leave images
+  in their own colors, and editing actions get a name for the history list.
   The full license is in assets/pdfjs/LICENSE.
 
 ------------------------------------------------------------------------
