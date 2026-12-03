@@ -123,7 +123,7 @@ function ensureWebview(tab) {
   wv.addEventListener('did-start-loading', () => { tab.loading = true; updTab(tab); });
   wv.addEventListener('did-stop-loading', () => { tab.loading = false; updTab(tab); });
   
-  wv.addEventListener('did-navigate', e => { tab.url = e.url; tab.tr = null; tab.lit = false; tab.scanLang = null; updTab(tab); if (!tab.incognito) B.call('br:history', { url: e.url, title: tab.title }); });
+  wv.addEventListener('did-navigate', e => { tab.url = e.url; tab.tr = null; tab.lit = false; tab.scanLang = null; tab.drm = null; updTab(tab); if (!tab.incognito) B.call('br:history', { url: e.url, title: tab.title }); });
   wv.addEventListener('did-navigate-in-page', e => { if (e.isMainFrame) { tab.url = e.url; updTab(tab); } });
   wv.addEventListener('page-title-updated', e => { tab.title = e.title; updTab(tab); if (!tab.incognito) B.call('br:history', { url: tab.url, title: e.title }); });
   // icône : récupérée par DrYAE (le site interdit souvent qu'on l'affiche depuis le navigateur), sinon /favicon.ico
@@ -148,6 +148,7 @@ function ensureWebview(tab) {
     if (e.channel === 'dryae-cookie') { tab.cookieRefused = a; return; }
     if (e.channel === 'dryae-reader') { tab.reader = !!a; if (tab === cur) updToolbar(); return; }
     if (e.channel === 'dryae-scanmodel') return offerScanModel(a);
+    if (e.channel === 'dryae-drm') { tab.drm = a || 'drm'; return; }
     if (e.channel === 'dryae-video') openQuick(tab, a || {});
     else if (e.channel === 'dryae-nav') navStep(a);
     else if (e.channel === 'dryae-tr') { tab.tr = a; if (tab === cur) drawTrBar(); }
@@ -1149,10 +1150,11 @@ async function openQuick(tab, info = {}) {
       <button class="qopt" data-m="audio" data-f="mp3" data-b="128"><b>MP3 classique</b><span>128 kb/s ${mp3(128)}</span></button>
       <button class="qopt" data-m="audio" data-f="m4a"><b>M4A</b><span>sans réencodage ${fz(v.audioSize)}</span></button></div>`;
   } else {
-    $('#qsMeta').textContent = files.length ? '' : (err || 'Aucune vidéo trouvée sur cette page');
+    $('#qsMeta').textContent = files.length ? '' : tab.drm ? T('Vidéo protégée (DRM)') : (err || 'Aucune vidéo trouvée sur cette page');
   }
   html += fileHtml();
-  if (!v && !files.length) html += `<p class="hint">Lance la lecture de la vidéo, puis réessaie : DrYAE détecte les fichiers pendant la lecture.${err ? '<br>' + esc(err) : ''}</p>`;
+  if (!v && !files.length && tab.drm) html += `<p class="hint">${esc(T('Cette vidéo est protégée contre la copie (DRM), comme sur Netflix ou Canal+. Aucun logiciel honnête ne peut la télécharger : regarde-la sur le site, ou utilise le mode hors connexion de son application si elle en a un.'))}</p>`;
+  else if (!v && !files.length) html += `<p class="hint">Lance la lecture de la vidéo, puis réessaie : DrYAE détecte les fichiers pendant la lecture.${err ? '<br>' + esc(err) : ''}</p>`;
   $('#qsBody').innerHTML = html;
   // tailles des flux (m3u8) : estimées sans télécharger (~), puis reportées sur le choix « Meilleure qualité » si yt-dlp n'en donne pas
   files.forEach((m, i) => {

@@ -31,6 +31,16 @@ if (CFG.pip && !CFG.internal) try {
   } catch {} })()`).catch(() => {});
 } catch {}
 
+// ---------- 1c. 1.7.5 : vidéo protégée (DRM, comme Netflix) : la page demande une clé de déchiffrement au navigateur.
+// DrYAE le signale pour expliquer clairement pourquoi la vidéo ne peut pas être copiée (au lieu de « rien trouvé »)
+if (!CFG.internal) try {
+  addEventListener('message', e => { if (e.source === window && e.data && e.data.dryaeDrm) toHost('dryae-drm', String(e.data.dryaeDrm).slice(0, 60)); });
+  webFrame.executeJavaScript(`(() => { try { const N = navigator, o = N.requestMediaKeySystemAccess; if (!o) return;
+    const f = { requestMediaKeySystemAccess(k, c) { try { window.top.postMessage({ dryaeDrm: String(k) }, '*'); } catch {} try { window.postMessage({ dryaeDrm: String(k) }, '*'); } catch {} return o.call(this, k, c); } }.requestMediaKeySystemAccess;
+    Object.defineProperty(f, 'toString', { value: () => o.toString() }); Object.defineProperty(Navigator.prototype, 'requestMediaKeySystemAccess', { value: f, writable: true, configurable: true });
+  } catch {} })()`).catch(() => {});
+} catch {}
+
 // ---------- 2. pages internes ----------
 if (CFG.internal) {
   if (TOP && location.protocol === 'dryae:' && location.hostname !== 'pdf') {

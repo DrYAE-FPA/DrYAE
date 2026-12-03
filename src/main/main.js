@@ -292,6 +292,7 @@ app.whenReady().then(async () => {
   manager.on('torrentProbe', p => { send('torrent-probe', p); browser?.wc?.send('torrent-probe', p); });
   manager.on('notice', n => { api.notify(n.title, n.body); send('toast', n.body); });
   manager.on('itemFinished', d => {
+    if (d.status === 'done' || d.status === 'seeding') securityCheck(d).catch(e => LOG.write('sécurité', 'erreur', String(e?.message || e)));
     if (d.status === 'done' && !d._notified) {
       d._notified = true;
       api.notify('Téléchargement terminé', d.name, () => { api.showMain(); });
@@ -470,17 +471,65 @@ H('restart', id => manager.restart(id));
 H('remove', (ids, del) => manager.remove(ids, del));
 H('refresh', (id, url) => manager.refresh(id, url));
 // analyse par Microsoft Defender (MpCmdRun) : 0 = rien trouvé, 2 = menace
-H('avScan', async id => {
-  const d = manager.get(id); const f = d?.type === 'torrent' ? d.rootPath() : d?.file;
-  if (!f || !fs.existsSync(f) || process.platform !== 'win32') return { state: 'error', detail: 'fichier introuvable' };
+function defenderScan(f) {
+  if (global.DRYAE_TEST_AV) return Promise.resolve(global.DRYAE_TEST_AV(f));
+  if (!f || !fs.existsSync(f) || process.platform !== 'win32') return Promise.resolve({ state: 'error', detail: 'fichier introuvable' });
   const exe = [process.env.ProgramFiles, process.env.ProgramW6432].filter(Boolean).map(p => path.join(p, 'Windows Defender', 'MpCmdRun.exe')).find(p => fs.existsSync(p));
-  if (!exe) return { state: 'error', detail: 'Microsoft Defender absent' };
+  if (!exe) return Promise.resolve({ state: 'error', detail: 'Microsoft Defender absent' });
   return new Promise(res => require('child_process').execFile(exe, ['-Scan', '-ScanType', '3', '-File', f, '-DisableRemediation'], { windowsHide: true, timeout: 600000 }, (err, out) => {
     const code = err ? err.code : 0;
     LOG.write('antivirus', path.extname(f), `code ${code}`);
     res(code === 0 ? { state: 'clean' } : code === 2 || /threat|menace/i.test(out || '') ? { state: 'threat' } : { state: 'error', detail: 'code ' + code });
   }));
+}
+H('avScan', async id => {
+  const d = manager.get(id); const f = d?.type === 'torrent' ? d.rootPath() : d?.file;
+  const r = await defenderScan(f);
+  if (d && r.state !== 'error') { d.security = { ...(d.security || {}), av: r.state, avAt: Date.now() }; d.changed(); }
+  return r;
 });
+// 1.7.5 : vérification de sécurité d'un téléchargement terminé (voir filecheck.js)
+const FC = require('./filecheck');
+async function securityCheck(d) {
+  const S = settings.get().security || {};
+  if (S.check === false || !['done', 'seeding'].includes(d.status) || d.security?.checked) return;
+  const root = d.type === 'torrent' ? d.rootPath() : d.file;
+  if (!root || !fs.existsSync(root)) return;
+  // fichiers à vérifier (un torrent peut en contenir beaucoup : 500 au plus)
+  const files = [];
+  const walk = p => { if (files.length >= 500) return; let st; try { st = fs.statSync(p); } catch { return; } if (st.isDirectory()) { for (const n of fs.readdirSync(p)) walk(path.join(p, n)); } else files.push(p); };
+  walk(root);
+  const found = [];
+  let level = 'ok', real = '';
+  const rank = { ok: 0, info: 1, warn: 2, danger: 3 };
+  for (const f of files) {
+    let v; try { v = await FC.checkFile(f, path.basename(f)); } catch { continue; }
+    if (files.length === 1) real = v.real;
+    if (v.level !== 'ok') found.push({ file: path.relative(path.dirname(root), f) || path.basename(f), level: v.level, why: v.why, whyT: v.whyT, real: v.real });
+    if (rank[v.level] > rank[level]) level = v.level;
+  }
+  const sec = { checked: Date.now(), level, real, found: found.slice(0, 20) };
+  // faux fichier : renommé en « .bloque » (un torrent garde ses fichiers pour le partage, mais ils sont signalés)
+  if (level === 'danger' && S.block !== false && d.type !== 'torrent' && d.file) {
+    try { const dest = await FC.quarantine(d.file); sec.blocked = dest; d.file = dest; d.name = path.basename(dest); } catch {}
+  }
+  if (S.motw !== false) for (const f of sec.blocked ? [sec.blocked] : files) FC.markOfWeb(f, d.url, d.pageUrl || d.headers?.Referer || '');
+  d.security = sec; d.changed();
+  LOG.write('sécurité', d.type, `${level} ${found.map(x => x.real).join(', ')}`);
+  if (level === 'danger') {
+    api.notify('Fichier dangereux bloqué', `${d.name}\n${found[0]?.why?.[0] || ''}`);
+    send('security-alert', { id: d.id, name: d.name, sec });
+  } else if (level === 'warn') send('toast', T('Attention : « {0} » n\'est pas ce qu\'il prétend être. Ouvre ses informations pour en savoir plus.').replace('{0}', d.name));
+  // programmes et archives : analyse automatique par l'antivirus de Windows
+  if (S.autoScan !== false && (level === 'info' || level === 'danger' || found.some(x => /archive/.test(x.real)) || /^(zip|rar|7z|iso)$/i.test(path.extname(root).slice(1)))) {
+    const r = await defenderScan(d.file || root);
+    if (r.state !== 'error') {
+      d.security = { ...d.security, av: r.state, avAt: Date.now() }; d.changed();
+      if (r.state === 'threat') { api.notify('Menace détectée', d.name); send('security-alert', { id: d.id, name: d.name, sec: d.security }); }
+    }
+  }
+}
+global.DRYAE_SECURITY_CHECK = securityCheck;
 H('changeDir', (id, dir) => manager.changeDir(id, dir));
 H('openFirewall', () => require('child_process').spawn('control.exe', ['/name', 'Microsoft.WindowsFirewall', '/page', 'pageConfigureApps'], { detached: true, windowsHide: false }));
 H('rename', (id, name) => manager.rename(id, name));
@@ -499,8 +548,8 @@ H('details', id => {
   if (d.type === 'http') base.segs = d.segments.map(s => ({ start: s.start, end: s.end, done: s.done, active: !!s.active }));
   return base;
 });
-H('open', id => { const d = manager.get(id); const p = d?.type === 'torrent' ? d.rootPath() : d?.file; if (p) return shell.openPath(p); });
-H('openWith', async id => { const d = manager.get(id); if (d?.file && process.platform === 'win32') require('child_process').spawn('rundll32.exe', ['shell32.dll,OpenAs_RunDLL', d.file], { detached: true }); });
+H('open', (id, force) => { const d0 = manager.get(id); if (!force && (d0?.security?.level === 'danger' || d0?.security?.av === 'threat')) { send('security-alert', { id, name: d0.name, sec: d0.security, onOpen: true }); return; } const d = d0; const p = d?.type === 'torrent' ? d.rootPath() : d?.file; if (p) return shell.openPath(p); });
+H('openWith', async (id, force) => { const d = manager.get(id); if (!force && (d?.security?.level === 'danger' || d?.security?.av === 'threat')) { send('security-alert', { id, name: d.name, sec: d.security, onOpen: true }); return; } if (d?.file && process.platform === 'win32') require('child_process').spawn('rundll32.exe', ['shell32.dll,OpenAs_RunDLL', d.file], { detached: true }); });
 H('showInFolder', id => {
   const d = manager.get(id);
   if (!d) return;

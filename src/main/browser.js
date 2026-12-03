@@ -697,6 +697,15 @@ class WebBrowser {
     const ct = (h['content-type'] || '').split(';')[0].toLowerCase();
     const ext = extOf(new URL(url).pathname);
     let kind = null;
+    // 1.7.5 : un programme qui se fait passer pour une vidéo n'est jamais montré comme une vidéo
+    const FCK = require('./filecheck');
+    const exeCt = /^application\/(x-msdownload|x-dosexec|x-msdos-program|x-ms-installer|x-msi|vnd\.microsoft\.portable-executable|x-executable|hta|x-bat|x-sh)$/.test(ct);
+    const dispName = decodeURIComponent((/filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(h['content-disposition'] || '') || [])[1] || '');
+    const mediaExt = MEDIA_EXT.video.split(' ').includes(ext) || MEDIA_EXT.audio.split(' ').includes(ext) || ct.startsWith('video/') || ct.startsWith('audio/');
+    if ((exeCt && mediaExt) || (mediaExt && FCK.RUN.test(extOf(dispName))) || FCK.nameTraps(dispName || decodeURIComponent(new URL(url).pathname.split('/').pop() || '')).length) {
+      LOGW('sécurité', `détecteur : programme déguisé ignoré (${ct || ext})`);
+      return;
+    }
     if (ct.includes('mpegurl') || ext === 'm3u8') kind = 'hls';
     else if (ct === 'application/dash+xml' || ext === 'mpd') kind = 'dash';
     else if (ct === 'video/mp2t' || ['ts', 'm4s', 'm4f', 'cmfv', 'cmfa'].includes(ext)) return; // fragments de flux
@@ -704,6 +713,14 @@ class WebBrowser {
     else if (ct.startsWith('audio/') || MEDIA_EXT.audio.split(' ').includes(ext)) kind = 'audio';
     else if (ct === 'text/vtt' || ct === 'application/x-subrip' || MEDIA_EXT.subtitle.split(' ').includes(ext)) { if (!this.B().captureSubtitles) return; kind = 'subtitle'; }
     else if (String(this.B().sniffExtra || '').split(/[,\s]+/).filter(Boolean).includes(ext)) kind = 'file';
+    // 1.7.5 : adresse qui cache l'extension dans ses paramètres (…/get?file=film.m3u8)
+    else if (/\.m3u8(\b|$)/i.test(decodeURIComponent(new URL(url).search))) kind = 'hls';
+    else if (/\.mpd(\b|$)/i.test(decodeURIComponent(new URL(url).search))) kind = 'dash';
+    // 1.7.5 : fichier demandé par un lecteur vidéo de la page, même si le site l'envoie comme « fichier quelconque »
+    else if (d.resourceType === 'media' && !/^(text|image)\//.test(ct) && !ct.includes('json')) kind = 'video';
+    // 1.7.5 : liste de lecture envoyée sans extension ni bon type : on lit ses premiers octets
+    else if (['xhr', 'fetch', 'other'].includes(d.resourceType) && /^(text\/plain|application\/octet-stream|binary\/octet-stream|application\/x-unknown|)$/.test(ct)
+      && /(m3u|playlist|manifest|master|index|hls|dash|stream|chunklist|video|media)/i.test(url)) { this.probeList(d, url, h); return; }
     if (!kind) return;
     let size = -1;
     const cr = h['content-range'];
@@ -717,6 +734,21 @@ class WebBrowser {
     let page = '', title = '';
     try { const wc = webContents.fromId(d.webContentsId); page = wc?.getURL() || ''; title = wc?.getTitle() || ''; } catch {}
     this.wc?.send('media', { wcId: d.webContentsId, url, kind, mime: ct, size, page, title, ext, name: decodeURIComponent(new URL(url).pathname.split('/').pop() || '') });
+  }
+
+  // 1.7.5 : lit le début d'une réponse douteuse (au plus 30 par onglet) pour savoir si c'est une liste de lecture HLS ou DASH
+  async probeList(d, url, h) {
+    const n = (this._probes || (this._probes = new Map())).get(d.webContentsId) || 0;
+    if (n >= 30) return; this._probes.set(d.webContentsId, n + 1);
+    const len = +(h['content-length'] || -1); if (len > 4 * 1048576) return;
+    try {
+      const wc = webContents.fromId(d.webContentsId); if (!wc || wc.isDestroyed()) return;
+      const r = await wc.session.fetch(url, { headers: { Range: 'bytes=0-1023', Referer: wc.getURL() }, bypassCustomProtocolHandlers: true });
+      const t = (await r.text()).slice(0, 1024).replace(/^\uFEFF/, '').trimStart();
+      const kind = t.startsWith('#EXTM3U') ? 'hls' : /^(<\?xml[^>]*>\s*)?<MPD[\s>]/.test(t) ? 'dash' : '';
+      if (!kind) return;
+      this.sniff({ ...d, responseHeaders: { ...d.responseHeaders, 'content-type': [kind === 'hls' ? 'application/vnd.apple.mpegurl' : 'application/dash+xml'] } });
+    } catch {}
   }
 
   async cookieHeader(ses, url) {
@@ -954,7 +986,7 @@ class WebBrowser {
     });
     // la liste des fichiers détectés n'est vidée que quand une nouvelle page s'affiche vraiment
     // (un clic sur un lien de téléchargement, .torrent par ex., ne change pas de page)
-    wc.on('did-navigate', () => { this.seenMedia.delete(wc.id); this.blockedCount.set(wc.id, 0); this.wc?.send('media-reset', { wcId: wc.id }); });
+    wc.on('did-navigate', () => { this.seenMedia.delete(wc.id); this._probes?.delete(wc.id); this.blockedCount.set(wc.id, 0); this.wc?.send('media-reset', { wcId: wc.id }); });
     wc.on('context-menu', (_e, p) => this.contextMenu(wc, p));
     wc.on('login', () => {});
     wc.once('destroyed', () => { this.loginTabs.delete(wc.id); this.cfPass.delete(wc.id); });

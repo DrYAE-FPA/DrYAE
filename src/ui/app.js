@@ -64,12 +64,31 @@ function match(d) {
   }
 }
 
+// 1.7.5 : résultat de la vérification de sécurité (vrai type du fichier, antivirus)
+function secBadge(x) {
+  if (x.av === 'threat' || x.level === 'danger') return `<span class="sec bad" title="${esc(T('Fichier dangereux : ne l\'ouvre pas'))}">⚠ ${esc(T(x.blocked ? 'Bloqué' : 'Dangereux'))}</span>`;
+  if (x.level === 'warn') return `<span class="sec warn" title="${esc(secText(x).replace(/\n/g, ' ; '))}">⚠ ${esc(T('Suspect'))}</span>`;
+  if (x.av === 'clean') return `<span class="sec ok" title="${esc(T('Vérifié par l\'antivirus de Windows'))}">✓ ${esc(T('Vérifié'))}</span>`;
+  return '';
+}
+function secText(x) {
+  if (!x) return '';
+  const lines = [];
+  const tf = a => a.slice(1).reduce((s, v, i) => s.split('{' + i + '}').join(T(String(v))), T(a[0]));
+  if (x.real) lines.push(T('Vrai type : {0}').replace('{0}', T(x.real)));
+  for (const f of x.found || []) (f.whyT || f.why.map(w => [w])).forEach(w => lines.push((x.found.length > 1 ? f.file + ' : ' : '') + tf(w)));
+  if (x.blocked) lines.push(T('Renommé en « .bloque » pour qu\'il ne puisse pas se lancer d\'un double-clic.'));
+  if (x.av === 'clean') lines.push(T('Antivirus de Windows : aucune menace trouvée.'));
+  if (x.av === 'threat') lines.push(T('Antivirus de Windows : MENACE trouvée.'));
+  return lines.join('\n');
+}
 function metaHtml(d) {
   const p = progressOf(d);
   let m = `<span class="st ${d.status}">${ST[d.status] || d.status}`;
   if (d.status === 'running' && d.activeConnections) m += ` · ${d.activeConnections} conn.`;
   if (d.type === 'torrent' && ['running', 'seeding'].includes(d.status)) m += ` · ${d.numPeers || 0} pairs`;
   m += '</span>';
+  if (d.security) m += secBadge(d.security);
   if (d.status === 'done') {
     m += `<span>${fmt(d.size)}</span>`;
     if (d.type === 'torrent' && d.uploaded) m += `<span>envoyé ${fmt(d.uploaded)}</span>`;
@@ -466,6 +485,7 @@ async function drawDrawer() {
     if (d.pageUrl) kv.push(['Page', `<a data-dact="browser">${esc(d.pageUrl)}</a>`]);
     kv.push(['Dossier', esc(d.dir || '—')]);
     if (d.file) kv.push(['Fichier', esc(d.file)]);
+    if (d.security) kv.push(['Sécurité', secBadge(d.security) + `<div class="sec-why">${esc(secText(d.security)).replace(/\n/g, '<br>')}</div>`]);
     kv.push(['Taille', d.type === 'hls' && d.status !== 'done' ? (d.estSize > 0 ? '~' + fmt(d.estSize) : 'inconnue') : fmt(d.size)]);
     kv.push(['Téléchargé', fmt(d.downloaded) + (p ? ` (${(p * 100).toFixed(1)} %)` : '')]);
     if (d.type === 'http') { kv.push(['Reprise', d.resumable ? '<span style="color:var(--ok)">possible</span>' : d.size > 0 || d.status !== 'queued' ? '<span style="color:var(--warn)">non prise en charge par le serveur</span>' : '—']); kv.push(['Connexions', `${d.activeConnections || 0} actives / ${d.connections} max`]); if (d.mime) kv.push(['Type', esc(d.mime)]); }
@@ -1086,7 +1106,7 @@ async function showSettings(sec = 'gen') {
   S = await call('getSettings');
   sTmp = JSON.parse(JSON.stringify(S));
   const v = (id, x) => ($(id).value = x ?? ''), c = (id, x) => ($(id).checked = !!x);
-  v('#sDir', S.dir); setTimeout(catDirsDraw, 0); v('#sStartView', S.startView === 'manager' ? 'manager' : 'browser'); c('#sCat', S.categorize); c('#sClip', S.clipboard); c('#sNotify', S.notify); c('#sSound', S.sound); c('#sTray', S.tray); c('#sConfirmClear', S.confirmClear !== false); c('#sAutoUpd', S.autoUpdateCheck !== false); c('#sBoot', S.startWithWindows); c('#sShut', S.shutdownWhenDone); c('#sWeb', S.autoOpenWebpage);
+  v('#sDir', S.dir); setTimeout(catDirsDraw, 0); v('#sStartView', S.startView === 'manager' ? 'manager' : 'browser'); c('#sCat', S.categorize); c('#sClip', S.clipboard); c('#sNotify', S.notify); c('#sSound', S.sound); c('#sSecCheck', S.security?.check !== false); c('#sSecBlock', S.security?.block !== false); c('#sSecAv', S.security?.autoScan !== false); c('#sTray', S.tray); c('#sConfirmClear', S.confirmClear !== false); c('#sAutoUpd', S.autoUpdateCheck !== false); c('#sBoot', S.startWithWindows); c('#sShut', S.shutdownWhenDone); c('#sWeb', S.autoOpenWebpage);
   v('#sConn', S.connections); bindRange('#sConn', '#sConnV'); v('#sPar', S.parallel); bindRange('#sPar', '#sParV'); v('#sRetry', S.maxRetries); v('#sDup', S.duplicate); v('#sHlsC', S.hls.connections); v('#sHlsQ', S.hls.quality); c('#sHlsConv', S.hls.convert); v('#sPerSite', S.perSite);
   const Y = S.ytdl || {}; v('#sYtMode', Y.mode === 'audio' ? (Y.audioFormat || 'mp3') : 'video'); v('#sYtQ', Y.quality || '1080'); v('#sYtB', Y.audioBitrate || '320');
   call('ytdl:version').then(x => ($('#sYtVer').textContent = 'Version de yt-dlp : ' + x)).catch(() => {});
@@ -1204,7 +1224,7 @@ $('#sOk').onclick = async () => {
   const v = id => $(id).value, c = id => $(id).checked, n = id => +$(id).value || 0;
   const lines = id => v(id).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   const patch = {
-    dir: v('#sDir').trim() || S.dir, catDirs: Object.fromEntries([...document.querySelectorAll('[data-cd]')].map(i => [i.dataset.cd, i.value.trim()])), startView: v('#sStartView') === 'manager' ? 'manager' : 'browser', categorize: c('#sCat'), clipboard: c('#sClip'), notify: c('#sNotify'), sound: c('#sSound'), tray: c('#sTray'), confirmClear: c('#sConfirmClear'), autoUpdateCheck: c('#sAutoUpd'), startWithWindows: c('#sBoot'), shutdownWhenDone: c('#sShut'), autoOpenWebpage: c('#sWeb'),
+    dir: v('#sDir').trim() || S.dir, catDirs: Object.fromEntries([...document.querySelectorAll('[data-cd]')].map(i => [i.dataset.cd, i.value.trim()])), startView: v('#sStartView') === 'manager' ? 'manager' : 'browser', categorize: c('#sCat'), clipboard: c('#sClip'), notify: c('#sNotify'), sound: c('#sSound'), security: { ...(S.security || {}), check: c('#sSecCheck'), block: c('#sSecBlock'), autoScan: c('#sSecAv') }, tray: c('#sTray'), confirmClear: c('#sConfirmClear'), autoUpdateCheck: c('#sAutoUpd'), startWithWindows: c('#sBoot'), shutdownWhenDone: c('#sShut'), autoOpenWebpage: c('#sWeb'),
     connections: n('#sConn'), parallel: n('#sPar'), maxRetries: n('#sRetry'), duplicate: v('#sDup'), perSite: n('#sPerSite'), siteLimits: sTmp.siteLimits,
     hls: { connections: Math.max(1, n('#sHlsC')), quality: v('#sHlsQ'), convert: c('#sHlsConv') },
     ytdl: { mode: v('#sYtMode') === 'video' ? 'video' : 'audio', audioFormat: v('#sYtMode') === 'm4a' ? 'm4a' : 'mp3', quality: v('#sYtQ'), audioBitrate: v('#sYtB') },
@@ -1224,6 +1244,15 @@ D.on('changed', d => { items.set(d.id, { ...items.get(d.id), ...d }); render(); 
 D.on('progress', arr => { arr.forEach(d => items.set(d.id, { ...items.get(d.id), ...d })); render(); });
 D.on('reload', arr => { items = new Map(arr.map(d => [d.id, d])); render(); });
 D.on('toast', t => toast(t));
+// 1.7.5 : fichier dangereux (au téléchargement ou quand on veut l'ouvrir)
+D.on('security-alert', async a => {
+  const r = await askBox({ title: 'Fichier dangereux', danger: true,
+    text: T('« {0} » n\'est pas un fichier normal :').replace('{0}', a.name) + '\n\n' + secText(a.sec) + '\n\n' + T('Ne l\'ouvre pas. Le plus sûr est de le supprimer.'),
+    buttons: [{ v: 'del', label: 'Supprimer le fichier', primary: true, danger: true }, { v: 'folder', label: 'Afficher dans le dossier' }, ...(a.onOpen ? [{ v: 'open', label: 'Ouvrir quand même' }] : [])] });
+  if (r?.value === 'del') call('remove', [a.id], true);
+  else if (r?.value === 'folder') call('showInFolder', a.id);
+  else if (r?.value === 'open') { const ok = await askBox({ title: 'Ouvrir quand même ?', text: 'Si c\'est un programme, il peut abîmer ton PC ou voler tes mots de passe.', ok: 'Ouvrir', danger: true }); if (ok) call('open', a.id, true); }
+});
 D.on('a11y', e => window.A11Y?.apply(e));
 call('a11y').then(e => window.A11Y?.apply(e)).catch(() => {});
 D.on('prompt-add', o => { closeM(); showAdd(o || {}); });

@@ -26,6 +26,7 @@ class Item extends EventEmitter {
     this.headers = data.headers || {};
     this.pageUrl = data.pageUrl || '';
     this.md5 = data.md5 || null;
+    this.security = data.security || null; // 1.7.5 : résultat de la vérification de sécurité
     this.onExist = data.onExist || null; // 'overwrite' si l'utilisateur a choisi de remplacer
     if (this.status === 'running' || this.status === 'merging') this.status = 'queued';
     this.speed = 0;
@@ -59,8 +60,8 @@ class Item extends EventEmitter {
     this.changed(); this.emit('finished');
   }
   toJSON() {
-    const { id, type, url, dir, autoDir, file, name, size, status, error, errorCode, added, finished, speedLimit, headers, pageUrl, md5, activeMs } = this;
-    return { id, type, url, dir, autoDir, file, name, size, status, error, errorCode, added, finished, speedLimit, headers, pageUrl, md5, activeMs: Math.round(activeMs) };
+    const { id, type, url, dir, autoDir, file, name, size, status, error, errorCode, added, finished, speedLimit, headers, pageUrl, md5, activeMs, security } = this;
+    return { id, type, url, dir, autoDir, file, name, size, status, error, errorCode, added, finished, speedLimit, headers, pageUrl, md5, activeMs: Math.round(activeMs), security };
   }
   view() {
     const d = this.downloaded();

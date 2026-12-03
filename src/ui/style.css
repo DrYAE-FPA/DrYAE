@@ -308,3 +308,10 @@ html.a-simple .adv{display:none!important}
 }
 @media (max-width:560px){.top .btn.primary{font-size:0;gap:0;padding:0 9px}}
 .empty .row{flex-wrap:wrap;justify-content:center}
+
+/* 1.7.5 : vérification de sécurité */
+.sec{font-weight:600;border-radius:6px;padding:0 6px}
+.sec.bad{color:#fff;background:#c62828}
+.sec.warn{color:#000;background:#ffb300}
+.sec.ok{color:#2e7d32}
+.sec-why{margin-top:4px;font-size:12px;opacity:.85;line-height:1.4}
