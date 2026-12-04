@@ -64,7 +64,7 @@ function match(d) {
   }
 }
 
-// 1.7.5 : résultat de la vérification de sécurité (vrai type du fichier, antivirus)
+// 1.7.4 : résultat de la vérification de sécurité (vrai type du fichier, antivirus)
 function secBadge(x) {
   if (x.av === 'threat' || x.level === 'danger') return `<span class="sec bad" title="${esc(T('Fichier dangereux : ne l\'ouvre pas'))}">⚠ ${esc(T(x.blocked ? 'Bloqué' : 'Dangereux'))}</span>`;
   if (x.level === 'warn') return `<span class="sec warn" title="${esc(secText(x).replace(/\n/g, ' ; '))}">⚠ ${esc(T('Suspect'))}</span>`;
@@ -1244,7 +1244,7 @@ D.on('changed', d => { items.set(d.id, { ...items.get(d.id), ...d }); render(); 
 D.on('progress', arr => { arr.forEach(d => items.set(d.id, { ...items.get(d.id), ...d })); render(); });
 D.on('reload', arr => { items = new Map(arr.map(d => [d.id, d])); render(); });
 D.on('toast', t => toast(t));
-// 1.7.5 : fichier dangereux (au téléchargement ou quand on veut l'ouvrir)
+// 1.7.4 : fichier dangereux (au téléchargement ou quand on veut l'ouvrir)
 D.on('security-alert', async a => {
   const r = await askBox({ title: 'Fichier dangereux', danger: true,
     text: T('« {0} » n\'est pas un fichier normal :').replace('{0}', a.name) + '\n\n' + secText(a.sec) + '\n\n' + T('Ne l\'ouvre pas. Le plus sûr est de le supprimer.'),

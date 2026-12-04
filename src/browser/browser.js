@@ -123,7 +123,7 @@ function ensureWebview(tab) {
   wv.addEventListener('did-start-loading', () => { tab.loading = true; updTab(tab); });
   wv.addEventListener('did-stop-loading', () => { tab.loading = false; updTab(tab); });
   
-  wv.addEventListener('did-navigate', e => { tab.url = e.url; tab.tr = null; tab.lit = false; tab.scanLang = null; tab.drm = null; updTab(tab); if (!tab.incognito) B.call('br:history', { url: e.url, title: tab.title }); });
+  wv.addEventListener('did-navigate', e => { tab.url = e.url; tab.tr = null; tab.lit = false; tab.scanLang = null; updTab(tab); if (!tab.incognito) B.call('br:history', { url: e.url, title: tab.title }); });
   wv.addEventListener('did-navigate-in-page', e => { if (e.isMainFrame) { tab.url = e.url; updTab(tab); } });
   wv.addEventListener('page-title-updated', e => { tab.title = e.title; updTab(tab); if (!tab.incognito) B.call('br:history', { url: tab.url, title: e.title }); });
   // icône : récupérée par DrYAE (le site interdit souvent qu'on l'affiche depuis le navigateur), sinon /favicon.ico
@@ -148,7 +148,6 @@ function ensureWebview(tab) {
     if (e.channel === 'dryae-cookie') { tab.cookieRefused = a; return; }
     if (e.channel === 'dryae-reader') { tab.reader = !!a; if (tab === cur) updToolbar(); return; }
     if (e.channel === 'dryae-scanmodel') return offerScanModel(a);
-    if (e.channel === 'dryae-drm') { tab.drm = a || 'drm'; return; }
     if (e.channel === 'dryae-video') openQuick(tab, a || {});
     else if (e.channel === 'dryae-nav') navStep(a);
     else if (e.channel === 'dryae-tr') { tab.tr = a; if (tab === cur) drawTrBar(); }
@@ -440,13 +439,13 @@ function mainMenu() {
   // 1.7.2 : menu raccourci pour les petits écrans — Profils en tête ; conteneurs (clic droit sur « + »), BD (Paramètres),
   // recherche dans les onglets (bouton de la barre d'onglets), panneau latéral, espaces de travail et collections
   // (bouton du panneau latéral) ne sont plus dans ce menu
+  // 1.7.4 : présentation en cartes (3 grands boutons, « Votre DrYAE », « Outils et actions », barre du bas)
   return [
+    { tile: true, label: 'Nouvel onglet', icon: 'plus', key: 'Ctrl+T', fn: () => newTab() },
+    { tile: true, label: 'Nouvelle fenêtre', icon: 'newwin', key: 'Ctrl+N', fn: () => B.call('br:newWindow', '') },
+    { tile: true, label: 'Navigation privée', icon: 'mask', key: 'Ctrl+Maj+N', fn: () => newTab('', { incognito: true }) },
+    { section: 'Votre DrYAE' },
     { label: 'Profils', icon: 'user', adv: true, sub: profileMenu },
-    '-',
-    { label: 'Nouvel onglet', icon: 'plus', key: 'Ctrl+T', fn: () => newTab() },
-    { label: 'Nouvelle fenêtre', icon: 'newwin', key: 'Ctrl+N', fn: () => B.call('br:newWindow', '') },
-    { label: 'Nouvel onglet privé', icon: 'mask', key: 'Ctrl+Maj+N', fn: () => newTab('', { incognito: true }) },
-    '-',
     { label: 'Mots de passe et saisie automatique', icon: 'key', sub: () => [
       { label: 'Gestionnaire de mots de passe', icon: 'key', fn: () => openPage('passwords') },
       { label: 'Modes de paiement', icon: 'card', fn: () => openPage('passwords', 'cards') },
@@ -469,7 +468,7 @@ function mainMenu() {
       ...MODS.filter(([id]) => CFG.mods?.[id]?.installed !== false).map(([id, l, icon]) => ({ label: l, icon, check: modOn(id), fn: () => setModule(id, { enabled: !modOn(id) }) })),
     ] },
     { label: 'Effacer les données de navigation…', icon: 'trash', key: 'Ctrl+Maj+Suppr', fn: () => openPage('history', 'clear') },
-    '-',
+    { section: 'Outils et actions' },
     { zoom: true, pct: zoomPct },
     '-',
     { label: 'Imprimer…', icon: 'print', key: 'Ctrl+P', fn: () => cur?.wcId && B.call('br:print', cur.wcId), disabled: !cur?.wcId },
@@ -503,9 +502,9 @@ function mainMenu() {
       { label: 'Code source de la page', icon: 'code', key: 'Ctrl+U', fn: viewSource, disabled: !web },
       { label: 'Outils de développement', icon: 'code', key: 'F12', fn: () => cur?.wcId && B.call('br:devtools', cur.wcId) },
     ] },
-    '-',
-    // 1.7.2 : menu plus court (écrans de 13 pouces) : Aide et Signalements réunis
-    { label: 'Aide et signalements', icon: 'help', rep: true, sub: () => [
+    // 1.7.2 : menu plus court (écrans de 13 pouces) : Aide et Signalements réunis ; 1.7.4 : dans la barre du bas
+    { foot: true, label: 'Paramètres', icon: 'gear', fn: () => openPage('settings') },
+    { foot: true, label: 'Aide', icon: 'help', rep: true, sub: () => [
       { label: 'Signalements', icon: 'bug', key: 'Alt+Maj+I', rep: true, fn: () => openReports() },
       { label: "Mode d'emploi", icon: 'help', key: 'F1', fn: () => openPage('guide') },
       { label: 'Raccourcis clavier', icon: 'kbd', fn: showShortcuts },
@@ -513,8 +512,7 @@ function mainMenu() {
       { label: 'Signaler un problème…', icon: 'help', fn: reportProblem },
       { label: 'À propos de DrYAE', icon: 'dryae', fn: () => openPage('settings', 'about') },
     ] },
-    { label: 'Paramètres', icon: 'gear', fn: () => openPage('settings') },
-    { label: 'Quitter', icon: 'x', key: 'Ctrl+Maj+Q', fn: () => B.call('br:quit') },
+    { foot: true, label: 'Quitter', icon: 'x', key: 'Ctrl+Maj+Q', fn: () => B.call('br:quit') },
   ];
 }
 // mode lecture et lecture à voix haute
@@ -552,7 +550,7 @@ function openReports() { openPage('settings', 'reports'); }
 function drawRepDot() { const r = CFG.reports || {}; const m = $('#bMenu'); if (!m) return; m.classList.toggle('repdot', !!r.pending); m.classList.toggle('ansdot', !r.pending && !!r.answers); }
 B.on('reports', c => { CFG.reports = c; drawRepDot(); });
 async function setModule(id, patch) { CFG = { ...CFG, ...(await B.call('br:setModule', id, patch)) }; drawMods(); updToolbar(); if (['adblock', 'capture', 'pip', 'translate', 'lights', 'scan'].includes(id) && patch.enabled !== undefined) toast(patch.enabled ? 'Extension activée (actualisez la page)' : 'Extension désactivée'); }
-$('#bMenu').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu(r.right - 300, r.bottom + 4, mainMenu(), true); };
+$('#bMenu').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu(r.right - 380, r.bottom + 4, mainMenu(), true); };
 function zoom(d) { if (!cur.wv) return; cur.zoom = d === 0 ? 0 : Math.max(-5, Math.min(6, cur.zoom + d)); cur.wv.setZoomLevel(cur.zoom); updToolbar(); const z = $('#menu .mzoom b'); if (z) z.textContent = (cur.zoom ? Math.round(Math.pow(1.2, cur.zoom) * 100) : 100) + ' %'; }
 
 // menu générique : { label, icon, key, fn, sub, disabled } ; '-' = séparateur ; { zoom:true } = ligne de zoom
@@ -566,20 +564,38 @@ function menu(x, y, entries, wide, back) {
   menu.opener = opener;
   m.setAttribute('role', 'menu');
   m.classList.toggle('wide', !!wide);
-  m.innerHTML = (back ? `<button class="mback" data-back>${ic('back')}<span>${esc(back.title)}</span></button><hr>` : '') + list.map((e, i) => {
+  const cards = !back && list.some(e => e && (e.tile || e.section || e.foot));
+  m.classList.toggle('mcards', cards);
+  const item = (e, i) => {
     if (!e) return '';
     if (e === '-') return '<hr>';
     if (e.title) return `<div class="mtitle">${esc(T(e.title))}</div>`;
     if (e.zoom) return `<div class="mzoom"><span>${esc(T('Zoom'))}</span><button data-z="-1" title="Ctrl −">−</button><b>${e.pct} %</b><button data-z="1" title="Ctrl +">+</button><button data-z="fs" title="F11">${ic('expand')}</button></div>`;
     const lead = e.check !== undefined ? `<span class="mck">${e.check ? ic('check') : ''}</span>${ic(e.icon || 'list')}` : e.img ? `<img class="mfav" src="${esc(e.img)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mfavx'}))" alt="">` : ic(e.icon || 'list');
     const rp = e.rep && CFG.reports ? CFG.reports : null, rb = rp && (rp.pending ? `<span class="mbadge" title="${esc(T('Problèmes pas encore envoyés'))}">${rp.pending}</span>` : rp.answers ? `<span class="mbadge ans" title="${esc(T('Nouvelle réponse'))}">${rp.answers}</span>` : '');
+    if (e.tile) return `<button data-i="${i}" role="menuitem" class="mtile" title="${esc(T(e.label))}${e.key ? ' (' + esc(T(e.key)) + ')' : ''}">${ic(e.icon)}<span>${esc(e.label)}</span></button>`;
+    if (e.foot) return `<button data-i="${i}" role="menuitem" class="mfoot ${rp && rp.pending ? 'mrep' : ''}" title="${e.key ? esc(T(e.key)) : ''}">${ic(e.icon)}<span>${esc(e.label)}</span>${rb || ''}${e.sub ? `<span class="mar">${ic('fwd')}</span>` : ''}</button>`;
     return `<button data-i="${i}" role="menuitem" class="${e.hl ? 'mhl' : ''} ${rp && rp.pending ? 'mrep' : ''}" ${e.disabled ? 'disabled' : ''}>${lead}<span class="ml">${esc(e.label)}</span>${rb || ''}${e.key ? `<kbd>${esc(T(e.key))}</kbd>` : ''}${e.sub ? `<span class="mar">${ic('fwd')}</span>` : ''}</button>`;
-  }).join('');
+  };
+  if (cards) {
+    // 1.7.4 : grands boutons en haut, groupes en cartes arrondies avec un titre, barre fixe en bas
+    let h = '<div class="mtiles">' + list.map((e, i) => (e && e.tile ? item(e, i) : '')).join('') + '</div>', open = false;
+    list.forEach((e, i) => {
+      if (!e || e.tile || e.foot) return;
+      if (e.section) { if (open) h += '</div>'; h += `<div class="msec">${esc(T(e.section))}</div><div class="mgrp">`; open = true; return; }
+      if (e === '-') { if (open) h += '</div><div class="mgrp">'; return; }
+      if (!open) { h += '<div class="mgrp">'; open = true; }
+      h += item(e, i);
+    });
+    if (open) h += '</div>';
+    m.innerHTML = h + '<div class="mfoots">' + list.map((e, i) => (e && e.foot ? item(e, i) : '')).join('') + '</div>';
+  } else m.innerHTML = (back ? `<button class="mback" data-back>${ic('back')}<span>${esc(back.title)}</span></button><hr>` : '') + list.map(item).join('');
   // 1.7.2 : le menu ne sort jamais de la fenêtre : s'il est plus haut que la place disponible (petit écran), il se
   // déroule à la molette, aux flèches ↑ ↓ du clavier ou avec les petites flèches en haut et en bas ; sur un grand écran
   // il s'affiche en entier comme avant
   m.insertAdjacentHTML('afterbegin', `<div class="mscr up" data-scr="-1" aria-hidden="true">${ic('up')}</div>`);
-  m.insertAdjacentHTML('beforeend', `<div class="mscr dn" data-scr="1" aria-hidden="true">${ic('down')}</div>`);
+  const dn = `<div class="mscr dn" data-scr="1" aria-hidden="true">${ic('down')}</div>`;
+  if (m.querySelector('.mfoots')) m.querySelector('.mfoots').insertAdjacentHTML('beforebegin', dn); else m.insertAdjacentHTML('beforeend', dn);
   m.style.maxHeight = ''; m.style.top = '0px'; m.scrollTop = 0;
   m.classList.add('on');
   const r = m.getBoundingClientRect(), H = innerHeight - 16, full = r.height;
@@ -1123,7 +1139,7 @@ async function openQuick(tab, info = {}) {
   };
   const r1 = await p1;
   if (qsCtx !== ctx) return;
-  if (r1.ok && !r1.v.playlist && (r1.v.hasVideo || r1.v.duration || r1.v.heights.length)) v = r1.v;
+  if (r1.ok && !r1.v.playlist && (r1.v.hasVideo || r1.v.duration || r1.v.heights.length)) { v = r1.v; if (v.realUrl) target = v.realUrl; }
   else if (r1.ok && r1.v.playlist) { closeQuick(); return B.call('br:download', { url: page, kind: 'ytdl', page, incognito: tab.incognito }); }
   else err = r1.ok ? '' : r1.error;
   if (!v && p2) {
@@ -1150,11 +1166,10 @@ async function openQuick(tab, info = {}) {
       <button class="qopt" data-m="audio" data-f="mp3" data-b="128"><b>MP3 classique</b><span>128 kb/s ${mp3(128)}</span></button>
       <button class="qopt" data-m="audio" data-f="m4a"><b>M4A</b><span>sans réencodage ${fz(v.audioSize)}</span></button></div>`;
   } else {
-    $('#qsMeta').textContent = files.length ? '' : tab.drm ? T('Vidéo protégée (DRM)') : (err || 'Aucune vidéo trouvée sur cette page');
+    $('#qsMeta').textContent = files.length ? '' : (err || 'Aucune vidéo trouvée sur cette page');
   }
   html += fileHtml();
-  if (!v && !files.length && tab.drm) html += `<p class="hint">${esc(T('Cette vidéo est protégée contre la copie (DRM), comme sur Netflix ou Canal+. Aucun logiciel honnête ne peut la télécharger : regarde-la sur le site, ou utilise le mode hors connexion de son application si elle en a un.'))}</p>`;
-  else if (!v && !files.length) html += `<p class="hint">Lance la lecture de la vidéo, puis réessaie : DrYAE détecte les fichiers pendant la lecture.${err ? '<br>' + esc(err) : ''}</p>`;
+  if (!v && !files.length) html += `<p class="hint">Lance la lecture de la vidéo, puis réessaie : DrYAE détecte les fichiers pendant la lecture.${err ? '<br>' + esc(err) : ''}</p>`;
   $('#qsBody').innerHTML = html;
   // tailles des flux (m3u8) : estimées sans télécharger (~), puis reportées sur le choix « Meilleure qualité » si yt-dlp n'en donne pas
   files.forEach((m, i) => {

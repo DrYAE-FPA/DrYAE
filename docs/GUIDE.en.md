@@ -202,7 +202,9 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Document**: **Properties** (title, author, language…), **PDF permissions** (what is forbidden; lifted only with the owner password), **Clean** before sending, **Export / import comments**, **Check accessibility**.
 - **Reader**: **History** (go back to an action, reopen a saved version), **Read as a comic**, **Keyboard shortcuts** (those already used by DrYAE are refused). A protected PDF: DrYAE asks for its password once, and the saved file stays protected.
 - **Backup copy**: your annotations are kept every minute. If you close an annotated PDF without saving it, DrYAE warns you and offers to recover them the next time it opens.
-- **My library** (formerly "My comics"): **Recent documents** reopened at the right page, **Search a word in my PDFs**, **Images → PDF**. Settings → **"Open PDFs from My library with"**: PDF reader or comic reader; in the comic reader, 📄 goes back to the PDF reader at the same page.
+- **Browser menu** (⋮): three big buttons (New tab, New window, Private browsing), then "Your DrYAE" and "Tools and actions"; Settings, Help and Quit at the bottom.
+- **Videos**: the detector also finds videos sent without the right type and HLS / DASH playlists without an extension; public **Vimeo** videos download without an account. On narrow videos (Shorts, TikTok), the "Download this video" button shrinks to an icon.
+- **My library** (formerly "My comics"): collapsible sections (they stay as you leave them), **Recent documents** reopened at the right page, **Search a word in my PDFs**, **Images → PDF**. Settings → **"Open PDFs from My library with"**: PDF reader or comic reader; in the comic reader, 📄 goes back to the PDF reader at the same page.
 
 ## 5b. Accessibility
 Settings → **Accessibility**: DrYAE text size (up to 200%), **high contrast** (or as Windows), **easy reading** (simple font and wider letter spacing, helpful for dyslexia), **reduce animations**, **simple mode** (only the essential buttons). Everything also works from the keyboard: Tab, arrows, Esc, F6 (address bar → buttons → page), Alt+F (menu). DrYAE works with screen readers (NVDA, Narrator). Your own shortcuts: Settings → **Keyboard shortcuts**.
@@ -215,6 +217,7 @@ Settings → **Accessibility**: DrYAE text size (up to 200%), **high contrast** 
 
 - **Address bar padlock:** camera, microphone, location, notifications (blocked by default), clipboard, pop-ups, cookie refusal, clear site data.
 - **Cookie banners:** DrYAE clicks "Reject" for you when possible.
+- **Downloaded files checked:** at the end of each download, DrYAE reads the file's real type. A program disguised as a video, a double extension ("film.mp4.exe") or a reversed name is renamed to ".bloque" and a window offers to delete it; "Open" asks for confirmation first. Programs and archives are scanned by the Windows antivirus, and every file gets Windows' "comes from the Internet" mark. Settings: Settings → Privacy and security.
 - **Safety check** in one click: version, weak or reused passwords, extensions with wide access, active protections.
 
 ![Safety check](images/controle-securite.jpg)

@@ -87,12 +87,40 @@ async function libre(texts, to, from, cfg) {
   const t = Array.isArray(j.translatedText) ? j.translatedText : [j.translatedText];
   return { texts: t, from: (j.detectedLanguage && (Array.isArray(j.detectedLanguage) ? j.detectedLanguage[0]?.language : j.detectedLanguage.language)) || from };
 }
+// 1.7.4 : quand Google répond « trop de demandes » (429), souvent parce que beaucoup de gens partagent la même
+// adresse internet, DrYAE n'affiche plus d'erreur : il essaie une 2e adresse de Google, puis la traduction sur le PC.
+// Pendant 2 minutes, il ne réessaie plus la 1re adresse (sinon Google bloque encore plus longtemps).
+let googleRest = 0;
+async function googleAlt(texts, to, from) {
+  const out = [];
+  let det = from;
+  for (let i = 0; i < texts.length; i += 20) {
+    const part = texts.slice(i, i + 20);
+    const qs = part.map(t => 'q=' + encodeURIComponent(t.replace(/\n+/g, ' '))).join('&');
+    const j = await fetchJson(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(from || 'auto')}&tl=${encodeURIComponent(to)}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: qs });
+    const arr = Array.isArray(j) ? j : [j];
+    part.forEach((t, k) => { const x = arr[k]; if (Array.isArray(x)) { out.push(String(x[0] ?? t)); if (x[1]) det = x[1]; } else out.push(typeof x === 'string' ? x : t); });
+  }
+  return { texts: out, from: det };
+}
+async function googleSafe(texts, to, from, cfg) {
+  const busy = e => e && /trop de demandes|pas de connexion|HTTP 5\d\d|HTTP 403/.test(e.message);
+  if (Date.now() > googleRest) {
+    try { return await google(texts, to, from); }
+    catch (e) { if (!busy(e)) throw e; if (/trop de demandes/.test(e.message)) googleRest = Date.now() + 120000; }
+  }
+  try { return await googleAlt(texts, to, from); } catch (e) { if (!busy(e) && !/HTTP/.test(e?.message || '')) throw e; }
+  // dernier recours : traduction sur le PC (le modèle de la paire se télécharge une seule fois)
+  try { const r = await require('./local-mt').translate(texts, to, from); r.via = 'local'; return r; }
+  catch { throw new Error('trop de demandes, réessayez dans une minute'); }
+}
 const cache = new Map();
 async function translate(texts, to, from, cfg) {
   texts = texts.map(t => String(t || ''));
   // 1.7.0 : « Traduction sur le PC » (rien n'est envoyé ; modèles téléchargés une fois par paire de langues)
   const local = (tx, to2, fr2) => require('./local-mt').translate(tx, to2, fr2);
-  const prov = { google, deepl, libre, local }[cfg.provider] || google;
+  const prov = { google: googleSafe, deepl, libre, local }[cfg.provider] || googleSafe;
   const key = t => (cfg.provider || 'google') + '|' + (from || 'auto') + '|' + to + '|' + t;
   const out = new Array(texts.length), miss = [], missI = [];
   let det = from;

@@ -33,7 +33,7 @@ function defaults(app) {
     // accessibilité : taille du texte de DrYAE (%), contraste élevé, lecture facilitée, animations, mode simple
     a11y: { scale: 100, contrast: 'auto', easy: false, motion: 'auto', simple: false },
     rmFiles: false,           // case « Supprimer aussi le fichier » (dernier choix)
-    // 1.7.5 : vérification de sécurité des fichiers terminés (vrai type, faux fichiers bloqués, marque du web, antivirus)
+    // 1.7.4 : vérification de sécurité des fichiers terminés (vrai type, faux fichiers bloqués, marque du web, antivirus)
     security: { check: true, block: true, motw: true, autoScan: true },
     duplicate: 'ask',         // ask | rename | overwrite (doublon : même lien ou même titre)
     confirmClear: true,

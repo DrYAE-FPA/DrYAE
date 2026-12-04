@@ -42,6 +42,20 @@ Un lecteur PDF complet. Le nouveau menu « Outils » ajoute des pages sombres ou
 - Paramètres → **« Ouvrir les PDF de Ma bibliothèque avec »** : le lecteur PDF ou le lecteur de BD. « Lire comme une BD » dans le lecteur PDF et 📄 « Lire comme un document » dans le lecteur de BD passent de l'un à l'autre à la même page ; DrYAE retient le choix pour chaque fichier.
 - Le mot effacé dans la recherche de « Ma bibliothèque » ne revient plus.
 
+**Téléchargements plus sûrs**
+- **Chaque fichier terminé est vérifié** sur votre PC : DrYAE lit son vrai type dans son contenu. Un programme qui se fait passer pour une vidéo ou une musique, une double extension (« film.mp4.exe ») ou un nom inversé par un caractère invisible sont repérés.
+- Un **faux fichier** est renommé en « .bloque » (il ne peut plus se lancer d'un double-clic), une fenêtre propose de le supprimer, et « Ouvrir » demande d'abord une confirmation. Pastilles **Bloqué**, **Suspect** ou **Vérifié** dans la liste.
+- Les **programmes et les archives** sont analysés à la fin par l'antivirus de Windows, et chaque fichier reçoit la marque « vient d'Internet » de Windows (mêmes avertissements qu'avec les autres navigateurs).
+- Réglable dans les Paramètres (gestionnaire, et navigateur → Confidentialité et sécurité).
+
+**Navigateur et vidéos**
+- **Nouveau menu** : trois grands boutons (Nouvel onglet, Nouvelle fenêtre, Navigation privée), les groupes « Votre DrYAE » et « Outils et actions », et Paramètres, Aide et Quitter en bas.
+- **Détecteur de vidéos plus large** : vidéos envoyées sans le bon type, listes de lecture HLS ou DASH sans extension ou cachées dans les paramètres de l'adresse.
+- **Vimeo** : les vidéos publiques se téléchargent à nouveau sans compte.
+- Sur les vidéos étroites (Shorts, TikTok…), le bouton « Télécharger cette vidéo » se réduit à une icône et ne cache plus les commandes du site.
+- **Traducteur** : quand le service est saturé (« trop de demandes »), DrYAE passe tout seul par un autre chemin, puis par la traduction sur le PC.
+- **Ma bibliothèque** plus légère : sections repliables (elles restent comme vous les laissez) et « Voir tout » pour les longues listes.
+
 ### 🇬🇧 English
 
 A full PDF reader. The new "Tools" menu adds dark or sepia pages, read aloud, translation, searchable text for scanned PDFs, comparing two versions, erasing for good, organizing pages and many other tools. "My comics" becomes "My library", with your recent documents and a search through all your PDFs. Everything happens on your PC.
@@ -74,6 +88,20 @@ A full PDF reader. The new "Tools" menu adds dark or sepia pages, read aloud, tr
 - **Safe saving**: the file is first written aside, then put in its place.
 - **Backup copy** of annotations every minute; if you close an annotated PDF without saving it, DrYAE warns you and offers to recover them the next time it opens.
 - The pdf.js reader's comments, page organizing and merging, and signature checking are turned on.
+
+**Safer downloads**
+- **Every finished file is checked** on your PC: DrYAE reads its real type from its content. A program pretending to be a video or a song, a double extension ("film.mp4.exe") or a name reversed by an invisible character are spotted.
+- A **fake file** is renamed to ".bloque" (it can no longer start with a double-click), a window offers to delete it, and "Open" asks for confirmation first. **Blocked**, **Suspicious** or **Checked** badges in the list.
+- **Programs and archives** are scanned at the end by the Windows antivirus, and every file gets Windows' "comes from the Internet" mark (same warnings as with other browsers).
+- Adjustable in the Settings (manager, and browser → Privacy and security).
+
+**Browser and videos**
+- **New menu**: three big buttons (New tab, New window, Private browsing), the "Your DrYAE" and "Tools and actions" groups, and Settings, Help and Quit at the bottom.
+- **Wider video detection**: videos sent without the right type, HLS or DASH playlists without an extension or hidden in the address parameters.
+- **Vimeo**: public videos download again without an account.
+- On narrow videos (Shorts, TikTok…), the "Download this video" button shrinks to an icon and no longer hides the site's controls.
+- **Translator**: when the service is saturated ("too many requests"), DrYAE automatically takes another route, then translation on the PC.
+- Lighter **My library**: collapsible sections (they stay as you leave them) and "Show all" for long lists.
 
 **My library** (formerly "My comics")
 - **Recent documents**, reopened at the page where you stopped.

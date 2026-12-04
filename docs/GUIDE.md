@@ -197,7 +197,9 @@ Les vidéos protégées par DRM (Netflix, Disney+…) ne peuvent pas être tél�
 - **Document** : **Propriétés** (titre, auteur, langue…), **Droits du PDF** (ce qui est interdit ; levés seulement avec le mot de passe du propriétaire), **Nettoyer** avant d'envoyer, **Exporter / importer les commentaires**, **Vérifier l'accessibilité**.
 - **Lecteur** : **Historique** (revenir à une action, rouvrir une version enregistrée), **Lire comme une BD**, **Raccourcis clavier** (ceux déjà pris par DrYAE sont refusés). Un PDF protégé : DrYAE demande son mot de passe une fois, et le fichier enregistré reste protégé.
 - **Copie de secours** : vos annotations sont gardées toutes les minutes. Si vous fermez un PDF annoté sans l'enregistrer, DrYAE le signale, et propose de les récupérer à la prochaine ouverture.
-- **Ma bibliothèque** (anciennement « Mes BD ») : **Documents récents** rouverts à la bonne page, **Chercher un mot dans mes PDF**, **Images → PDF**. Paramètres → **« Ouvrir les PDF de Ma bibliothèque avec »** : lecteur PDF ou lecteur de BD ; dans le lecteur de BD, 📄 revient au lecteur PDF à la même page.
+- **Menu du navigateur** (⋮) : trois grands boutons (Nouvel onglet, Nouvelle fenêtre, Navigation privée), puis « Votre DrYAE » et « Outils et actions » ; Paramètres, Aide et Quitter en bas.
+- **Vidéos** : le détecteur trouve aussi les vidéos envoyées sans le bon type et les listes HLS / DASH sans extension ; les vidéos publiques de **Vimeo** se téléchargent sans compte. Sur les vidéos étroites (Shorts, TikTok), le bouton « Télécharger cette vidéo » se réduit à une icône.
+- **Ma bibliothèque** (anciennement « Mes BD ») : sections repliables (elles restent comme vous les laissez), **Documents récents** rouverts à la bonne page, **Chercher un mot dans mes PDF**, **Images → PDF**. Paramètres → **« Ouvrir les PDF de Ma bibliothèque avec »** : lecteur PDF ou lecteur de BD ; dans le lecteur de BD, 📄 revient au lecteur PDF à la même page.
 
 ## 5 ter. Accessibilité
 Paramètres → **Accessibilité** : taille du texte de DrYAE (jusqu'à 200 %), **contraste élevé** (ou comme Windows), **lecture facilitée** (police simple et lettres plus espacées, utile pour la dyslexie), **réduire les animations**, **mode simple** (seulement les boutons essentiels). Tout se fait aussi au clavier : Tab, flèches, Échap, F6 (barre d'adresse → boutons → page), Alt+F (menu). DrYAE fonctionne avec les lecteurs d'écran (NVDA, Narrateur). Vos propres raccourcis : Paramètres → **Raccourcis clavier**.
@@ -210,6 +212,7 @@ Paramètres → **Accessibilité** : taille du texte de DrYAE (jusqu'à 200 %), 
 
 - **Cadenas de la barre d'adresse :** caméra, micro, position, notifications (bloquées par défaut), presse-papiers, fenêtres pop-up, refus des cookies, effacer les données du site.
 - **Bandeaux de cookies :** DrYAE clique sur « Refuser » à votre place quand c'est possible.
+- **Fichiers téléchargés vérifiés :** à la fin de chaque téléchargement, DrYAE lit le vrai type du fichier. Un programme déguisé en vidéo, une double extension (« film.mp4.exe ») ou un nom inversé est renommé en « .bloque » et une fenêtre propose de le supprimer ; « Ouvrir » demande d'abord une confirmation. Les programmes et les archives sont analysés par l'antivirus de Windows, et chaque fichier reçoit la marque « vient d'Internet » de Windows. Réglages : Paramètres → Confidentialité et sécurité.
 - **Contrôle de sécurité** en un clic : version, mots de passe faibles ou réutilisés, extensions aux accès étendus, protections actives.
 
 ![Contrôle de sécurité](images/controle-securite.jpg)

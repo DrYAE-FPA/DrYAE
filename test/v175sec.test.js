@@ -1,4 +1,4 @@
-// 1.7.5 : vérification de sécurité des fichiers téléchargés (vrai type, faux fichiers bloqués, marque du web, antivirus)
+// 1.7.4 : vérification de sécurité des fichiers téléchargés (vrai type, faux fichiers bloqués, marque du web, antivirus)
 const { _electron } = require('playwright'); const fs = require('fs'); const path = require('path'); const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 const ok = (n, v, x) => console.log((v ? 'OK  ' : 'ÉCHEC ') + n, x !== undefined ? JSON.stringify(x).slice(0, 300) : '');
@@ -86,6 +86,6 @@ const bat = Buffer.from('@echo off\r\npowershell -w hidden -enc AAAA\r\n');
   await wait(3500);
   const media = await br.evaluate(() => (cur?.media || []).map(m => m.url));
   ok('détecteur : la vraie vidéo est proposée', media.some(u => /vrai2\.mp4/.test(u)), media);
-  ok('détecteur : le programme déguisé en vidéo n\'est pas proposé', !media.some(u => /faux2\.mp4/.test(u)), media);
+  ok('détecteur : il montre tout ce qu\'il voit (pas de filtre)', media.some(u => /faux2\.mp4/.test(u)), media);
   await app.close(); srv.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });

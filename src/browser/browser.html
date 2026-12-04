@@ -46,6 +46,19 @@ body.present .tabstrip,body.present .toolbar,body.present .bmbar,body.present .l
 .loadbar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);width:0;transition:width .3s}
 .stage{flex:1;position:relative;display:flex;min-height:0}
 .menu.wide{min-width:300px}
+/* 1.7.4 : menu principal en cartes */
+.menu.mcards{width:380px;padding:10px 10px 0;border-radius:14px;background:var(--panel2)}
+.menu.mcards .mtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.menu.mcards .mtile{flex-direction:column;justify-content:center;gap:6px;padding:12px 4px;border:1px solid var(--accent);border-radius:14px;text-align:center;font-size:12.5px;line-height:1.2}
+.menu.mcards .mtile svg{width:20px;height:20px}.menu.mcards .mtile span{white-space:normal}
+.menu.mcards .msec{padding:12px 6px 6px;font-size:15px;font-weight:600;color:var(--text)}
+.menu.mcards .mgrp{background:var(--panel3);border-radius:12px;padding:4px;margin-bottom:6px}
+.menu.mcards .mgrp button{padding:9px 10px;border-radius:8px}
+.menu.mcards .mgrp .mzoom{padding:6px 10px}
+.menu.mcards .mfoots{position:sticky;bottom:0;display:flex;gap:4px;align-items:center;margin:4px -10px 0;padding:6px 10px;background:var(--panel2);border-top:1px solid var(--line)}
+.menu.mcards .mfoot{width:auto;flex:none;padding:8px 10px;color:var(--accent);font-weight:600}
+.menu.mcards .mfoot:last-child{margin-left:auto}
+.menu.mcards .mfoot svg{width:17px;height:17px}.menu.mcards .mfoot .mar svg{width:12px;height:12px}
 #pop[data-kind=media]{width:400px}
 .mcard{background:var(--panel2);border-radius:16px;padding:14px 14px 10px;margin:8px 12px}
 .mcard .mtop{display:flex;gap:14px;align-items:center}
@@ -245,6 +258,15 @@ a.pws:hover,a.pws:focus-visible{background:color-mix(in srgb,var(--accent) 45%,t
 .pwi{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--fg,#fff) 18%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px}
 .lib-row .nb{background:var(--accent);color:#fff;border-radius:8px;padding:0 6px;font-size:11px}
 #side details.lib-s summary{font-weight:600;cursor:pointer;padding:4px 0}
+/* 1.7.4 : sections repliables de Ma bibliothèque */
+#side details.lib-sec{background:var(--panel2);border-radius:10px;padding:2px 10px;margin:8px 0}
+#side details.lib-sec>summary{display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 0;list-style:none}
+#side details.lib-sec>summary::-webkit-details-marker{display:none}
+#side details.lib-sec>summary::before{content:'›';display:inline-block;width:10px;color:var(--dim);transition:transform .15s}
+#side details.lib-sec[open]>summary::before{transform:rotate(90deg)}
+#side details.lib-sec>summary small{color:var(--dim)}#side details.lib-sec>summary .icon-btn{margin-left:auto}
+#side details.lib-sec[open]{padding-bottom:8px}
+#side .lib-more{width:100%;margin-top:4px}
 .bmbar .empty{color:var(--dim);font-size:11.5px;padding:0 6px}
 .trbar{display:none;align-items:center;gap:10px;padding:6px 14px;background:var(--panel2);border-bottom:1px solid var(--line);flex:none;font-size:12.5px}
 .trbar.on{display:flex}

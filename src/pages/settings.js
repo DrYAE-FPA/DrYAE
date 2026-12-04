@@ -136,6 +136,9 @@ function draw() {
       <div class="prow" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:center;gap:10px"><div class="tx" style="flex:1"><b>${esc(TR('Contrôle de sécurité'))}</b><span>${esc(TR('Vérifie en un clic : version de DrYAE, mots de passe faibles ou réutilisés, extensions qui demandent beaucoup d\'accès, protections actives.'))}</span></div><button class="btn sm primary" id="safety">${esc(TR('Lancer le contrôle'))}</button></div><div id="safetyRes"></div></div>
       <div class="prow" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${esc(TR('Ce que DrYAE envoie sur internet'))}</b><span>${esc(TR('DrYAE ne contient aucune publicité, ne demande aucun compte et ne collecte aucune statistique. Voici tout ce qu\'il envoie ou télécharge de lui-même, et quand :'))}</span></div>
         ${NET().map(([t, d, ctl]) => `<div class="prow" style="padding:8px 0 8px 14px;border:0"><div class="tx"><b>${esc(TR(t))}</b><span>${esc(TR(d))}</span></div>${ctl}</div>`).join('')}</div>
+      ${row('Vérifier chaque fichier téléchargé', 'Lit le vrai type du fichier : un programme déguisé en vidéo, une double extension (« film.mp4.exe »)… est signalé. Rien n\'est envoyé sur internet.', sw('secCheck', (C.root?.security || {}).check !== false))}
+      ${row('Bloquer les faux fichiers', 'Un faux fichier est renommé en « .bloque » : il ne peut plus se lancer d\'un double-clic.', sw('secBlock', (C.root?.security || {}).block !== false))}
+      ${row('Analyser les programmes et les archives avec l\'antivirus de Windows', 'À la fin du téléchargement.', sw('secAv', (C.root?.security || {}).autoScan !== false))}
       ${row('Transmettre les cookies du navigateur aux téléchargements', 'Nécessaire pour les sites où il faut être connecté.', sw('cook', b.cookies))}
       ${row('DNS sécurisé', 'Appliqué au prochain démarrage.', sel('doh', [['', 'Désactivé (DNS de Windows)'], ['https://cloudflare-dns.com/dns-query', 'Cloudflare'], ['https://dns.google/dns-query', 'Google'], ['https://dns.quad9.net/dns-query', 'Quad9'], ['https://dns.adguard-dns.com/dns-query', 'AdGuard (bloque les pubs)']], b.doh))}`) +
     sec('downloads', 'Téléchargements', `
@@ -330,6 +333,7 @@ function bind() {
     else if (id === 'clrExit') await setB({ clearOnExit: t.checked });
     else if (id === 'pop') await setB({ blockPopups: t.checked });
     else if (id === 'cook') await setB({ cookies: t.checked });
+    else if (id === 'secCheck' || id === 'secBlock' || id === 'secAv') await setRoot({ security: { ...(C.root?.security || {}), [{ secCheck: 'check', secBlock: 'block', secAv: 'autoScan' }[id]]: t.checked } });
     else if (id === 'doh') await setB({ doh: t.value });
     else if (id === 'ndAsk') await setB({ nativeDl: { ...(C.nativeDl || {}), ask: t.checked } });
     else if (id === 'lang') { await setRoot({ lang: t.value }); }

@@ -31,16 +31,6 @@ if (CFG.pip && !CFG.internal) try {
   } catch {} })()`).catch(() => {});
 } catch {}
 
-// ---------- 1c. 1.7.5 : vidéo protégée (DRM, comme Netflix) : la page demande une clé de déchiffrement au navigateur.
-// DrYAE le signale pour expliquer clairement pourquoi la vidéo ne peut pas être copiée (au lieu de « rien trouvé »)
-if (!CFG.internal) try {
-  addEventListener('message', e => { if (e.source === window && e.data && e.data.dryaeDrm) toHost('dryae-drm', String(e.data.dryaeDrm).slice(0, 60)); });
-  webFrame.executeJavaScript(`(() => { try { const N = navigator, o = N.requestMediaKeySystemAccess; if (!o) return;
-    const f = { requestMediaKeySystemAccess(k, c) { try { window.top.postMessage({ dryaeDrm: String(k) }, '*'); } catch {} try { window.postMessage({ dryaeDrm: String(k) }, '*'); } catch {} return o.call(this, k, c); } }.requestMediaKeySystemAccess;
-    Object.defineProperty(f, 'toString', { value: () => o.toString() }); Object.defineProperty(Navigator.prototype, 'requestMediaKeySystemAccess', { value: f, writable: true, configurable: true });
-  } catch {} })()`).catch(() => {});
-} catch {}
-
 // ---------- 2. pages internes ----------
 if (CFG.internal) {
   if (TOP && location.protocol === 'dryae:' && location.hostname !== 'pdf') {
@@ -167,7 +157,8 @@ function pageFeatures() {
         .go{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer}
         .x{padding:8px 9px;cursor:pointer;border-left:1px solid #ffffff33;opacity:.8}.x:hover{opacity:1;background:#0002}
         svg{width:16px;height:16px}
-      </style><div class="b"><div class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>${esc(pt('Télécharger cette vidéo'))}</div><div class="x" title="${esc(pt('Masquer'))}">✕</div></div>`);
+        .b.c .t{display:none}.b.c .go{padding:8px 9px}.b.c:hover .t{display:inline}
+      </style><div class="b"><div class="go" title="${esc(pt('Télécharger cette vidéo'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span class="t">${esc(pt('Télécharger cette vidéo'))}</span></div><div class="x" title="${esc(pt('Masquer'))}">✕</div></div>`);
       btn = root.querySelector('.b');
       root.querySelector('.go').addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation();
@@ -189,6 +180,8 @@ function pageFeatures() {
       if (!hostEl || !hostEl.isConnected) make();
       const r = target.getBoundingClientRect();
       hostEl.style.display = 'block';
+      // 1.7.4 : vidéo étroite (Shorts, TikTok, réels…) : petit bouton (juste l'icône) pour ne pas cacher les commandes du site
+      btn.classList.toggle('c', r.width < 640 || r.height > r.width);
       const w = btn.offsetWidth || 220, bh = btn.offsetHeight || 34, x = Math.max(4, Math.min(innerWidth - w - 8, r.right - w - 12));
       // 1.7.2 : jamais par-dessus la barre fixe du site (Twitter / X, YouTube…) : sous ce qui recouvre le haut de la vidéo,
       // ou en bas de la vidéo ; caché si la partie visible est trop petite
@@ -197,6 +190,8 @@ function pageFeatures() {
         try {
           let e = document.elementFromPoint(Math.min(innerWidth - 2, x + w / 2), Math.min(innerHeight - 2, Math.max(0, yy + bh / 2)));
           if (!e || e === target || e.contains(target)) return false;
+          // 1.7.4 : une commande du site (bouton, lien, curseur) se trouve là : on descend
+          if (e.closest && e.closest('button,a[href],[role=button],[role=slider],input,select,[tabindex]:not([tabindex="-1"])')) return true;
           // un bandeau fixe ou collant (barre du haut) qui ne contient pas la vidéo
           for (let n = 0; e && e !== document.body && n < 12; n++, e = e.parentElement) { const ps = getComputedStyle(e).position; if ((ps === 'fixed' || ps === 'sticky') && !e.contains(target)) return true; }
         } catch {}

@@ -425,9 +425,10 @@ H('add', async (o) => {
     const entries = o.entries && o.entries.length ? o.entries : urls.map(u => ({ url: u, title: o.title || null }));
     for (const e of entries) {
       if (!/^https?:\/\//i.test(e.url || '')) continue;
-      out.push(manager.add({ type: 'ytdl', url: e.url, dir: o.dir, startNow: o.startNow !== false, schedule: !!o.schedule, title: e.title || o.name || null,
+      const vr = require('./vimeo').real.get(e.url); // 1.7.4 : flux Vimeo trouvé à l'analyse
+      out.push(manager.add({ type: 'ytdl', url: vr || e.url, dir: o.dir, startNow: o.startNow !== false, schedule: !!o.schedule, title: e.title || o.name || null,
         thumbnail: e.thumbnail || o.thumbnail || '', duration: e.duration || 0, mode: Y.mode || 'video', quality: Y.quality || 'best', audioFormat: Y.audioFormat || 'mp3', audioBitrate: Y.audioBitrate || '320',
-        headers: o.headers || {}, pageUrl: o.page || '', speedLimit: o.speedLimit || 0, dupAction: o.dupAction }));
+        headers: o.headers || {}, pageUrl: o.page || (vr ? e.url : ''), speedLimit: o.speedLimit || 0, dupAction: o.dupAction }));
     }
     return out;
   }
@@ -450,7 +451,8 @@ H('ytdl:inspect', async (url, headers) => {
     try { const r = await browser.tiktokPhotos(url); if (r.photos) return r; if (r.webpage) url = r.webpage; }
     catch (e) { if (TP.isTikTokPhoto(url)) throw e; }
   }
-  return manager.ytdl.inspect(url, headers, await browser.cookieFile(url));
+  // 1.7.4 : Vimeo qui demande une connexion : flux public du lecteur Vimeo
+  return require('./vimeo').inspectWithFallback(manager.ytdl, url, headers, await browser.cookieFile(url), require('electron').session.fromPartition('persist:dryae-web'), headers?.['User-Agent'] || browser.ua());
 });
 H('ytdl:update', () => manager.ytdl.update());
 H('ytdl:version', () => manager.ytdl.version());
@@ -488,7 +490,7 @@ H('avScan', async id => {
   if (d && r.state !== 'error') { d.security = { ...(d.security || {}), av: r.state, avAt: Date.now() }; d.changed(); }
   return r;
 });
-// 1.7.5 : vérification de sécurité d'un téléchargement terminé (voir filecheck.js)
+// 1.7.4 : vérification de sécurité d'un téléchargement terminé (voir filecheck.js)
 const FC = require('./filecheck');
 async function securityCheck(d) {
   const S = settings.get().security || {};

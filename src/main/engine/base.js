@@ -26,7 +26,7 @@ class Item extends EventEmitter {
     this.headers = data.headers || {};
     this.pageUrl = data.pageUrl || '';
     this.md5 = data.md5 || null;
-    this.security = data.security || null; // 1.7.5 : résultat de la vérification de sécurité
+    this.security = data.security || null; // 1.7.4 : résultat de la vérification de sécurité
     this.onExist = data.onExist || null; // 'overwrite' si l'utilisateur a choisi de remplacer
     if (this.status === 'running' || this.status === 'merging') this.status = 'queued';
     this.speed = 0;

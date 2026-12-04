@@ -20,7 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   let b; for (let i = 0; i < 40 && !b; i++) { b = app.windows().find(x => x.url().includes('browser.html')); await wait(250); }
   await wait(1500);
   const labels = await b.evaluate(() => mainMenu().filter(e => e && typeof e === 'object' && e.label).map(e => e.label));
-  ok('Profils en tête du menu', labels[0] === 'Profils', labels.slice(0, 3));
+  ok('Profils en tête de « Votre DrYAE » (après les 3 grands boutons)', labels[3] === 'Profils', labels.slice(0, 4));
   const gone = ['Nouvel onglet dans un conteneur', 'Ouvrir une BD ou un manga…', 'Rechercher dans les onglets…', 'Panneau latéral', 'Espaces de travail', 'Collections'];
   ok('éléments retirés du menu', gone.every(g => !labels.includes(g)), labels);
   ok('menu plus court', labels.length <= 22, labels.length);

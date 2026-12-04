@@ -255,7 +255,7 @@ class WebBrowser {
   // 1.7.2 : le Traducteur de scans traduit toujours sur le PC (modèles libres de Firefox) : aucun texte des bulles n'est
   // envoyé sur Internet, même si le traducteur des pages web utilise un service en ligne
   scanTr() { const t = this.B().translate || {}; return process.env.DRYAE_SCAN_TR === 'settings' ? t : { ...t, provider: 'local' }; } // (variable : tests automatiques seulement)
-  cfg() { return { ...this.B(), theme: this.theme(), rawTheme: this.settings.get().theme || {}, restoreSession: this.settings.get().restoreSession, searchUrl: SEARCH[this.B().search] || SEARCH.google, ua: this.B().ua, partitions: { normal: PART, incognito: PART_PRIV }, mods: Object.fromEntries(M.MODULES.map(m => [m.id, { ...M.MOD_DEFAULT, ...(this.B().modules || {})[m.id], on: this.modOn(m.id) }])), lang: this.settings.get().lang, reports: this.main.reports?.counts?.() || null, a11y: this.main.a11y?.() || {}, a11yRaw: this.settings.get().a11y || {}, root: { autoUpdateCheck: this.settings.get().autoUpdateCheck !== false, fetchTrackers: (this.settings.get().torrent || {}).fetchTrackers !== false, trackersUrl: (this.settings.get().torrent || {}).trackersUrl || '' } }; }
+  cfg() { return { ...this.B(), theme: this.theme(), rawTheme: this.settings.get().theme || {}, restoreSession: this.settings.get().restoreSession, searchUrl: SEARCH[this.B().search] || SEARCH.google, ua: this.B().ua, partitions: { normal: PART, incognito: PART_PRIV }, mods: Object.fromEntries(M.MODULES.map(m => [m.id, { ...M.MOD_DEFAULT, ...(this.B().modules || {})[m.id], on: this.modOn(m.id) }])), lang: this.settings.get().lang, reports: this.main.reports?.counts?.() || null, a11y: this.main.a11y?.() || {}, a11yRaw: this.settings.get().a11y || {}, root: { autoUpdateCheck: this.settings.get().autoUpdateCheck !== false, fetchTrackers: (this.settings.get().torrent || {}).fetchTrackers !== false, trackersUrl: (this.settings.get().torrent || {}).trackersUrl || '', security: this.settings.get().security || {} } }; }
   pushCfg() { clearTimeout(this._pc); this._pc = setTimeout(() => { const c = this.cfg(); this.uiAll().forEach(w => w.send('cfg', c)); pages.broadcast('cfg', c); }, 50); }
 
   // ---------- extensions Chrome (Chrome Web Store + dossiers) ----------
@@ -697,15 +697,6 @@ class WebBrowser {
     const ct = (h['content-type'] || '').split(';')[0].toLowerCase();
     const ext = extOf(new URL(url).pathname);
     let kind = null;
-    // 1.7.5 : un programme qui se fait passer pour une vidéo n'est jamais montré comme une vidéo
-    const FCK = require('./filecheck');
-    const exeCt = /^application\/(x-msdownload|x-dosexec|x-msdos-program|x-ms-installer|x-msi|vnd\.microsoft\.portable-executable|x-executable|hta|x-bat|x-sh)$/.test(ct);
-    const dispName = decodeURIComponent((/filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(h['content-disposition'] || '') || [])[1] || '');
-    const mediaExt = MEDIA_EXT.video.split(' ').includes(ext) || MEDIA_EXT.audio.split(' ').includes(ext) || ct.startsWith('video/') || ct.startsWith('audio/');
-    if ((exeCt && mediaExt) || (mediaExt && FCK.RUN.test(extOf(dispName))) || FCK.nameTraps(dispName || decodeURIComponent(new URL(url).pathname.split('/').pop() || '')).length) {
-      LOGW('sécurité', `détecteur : programme déguisé ignoré (${ct || ext})`);
-      return;
-    }
     if (ct.includes('mpegurl') || ext === 'm3u8') kind = 'hls';
     else if (ct === 'application/dash+xml' || ext === 'mpd') kind = 'dash';
     else if (ct === 'video/mp2t' || ['ts', 'm4s', 'm4f', 'cmfv', 'cmfa'].includes(ext)) return; // fragments de flux
@@ -713,12 +704,12 @@ class WebBrowser {
     else if (ct.startsWith('audio/') || MEDIA_EXT.audio.split(' ').includes(ext)) kind = 'audio';
     else if (ct === 'text/vtt' || ct === 'application/x-subrip' || MEDIA_EXT.subtitle.split(' ').includes(ext)) { if (!this.B().captureSubtitles) return; kind = 'subtitle'; }
     else if (String(this.B().sniffExtra || '').split(/[,\s]+/).filter(Boolean).includes(ext)) kind = 'file';
-    // 1.7.5 : adresse qui cache l'extension dans ses paramètres (…/get?file=film.m3u8)
+    // 1.7.4 : adresse qui cache l'extension dans ses paramètres (…/get?file=film.m3u8)
     else if (/\.m3u8(\b|$)/i.test(decodeURIComponent(new URL(url).search))) kind = 'hls';
     else if (/\.mpd(\b|$)/i.test(decodeURIComponent(new URL(url).search))) kind = 'dash';
-    // 1.7.5 : fichier demandé par un lecteur vidéo de la page, même si le site l'envoie comme « fichier quelconque »
+    // 1.7.4 : fichier demandé par un lecteur vidéo de la page, même si le site l'envoie comme « fichier quelconque »
     else if (d.resourceType === 'media' && !/^(text|image)\//.test(ct) && !ct.includes('json')) kind = 'video';
-    // 1.7.5 : liste de lecture envoyée sans extension ni bon type : on lit ses premiers octets
+    // 1.7.4 : liste de lecture envoyée sans extension ni bon type : on lit ses premiers octets
     else if (['xhr', 'fetch', 'other'].includes(d.resourceType) && /^(text\/plain|application\/octet-stream|binary\/octet-stream|application\/x-unknown|)$/.test(ct)
       && /(m3u|playlist|manifest|master|index|hls|dash|stream|chunklist|video|media)/i.test(url)) { this.probeList(d, url, h); return; }
     if (!kind) return;
@@ -736,7 +727,7 @@ class WebBrowser {
     this.wc?.send('media', { wcId: d.webContentsId, url, kind, mime: ct, size, page, title, ext, name: decodeURIComponent(new URL(url).pathname.split('/').pop() || '') });
   }
 
-  // 1.7.5 : lit le début d'une réponse douteuse (au plus 30 par onglet) pour savoir si c'est une liste de lecture HLS ou DASH
+  // 1.7.4 : lit le début d'une réponse douteuse (au plus 30 par onglet) pour savoir si c'est une liste de lecture HLS ou DASH
   async probeList(d, url, h) {
     const n = (this._probes || (this._probes = new Map())).get(d.webContentsId) || 0;
     if (n >= 30) return; this._probes.set(d.webContentsId, n + 1);
@@ -1501,7 +1492,7 @@ class WebBrowser {
     P('openManager', () => { const x = this.extraOf(this._activeUi); if (x) return this.extraShow(x, false); this.main.showMain(); });
     P('setBrowser', patch => { this.settings.set({ browser: patch }); if (patch && 'adblock' in patch) { this.settings.set({ browser: { modules: { adblock: { enabled: !!patch.adblock } } } }); } return this.cfg(); });
     P('showShortcuts', () => this.wc?.send('show-shortcuts'));
-    P('setRoot', patch => { const ok = ['restoreSession', 'theme', 'lang', 'a11y', 'autoUpdateCheck', 'torrent']; const p = {}; for (const k of ok) if (k in (patch || {})) p[k] = patch[k]; this.settings.set(p); if (p.lang) this.main.setLang?.(p.lang); return this.cfg(); });
+    P('setRoot', patch => { const ok = ['restoreSession', 'theme', 'lang', 'a11y', 'autoUpdateCheck', 'torrent', 'security']; const p = {}; for (const k of ok) if (k in (patch || {})) p[k] = patch[k]; this.settings.set(p); if (p.lang) this.main.setLang?.(p.lang); return this.cfg(); });
     P('resetBrowser', () => { const def = this.settings.def.browser; const keep = { modules: this.B().modules, filterLists: this.B().filterLists, customFilters: this.B().customFilters }; this.settings.set({ browser: { ...JSON.parse(JSON.stringify(def)), ...keep } }); return this.cfg(); });
     P('about', () => ({ version: app.getVersion(), chrome: process.versions.chrome, electron: process.versions.electron, update: this.main.updateInfo?.() }));
     // 1.7.0 : nombre de téléchargements de DrYAE, compté par GitHub (rien sur l'utilisateur n'est envoyé) ; gardé un jour
@@ -1789,7 +1780,8 @@ class WebBrowser {
       const k = url + '|' + (page || ''), c = ytCache.get(k);
       // 1.7.1 : un échec est aussi gardé (2 min) : la fenêtre ne relance pas une analyse qui a déjà échoué
       if (c && Date.now() - c.t < (c.ttl || 600e3)) return c.p;
-      const p = (async () => { try { return { ok: true, v: await this.main.manager.ytdl.inspect(url, { 'User-Agent': this.ua(), ...(page && page !== url ? { Referer: page } : {}) }, await this.cookieFile(page || url)) }; } catch (e) { const x = ytCache.get(k); if (x) x.ttl = 120e3; return { ok: false, error: e.message }; } })();
+      // 1.7.4 : Vimeo qui demande une connexion à yt-dlp : configuration publique du lecteur (voir vimeo.js)
+      const p = (async () => { try { return { ok: true, v: await require('./vimeo').inspectWithFallback(this.main.manager.ytdl, url, { 'User-Agent': this.ua(), ...(page && page !== url ? { Referer: page } : {}) }, await this.cookieFile(page || url), session.fromPartition(PART), this.ua()) }; } catch (e) { const x = ytCache.get(k); if (x) x.ttl = 120e3; return { ok: false, error: e.message }; } })();
       ytCache.set(k, { t: Date.now(), p }); if (ytCache.size > 40) ytCache.delete(ytCache.keys().next().value);
       return p;
     };

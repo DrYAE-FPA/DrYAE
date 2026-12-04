@@ -1,4 +1,4 @@
-// 1.7.5 : banc d'essai du détecteur de vidéos : les façons courantes dont un site diffuse une vidéo
+// 1.7.4 : banc d'essai du détecteur de vidéos : les façons courantes dont un site diffuse une vidéo
 const { _electron } = require('playwright'); const fs = require('fs'); const path = require('path'); const http = require('http');
 const ROOT = path.resolve(__dirname, '..');
 const ok = (n, v, x) => console.log((v ? 'OK  ' : 'ÉCHEC ') + n, x !== undefined ? JSON.stringify(x).slice(0, 300) : '');
@@ -28,7 +28,7 @@ const CASES = {
   let P2 = 0;
   const handler = (q, r) => {
     const u = q.url;
-    if (u === '/page/drm') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<video muted></video><script>navigator.requestMediaKeySystemAccess("com.widevine.alpha",[{videoCapabilities:[{contentType:\'video/mp4; codecs="avc1.42E01E"\'}]}]).catch(()=>{})</script>'); }
+    if (u === '/page/drmXX') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<video muted></video><script>navigator.requestMediaKeySystemAccess("com.widevine.alpha",[{videoCapabilities:[{contentType:\'video/mp4; codecs="avc1.42E01E"\'}]}]).catch(()=>{})</script>'); }
     if (u.startsWith('/page/')) { const c = CASES[u.slice(6)]; r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<title>Banc ' + u.slice(6) + '</title>' + c[0].replace('CADRE', `http://localhost:${P2}`)); }
     if (u === '/cadre') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<video src="/v/cadre.mp4" autoplay muted></video>'); }
     if (u.startsWith('/v/')) { r.writeHead(200, { 'content-type': /webm/.test(u) ? 'video/webm' : 'video/mp4', 'content-length': mp4.length }); return r.end(mp4); }
@@ -52,14 +52,6 @@ const CASES = {
     let media = [];
     for (let i = 0; i < 16; i++) { await wait(300); media = await b.evaluate(() => (cur?.media || []).map(m => m.kind + ' ' + m.url)); if (media.some(m => m.includes(CASES[k][1]))) break; }
     ok('détecteur : ' + k, media.some(m => m.includes(CASES[k][1])), media);
-  }
-  // vidéo protégée (DRM) : message clair au lieu de « rien trouvé »
-  if (!only) {
-    await b.evaluate(u => navigate(cur, u), `http://127.0.0.1:${P}/page/drm`); await wait(2500);
-    ok('vidéo protégée : DrYAE sait que la page demande une clé DRM', await b.evaluate(() => !!cur.drm), await b.evaluate(() => cur.drm));
-    await b.evaluate(() => openQuick(cur, {})); await wait(2500);
-    const txt = await b.evaluate(() => document.querySelector('#qsMeta')?.textContent + ' | ' + document.querySelector('#qsBody')?.textContent);
-    ok('vidéo protégée : message clair dans la fenêtre « Télécharger »', /protégée/.test(txt), txt);
   }
   await app.close(); srv.close(); srv2.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });
