@@ -86,6 +86,8 @@ async function toUrl(s) {
 
 // ---------- onglets ----------
 function newTab(url = '', opts = {}) {
+  // 1.7.5 (perso) : premier onglet privé : rien à protéger encore, le verrou part de maintenant
+  if (opts.incognito && !tabs.some(t => t.incognito)) B.call('br:lockTouch', 'private').catch(() => {});
   const id = ++seq;
   const tab = { id, url: '', title: 'Nouvel onglet', fav: '', incognito: !!opts.incognito, container: !opts.incognito && /^c[1-4]$/.test(opts.container || '') ? opts.container : null, loading: false, media: [], blocked: 0, wv: null, wcId: null, zoom: 0, seen: Date.now() };
   const el = document.createElement('div');
@@ -123,9 +125,9 @@ function ensureWebview(tab) {
   wv.addEventListener('did-start-loading', () => { tab.loading = true; updTab(tab); });
   wv.addEventListener('did-stop-loading', () => { tab.loading = false; updTab(tab); });
   
-  wv.addEventListener('did-navigate', e => { tab.url = e.url; tab.tr = null; tab.lit = false; tab.scanLang = null; updTab(tab); if (!tab.incognito) B.call('br:history', { url: e.url, title: tab.title }); });
-  wv.addEventListener('did-navigate-in-page', e => { if (e.isMainFrame) { tab.url = e.url; updTab(tab); } });
-  wv.addEventListener('page-title-updated', e => { tab.title = e.title; updTab(tab); if (!tab.incognito) B.call('br:history', { url: tab.url, title: e.title }); });
+  wv.addEventListener('did-navigate', e => { if (tab.atStart) return; tab.url = e.url; tab.tr = null; tab.lit = false; tab.scanLang = null; updTab(tab); if (!tab.incognito) B.call('br:history', { url: e.url, title: tab.title }); });
+  wv.addEventListener('did-navigate-in-page', e => { if (e.isMainFrame && !tab.atStart) { tab.url = e.url; updTab(tab); } });
+  wv.addEventListener('page-title-updated', e => { if (tab.atStart) return; tab.title = e.title; updTab(tab); if (!tab.incognito) B.call('br:history', { url: tab.url, title: e.title }); });
   // icône : récupérée par DrYAE (le site interdit souvent qu'on l'affiche depuis le navigateur), sinon /favicon.ico
   const getFav = async cands => {
     if (!/^https?:/.test(tab.url || '')) return;
@@ -136,10 +138,19 @@ function ensureWebview(tab) {
   };
   wv.addEventListener('page-favicon-updated', e => { tab._favAsked = true; getFav(e.favicons); });
   wv.addEventListener('did-stop-loading', () => { if (!tab._favAsked || !tab.fav) { tab._favAsked = true; getFav([]); } });
+  wv.addEventListener('did-stop-loading', () => {
+    const h = /^https:/.test(tab.url || '') ? hostOf(tab.url) : '';
+    if (!h || tab.certHost === h || tab.incognito && !CFG.certInPrivate) return;
+    tab.certHost = h; tab.certBadge = '';
+    B.call('br:certBadge', h).then(b => { if (tab.certHost !== h) return; tab.certBadge = b || ''; if (tab === cur) updToolbar(); }).catch(() => {});
+  });
   wv.addEventListener('did-start-navigation', e => { if (e.isMainFrame && !e.isInPlace && hostOf(e.url) !== hostOf(tab.url)) { tab._favAsked = false; tab.fav = ''; } });
-  wv.addEventListener('did-fail-load', e => {
+  wv.addEventListener('did-fail-load', async e => {
     if (!e.isMainFrame || e.errorCode === -3) return;
-    const msg = { '-105': "Adresse introuvable. Vérifie l'orthographe ou ta connexion.", '-106': 'Pas de connexion internet.', '-102': 'Connexion refusée.', '-118': 'Le site met trop de temps à répondre.', '-200': 'Certificat du site invalide.', '-20': 'Bloqué par le bloqueur de publicités.' }[e.errorCode] || e.errorDescription;
+    // 1.7.5 : mode HTTPS uniquement : le site n'a pas de version sécurisée → page d'avertissement de DrYAE
+    if (CFG.httpsOnly && /^https:/.test(e.validatedURL || '') && await B.call('br:httpsFallback', wv.getWebContentsId(), e.validatedURL, e.errorCode).catch(() => false)) return;
+    const msg = { '-105': "Adresse introuvable. Vérifie l'orthographe ou ta connexion.", '-106': 'Pas de connexion internet.', '-102': 'Connexion refusée.', '-118': 'Le site met trop de temps à répondre.', '-20': 'Bloqué par le bloqueur de publicités.', '-201': "Le certificat de sécurité de ce site a expiré (ou n'est pas encore valide). DrYAE a bloqué la page pour te protéger." }[e.errorCode]
+      || (e.errorCode <= -200 && e.errorCode > -300 ? "Le certificat de sécurité de ce site n'est pas valide (faux, mal configuré ou pour un autre site). DrYAE a bloqué la page pour te protéger." : e.errorDescription);
     wv.executeJavaScript(`document.documentElement.innerHTML = ${JSON.stringify(`<body style="font:15px Segoe UI,sans-serif;background:#0d0f14;color:#e7e9ef;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="max-width:520px;text-align:center"><h2>${esc(T("Impossible d'ouvrir la page"))}</h2><p style="color:#8a91a3">${esc(T(msg))}</p><p style="color:#5b6274;font-size:12px;word-break:break-all">${esc(e.validatedURL)}</p><button onclick="location.href=${esc(JSON.stringify(e.validatedURL))}" style="font:600 14px Segoe UI,sans-serif;padding:9px 22px;border-radius:8px;border:0;background:#7c3aed;color:#fff;cursor:pointer">${esc(T('Réessayer'))}</button>${/chromewebstore\.google\.com/.test(e.validatedURL) ? `<p style="color:#8a91a3;font-size:13px;margin-top:18px">${esc(T("Vous pouvez aussi installer une extension avec son lien : menu ⋮ → Extensions → Installer avec un lien."))}</p>` : ''}</div></body>`)}`).catch(() => {});
   });
   wv.addEventListener('ipc-message', e => {
@@ -148,6 +159,13 @@ function ensureWebview(tab) {
     if (e.channel === 'dryae-cookie') { tab.cookieRefused = a; return; }
     if (e.channel === 'dryae-reader') { tab.reader = !!a; if (tab === cur) updToolbar(); return; }
     if (e.channel === 'dryae-scanmodel') return offerScanModel(a);
+    // 1.7.4 : vidéo annoncée dans la page (lecteur, infos de la page) : ajoutée comme celles vues sur le réseau
+    if (e.channel === 'dryae-dom-media') {
+      if (!a || !/^https?:/.test(a.url || '') || !tab.wcId) return;
+      let ext = ''; try { ext = (/\.([a-z0-9]{2,5})$/i.exec(new URL(a.url).pathname) || [])[1]?.toLowerCase() || ''; } catch {}
+      let name = ''; try { name = decodeURIComponent(new URL(a.url).pathname.split('/').pop() || ''); } catch {}
+      return onMedia({ wcId: tab.wcId, url: a.url, kind: a.kind, mime: '', size: -1, page: a.page, title: a.title, ext, name, how: a.how });
+    }
     if (e.channel === 'dryae-video') openQuick(tab, a || {});
     else if (e.channel === 'dryae-nav') navStep(a);
     else if (e.channel === 'dryae-tr') { tab.tr = a; if (tab === cur) drawTrBar(); }
@@ -169,12 +187,47 @@ async function navigate(tab, input) {
   // 1.7.4 : PDF de l'ordinateur aussi dans le lecteur PDF de DrYAE (avant : lecteur intégré de Chromium, sans les outils)
   if (/^file:\/\/.+\.pdf(#page=\d+)?$/i.test(url) && CFG.pdfViewer !== false) return navigate(tab, pdfViewerUrl(url));
   const wv = ensureWebview(tab);
+  tab.atStart = false;
   tab.url = url; tab.title = hostOf(url) || url;
   wv.src = url;
   updTab(tab);
   if (tab === cur) showView(tab);
 }
-function showStart(tab) { tab.url = ''; tab.title = 'Nouvel onglet'; if (tab.wv) { tab.wv.remove(); tab.wv = null; tab.wcId = null; } updTab(tab); if (tab === cur) showView(tab); }
+// 1.7.4 : la page d'accueil ne détruit plus la page web de l'onglet (avant, son historique était perdu et
+// « Précédent » / « Suivant » ne marchaient plus) : la page est seulement cachée, ses vidéos mises en pause
+function showStart(tab) {
+  if (tab.wv && tab.wcId) {
+    tab.atStart = true;
+    try { tab.wv.executeJavaScript("document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch {} })").catch(() => {}); } catch {}
+  } else if (tab.wv) { tab.wv.remove(); tab.wv = null; tab.wcId = null; }
+  tab.url = ''; tab.title = 'Nouvel onglet'; updTab(tab); if (tab === cur) { showView(tab); updToolbar(); }
+}
+// retour de la page d'accueil vers la page web gardée derrière elle
+function leaveStart(tab) {
+  tab.atStart = false;
+  try { tab.url = tab.wv.getURL(); tab.title = tab.wv.getTitle() || hostOf(tab.url); } catch { return false; }
+  updTab(tab); if (tab === cur) { showView(tab); updToolbar(); }
+  return true;
+}
+// 1.7.5 (perso) : onglets privés verrouillés après quelques minutes sans activité (Windows Hello ou code de secours)
+let PRIVLOCK = false;
+function drawPrivLock() {
+  document.body.classList.toggle('privlocked', PRIVLOCK);
+  const on = PRIVLOCK && !!cur?.incognito; $('#privLock').classList.toggle('on', on);
+  if (cur?.wv) cur.wv.style.visibility = on ? 'hidden' : '';
+  if (!on) { $('#privPin').style.display = 'none'; $('#privUnlock').style.display = ''; $('#privMsg').textContent = ''; }
+}
+async function checkPrivLock() { const r = await B.call('br:lockState').catch(() => null); PRIVLOCK = !!(r && r.private && tabs.some(t => t.incognito)); drawPrivLock(); }
+B.on('lock-changed', checkPrivLock);
+setInterval(checkPrivLock, 30e3);
+const privRes = r => {
+  if (r && r.ok) { PRIVLOCK = false; return drawPrivLock(); }
+  if (r && r.needPin) { $('#privPin').style.display = 'flex'; $('#privUnlock').style.display = 'none'; setTimeout(() => $('#privPinIn').focus(), 30); }
+  $('#privMsg').textContent = T(r && r.bad ? 'Code incorrect' : r && r.wait ? "Trop d'essais : attendez {0} secondes." : r && r.needPin ? '' : 'Identité non confirmée').replace('{0}', r?.wait || '');
+};
+$('#privUnlock').onclick = async () => privRes(await B.call('br:unlock', 'private').catch(() => null));
+$('#privPinOk').onclick = async () => { const v = $('#privPinIn').value; $('#privPinIn').value = ''; privRes(await B.call('br:unlock', 'private', v).catch(() => null)); };
+$('#privPinIn').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('#privPinOk').click(); };
 function select(tab) {
   cur = tab; tab.seen = Date.now();
   hideBmEdit();
@@ -185,6 +238,7 @@ function select(tab) {
   showView(tab);
   updToolbar(); drawTrBar(); drawMods();
   if (panel === 'media') drawMedia();
+  if (PRIVLOCK || tab.incognito) drawPrivLock();
 }
 function showView(tab) {
   $$('webview').forEach(w => w.classList.toggle('on', w === tab.wv && !!tab.url));
@@ -337,9 +391,13 @@ function updToolbar() {
   const intern = /^dryae:/.test(t.url || '');
   $('#lock').classList.toggle('no', !/^https:/.test(t.url) && !intern); $('#lock').classList.toggle('int', intern);
   $('#lockIc').setAttribute('href', intern ? '#i-dryae' : '#i-lock');
+  // 1.7.5 (perso) : pastille sur le cadenas : certificat qui expire bientôt (orange) ou qui a un problème (rouge)
+  const cb = /^https:/.test(t.url || '') && t.certHost === hostOf(t.url) ? t.certBadge : '';
+  if (cb) $('#lockB').dataset.cert = cb; else delete $('#lockB').dataset.cert;
+  $('#lockB').title = T(cb === 'bad' ? 'Problème avec le certificat de ce site : ne saisis pas de mot de passe.' : cb === 'soon' ? 'Le certificat de ce site expire bientôt.' : 'Informations sur le site et autorisations');
   const wv = t.wv;
   let canBack = false, canFwd = false;
-  try { canBack = !!(wv && t.wcId && wv.canGoBack()); canFwd = !!(wv && t.wcId && wv.canGoForward()); } catch {}
+  try { canBack = !!(wv && t.wcId && (t.atStart ? !t.startFwd : wv.canGoBack())); canFwd = !!(wv && t.wcId && (t.atStart ? t.startFwd : wv.canGoForward())); } catch {}
   $('#bBack').disabled = !canBack && !t.url; $('#bFwd').disabled = !canFwd;
   $('#reloadIc').setAttribute('href', t.loading ? '#i-stop' : '#i-reload');
   $('#loadbar').style.width = t.loading ? '70%' : '0';
@@ -379,8 +437,13 @@ bindSuggest($('#startQ'), t => { goTyped(t); $('#startQ').value = ''; });
 let urlJustFocused = false;
 $('#url').addEventListener('focus', () => { $('#url').select(); urlJustFocused = true; });
 $('#url').addEventListener('mouseup', e => { if (urlJustFocused) { e.preventDefault(); urlJustFocused = false; } });
-$('#bBack').onclick = () => { if (cur.wv && cur.wv.canGoBack()) cur.wv.goBack(); else showStart(cur); };
-$('#bFwd').onclick = () => cur.wv?.goForward();
+// 1.7.4 : accueil → page d'avant ; première page → accueil, et « Suivant » y ramène
+$('#bBack').onclick = () => {
+  const t = cur;
+  if (t.atStart && t.wv) { t.startFwd = false; return leaveStart(t); }
+  if (t.wv && t.wv.canGoBack()) t.wv.goBack(); else { showStart(t); t.startFwd = !!t.wv; updToolbar(); }
+};
+$('#bFwd').onclick = () => { const t = cur; if (t.atStart && t.wv && t.startFwd) { t.startFwd = false; return leaveStart(t); } t.wv?.goForward(); };
 // boutons latéraux de la souris (précédent / suivant) : la même pression peut arriver deux fois (page + fenêtre)
 let navAt = 0;
 function navStep(d) { const n = Date.now(); if (n - navAt < 350) return; navAt = n; if (d < 0) $('#bBack').click(); else $('#bFwd').click(); }
@@ -441,9 +504,8 @@ function mainMenu() {
   // (bouton du panneau latéral) ne sont plus dans ce menu
   // 1.7.4 : présentation en cartes (3 grands boutons, « Votre DrYAE », « Outils et actions », barre du bas)
   return [
-    { tile: true, label: 'Nouvel onglet', icon: 'plus', key: 'Ctrl+T', fn: () => newTab() },
-    { tile: true, label: 'Nouvelle fenêtre', icon: 'newwin', key: 'Ctrl+N', fn: () => B.call('br:newWindow', '') },
-    { tile: true, label: 'Navigation privée', icon: 'mask', key: 'Ctrl+Maj+N', fn: () => newTab('', { incognito: true }) },
+    // 1.7.5 (perso) : les 3 grands boutons se choisissent (Paramètres → Apparence)
+    ...menuTiles().map(x => ({ tile: true, ...x })),
     { section: 'Votre DrYAE' },
     { label: 'Profils', icon: 'user', adv: true, sub: profileMenu },
     { label: 'Mots de passe et saisie automatique', icon: 'key', sub: () => [
@@ -490,7 +552,7 @@ function mainMenu() {
       { label: 'Regrouper les onglets par site', icon: 'list', fn: () => window.TABSX?.groupBySite() },
       { label: 'Gestionnaire des tâches', icon: 'gear', key: 'Maj+Échap', fn: () => openPage('tasks') },
       '-',
-      modOn('capture') && { label: 'Extraire les liens de la page', icon: 'link', fn: () => grabLinks() },
+      modOn('capture') && { label: 'Liens et ressources de la page', icon: 'link', fn: () => grabLinks() },
       modOn('capture') && { label: 'Enregistrer la page avec DrYAE', icon: 'dl', fn: () => cur.url && B.call('br:download', { url: cur.url, page: cur.url, allowPage: true, incognito: cur.incognito }) },
       modOn('capture') && { label: 'Fichiers détectés sur cette page', icon: 'video', key: 'Ctrl+Maj+Y', fn: () => togglePanel('media', true) },
       !modOn('capture') && { label: 'Téléchargements du navigateur', icon: 'dl', fn: () => togglePanel('nd', true) },
@@ -514,6 +576,28 @@ function mainMenu() {
     ] },
     { foot: true, label: 'Quitter', icon: 'x', key: 'Ctrl+Maj+Q', fn: () => B.call('br:quit') },
   ];
+}
+// 1.7.5 (perso) : grands boutons du menu au choix
+function tileDefs() {
+  return {
+    newtab: { label: 'Nouvel onglet', icon: 'plus', key: 'Ctrl+T', fn: () => newTab() },
+    newwin: { label: 'Nouvelle fenêtre', icon: 'newwin', key: 'Ctrl+N', fn: () => B.call('br:newWindow', '') },
+    private: { label: 'Navigation privée', icon: 'mask', key: 'Ctrl+Maj+N', fn: () => newTab('', { incognito: true }) },
+    links: { label: 'Liens et ressources', icon: 'link', fn: () => grabLinks() },
+    scan: { label: 'Traducteur de scans', icon: 'scan', fn: () => modOn('scan') ? popOpen('scan', $('#tbItems [data-mod="scan"]') || $('#bExt')) : toast('Extension désactivée') },
+    downloads: { label: 'Téléchargements', icon: 'dl', key: 'Ctrl+J', fn: openDownloads },
+    history: { label: 'Historique', icon: 'clock', key: 'Ctrl+H', fn: () => openPage('history') },
+    bookmarks: { label: 'Favoris', icon: 'star', fn: () => openPage('bookmarks') },
+    passwords: { label: 'Mots de passe', icon: 'key', fn: () => openPage('passwords') },
+    offline: { label: 'Lire hors ligne', icon: 'save', fn: () => window.TABSX?.saveOffline() },
+    settings: { label: 'Paramètres', icon: 'gear', fn: () => openPage('settings') },
+  };
+}
+function menuTiles() {
+  const D = tileDefs(), ids = (Array.isArray(CFG.menuTiles) ? CFG.menuTiles : []).filter(id => D[id]);
+  const def = ['newtab', 'newwin', 'private']; const out = [...new Set(ids)].slice(0, 3);
+  for (const d of def) if (out.length < 3 && !out.includes(d)) out.push(d);
+  return out.map(id => D[id]);
 }
 // mode lecture et lecture à voix haute
 async function readerMode(tab = cur) {
@@ -665,7 +749,10 @@ $('#pClose').onclick = closePanel;
 
 // ---- panneau « Fichier(s) détecté(s) » : tailles, morceaux, résolution, durée, tri, sélection, Tout effacer ----
 let dSort = 0, dSel = null, dFilter = 'all';
-const DSORTS = ['Plus récents', 'Taille', 'Nom', 'Type'];
+const DSORTS = ['Plus récents', 'Taille', 'Nom', 'Type', 'Qualité'];
+// 1.7.5 (perso) : masquer les petits fichiers et les sous-titres (gardé d'une fois sur l'autre)
+const DOPT = (() => { try { return JSON.parse(localStorage.getItem('dryae-dopt') || '{}'); } catch { return {}; } })();
+const saveDopt = () => { try { localStorage.setItem('dryae-dopt', JSON.stringify(DOPT)); } catch {} };
 const kindIco = k => (k === 'audio' ? 'music' : k === 'subtitle' || k === 'file' ? 'file' : 'film');
 function mediaVisible(t = cur) {
   let l = (t.media || []).filter(x => !t.hidden?.has(x.url));
@@ -674,6 +761,9 @@ function mediaVisible(t = cur) {
   if (dSort === 1) l = [...l].sort((a, b) => sz(b) - sz(a));
   if (dSort === 2) l = [...l].sort((a, b) => dName(a).localeCompare(dName(b)));
   if (dSort === 3) l = [...l].sort((a, b) => a.kind.localeCompare(b.kind));
+  if (dSort === 4) l = [...l].sort((a, b) => ((b.height || 0) - (a.height || 0)) || sz(b) - sz(a));
+  if (DOPT.small) l = l.filter(x => !(sz(x) > 0 && sz(x) < 1048576) || x.kind === 'hls' || x.kind === 'dash');
+  if (DOPT.nosub && dFilter !== 'subtitle') l = l.filter(x => x.kind !== 'subtitle');
   return l;
 }
 function dName(x) {
@@ -691,18 +781,29 @@ function hlsProbe(x, t) {
     if (t === cur && panel === 'media') drawMedia();
   });
 }
+// 1.7.5 (perso) : demander la taille des fichiers détectés (vidéo/audio/fichier) quand le site ne l'a pas donnée
+function sizeProbe(list, t) {
+  const need = list.filter(x => x.kind !== 'hls' && x.kind !== 'dash' && !(x.size > 0) && x.est === undefined && !x._szAsked);
+  if (!need.length) return;
+  need.forEach(x => (x._szAsked = true));
+  B.call('br:sizes', { urls: need.map(x => x.url), page: t.url, incognito: t.incognito }).then(res => {
+    (res || []).forEach((r, i) => { need[i].est = r && r.size > 0 ? r.size : -1; });
+    if (t === cur && panel === 'media') drawMedia();
+  }).catch(() => {});
+}
 function drawMedia() {
   $('#pTitle').textContent = 'Fichier(s) détecté(s)';
   const t = cur;
   const m = mediaVisible(t);
   const total = (t.media || []).length;
   m.forEach(x => hlsProbe(x, t));
+  sizeProbe(m, t);
   const top = isOnline(t.url) ? `<div class="mitem" style="border-color:var(--accent-line)"><div class="nm"><span class="k">vidéo en ligne</span>${esc(t.title || 'Vidéo de cette page')}</div><div class="u">Choisis MP4 (avec la qualité) ou MP3, avec la taille de chaque fichier.</div><div class="row"><button class="btn sm primary" id="mPage">${ic('dl')}Vidéo de cette page</button></div></div>` : '';
   const head = `<div class="dtop"><span class="hint" style="flex:1;margin:0">Sélectionner n'importe quel fichier pour télécharger</span><button class="btn sm" id="dReset" title="Réafficher les fichiers effacés">Réinitialiser</button><button class="icon-btn" id="dFilt" title="Filtrer">${ic('filter')}</button></div>
     <label class="check dopt"><input type="checkbox" id="dConv"> Convertir les flux .ts en .mp4 (vidéo) à la fin</label>
     <div class="dtop" style="margin-top:6px"><label class="check dopt"><input type="checkbox" id="dSelMode" ${dSel ? 'checked' : ''}> Sélectionner les fichiers à télécharger</label><label class="check dopt" style="${dSel ? '' : 'opacity:.4;pointer-events:none'}"><input type="checkbox" id="dAll" ${dSel && m.length && m.every(x => dSel.has(x.url)) ? 'checked' : ''}> Tout sélectionner</label></div>`;
   const row = (x, i) => {
-    const size = x.kind !== 'hls' && x.size > 0 ? fmt(x.size) : x.est > 0 ? '~' + fmt(x.est) : x.est === undefined && x.kind === 'hls' ? '…' : '';
+    const size = x.kind !== 'hls' && x.size > 0 ? fmt(x.size) : x.est > 0 ? '~' + fmt(x.est) : x.est === undefined ? '…' : '';
     const host = (() => { try { const u = new URL(x.url); return u.host + u.pathname.replace(/[^/]+$/, '').slice(0, 30) + '…'; } catch { return ''; } })();
     const meta = [x.width && x.height ? `Résolution : <b>${x.width}x${x.height}</b>` : '', x.duration ? `Durée : <b>${fmtT(x.duration)}</b>` : '', x.mime && x.kind !== 'hls' ? esc(x.mime) : '', x.encrypted ? 'chiffré (AES)' : ''].filter(Boolean).join('<br>');
     return `<div class="dfile ${dSel && dSel.has(x.url) ? 'sel' : ''}" data-d="${i}">${dSel ? `<input type="checkbox" class="ck" ${dSel.has(x.url) ? 'checked' : ''}>` : ''}
@@ -720,7 +821,9 @@ function drawMedia() {
   $('#dSelMode').onchange = e => { dSel = e.target.checked ? new Set() : null; drawMedia(); };
   $('#dAll').onchange = e => { if (!dSel) return; m.forEach(x => (e.target.checked ? dSel.add(x.url) : dSel.delete(x.url))); drawMedia(); };
   $('#dReset').onclick = () => { t.hidden = new Set(); dFilter = 'all'; drawMedia(); updToolbar(); };
-  $('#dFilt').onclick = ev => { const r = ev.currentTarget.getBoundingClientRect(); menu(r.left - 160, r.bottom + 4, [['all', 'Tous'], ['video', 'Vidéos'], ['audio', 'Audio'], ['file', 'Fichiers'], ['subtitle', 'Sous-titres']].map(([k, l]) => ({ label: (dFilter === k ? '✔ ' : '') + T(l), icon: 'filter', fn: () => { dFilter = k; drawMedia(); } }))); };
+  $('#dFilt').onclick = ev => { const r = ev.currentTarget.getBoundingClientRect(); menu(r.left - 160, r.bottom + 4, [['all', 'Tous'], ['video', 'Vidéos'], ['audio', 'Audio'], ['file', 'Fichiers'], ['subtitle', 'Sous-titres']].map(([k, l]) => ({ label: (dFilter === k ? '✔ ' : '') + T(l), icon: 'filter', fn: () => { dFilter = k; drawMedia(); } })).concat([
+    { label: (DOPT.small ? '✔ ' : '') + T('Masquer les fichiers de moins de 1 Mo'), icon: 'eye', fn: () => { DOPT.small = !DOPT.small; saveDopt(); drawMedia(); } },
+    { label: (DOPT.nosub ? '✔ ' : '') + T('Masquer les sous-titres'), icon: 'eye', fn: () => { DOPT.nosub = !DOPT.nosub; saveDopt(); drawMedia(); } }])); };
   $('#dClear').onclick = () => { t.hidden = new Set((t.media || []).map(x => x.url)); dSel = dSel ? new Set() : null; drawMedia(); updToolbar(); };
   $('#dSortB').onclick = () => { dSort = (dSort + 1) % DSORTS.length; drawMedia(); };
   $('#dClose').onclick = closePanel;
@@ -732,20 +835,20 @@ function drawMedia() {
     if (mo) {
       const r = mo.getBoundingClientRect();
       return menu(r.left - 220, r.bottom + 2, [
-        x.kind !== 'dash' && { label: 'Télécharger', icon: 'dl', fn: () => openMediaItem(x, t) },
+        { label: 'Télécharger', icon: 'dl', fn: () => openMediaItem(x, t) },
         { label: 'Lire dans un nouvel onglet', icon: 'video', fn: () => newTab(x.url) },
         { label: 'Copier le lien', icon: 'copy', fn: () => { navigator.clipboard.writeText(x.url); toast('Lien copié'); } },
         { label: 'Retirer de la liste', icon: 'x', fn: () => { (t.hidden ||= new Set()).add(x.url); drawMedia(); updToolbar(); } },
       ].filter(Boolean));
     }
     if (dSel) { dSel.has(x.url) ? dSel.delete(x.url) : dSel.add(x.url); return drawMedia(); }
-    if (x.kind === 'dash') return toast('Flux DASH : non pris en charge pour le moment');
     openMediaItem(x, t);
   };
 }
 // clic sur un fichier détecté : vidéo / audio / flux -> « Choisir un format » (MP4 avec qualité ou MP3, tailles) ; sinon fichier simple
 function openMediaItem(x, t = cur) {
-  if (['video', 'audio', 'hls'].includes(x.kind)) return openQuick(t, { page: t.url, title: t.title, src: x.url, duration: x.duration });
+  // 1.7.4 : les flux DASH (.mpd) passent aussi par « Choisir un format » (lus par yt-dlp)
+  if (['video', 'audio', 'hls', 'dash'].includes(x.kind)) return openQuick(t, { page: t.url, title: t.title, src: x.url, duration: x.duration });
   return openQuickFile({ url: x.url, name: dName(x), page: t.url, size: x.size, kind: x.kind, incognito: t.incognito });
 }
 function dlMedia(x, direct, quiet) {
@@ -755,66 +858,138 @@ function dlMedia(x, direct, quiet) {
 }
 $('#pBody').addEventListener('click', e => {
   const d = e.target.closest('[data-dl]');
-  if (d) { const m = cur.media[+d.dataset.dl]; if (['video', 'audio', 'hls'].includes(m.kind)) return openQuick(cur, { page: cur.url, title: cur.title, src: m.url }); return openQuickFile({ url: m.url, name: m.name, page: cur.url, size: m.size, kind: m.kind, incognito: cur.incognito }); }
+  if (d) { const m = cur.media[+d.dataset.dl]; if (['video', 'audio', 'hls', 'dash'].includes(m.kind)) return openQuick(cur, { page: cur.url, title: cur.title, src: m.url }); return openQuickFile({ url: m.url, name: m.name, page: cur.url, size: m.size, kind: m.kind, incognito: cur.incognito }); }
   const c = e.target.closest('[data-cp]'); if (c) { navigator.clipboard.writeText(cur.media[+c.dataset.cp].url); return toast('Lien copié'); }
   const o = e.target.closest('[data-open]'); if (o) return navigate(cur, o.dataset.open);
 });
 // extraction des liens
-async function grabLinks(tab = cur) {
-  if (!tab.wv || !tab.url) return toast('Ouvre une page d\'abord');
-  const links = await tab.wv.executeJavaScript(`(() => {
+// 1.7.5 : « Liens et ressources » : liens de la page ou du site (1 à 3 niveaux), classés par type ;
+// onglet « Chargé par la page » : tout ce que la page a demandé (et ce que DrYAE a bloqué)
+const GCATS = [['', 'Tout'], ['video', 'Vidéos'], ['audio', 'Musique'], ['image', 'Images'], ['document', 'Documents'], ['archive', 'Archives'], ['program', 'Programmes'], ['torrent', 'Torrents'], ['subtitle', 'Sous-titres'], ['other', 'Autres'], ['page', 'Pages web']];
+const GEXT = { video: 'mp4 mkv webm avi mov wmv flv m4v 3gp ts mpg mpeg m3u8 mpd', audio: 'mp3 m4a aac flac wav ogg opus wma', image: 'jpg jpeg png gif webp avif bmp svg tif tiff ico heic', document: 'pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf epub mobi cbz cbr csv', archive: 'zip rar 7z tar gz tgz bz2 xz iso', program: 'exe msi apk appx msix dmg deb rpm bat cmd', torrent: 'torrent', subtitle: 'srt vtt ass ssa' };
+const GX = {}; for (const [c, l] of Object.entries(GEXT)) for (const e of l.split(' ')) GX[e] = c;
+function gCat(u) {
+  if (/^magnet:/i.test(u)) return 'torrent';
+  let e = ''; try { e = (new URL(u).pathname.match(/\.([a-z0-9]{1,5})$/i) || [])[1]?.toLowerCase() || ''; } catch {}
+  if (GX[e]) return GX[e];
+  try { const m = decodeURIComponent(new URL(u).search).match(/\.([a-z0-9]{2,5})(?:&|$|\b)/i); if (m && GX[m[1].toLowerCase()]) return GX[m[1].toLowerCase()]; } catch {}
+  return ['', 'html', 'htm', 'php', 'asp', 'aspx', 'jsp', 'shtml'].includes(e) ? 'page' : 'other';
+}
+const GST = { tab: 'links', cat: '', level: 1, same: true, rcat: '', named: (() => { try { return localStorage.getItem('dryae-gnamed') === '1'; } catch { return false; } })() };
+B.on('grab-progress', p => { const el = $('#gProg'); if (el) el.textContent = T('Pages lues : {0}/{1}').replace('{0}', p.n).replace('{1}', p.m); });
+// preset : liens copiés (presse-papiers) affichés à la place de ceux de la page
+async function grabLinks(tab = cur, preset = null) {
+  if (!preset && (!tab.wv || !tab.url)) return toast('Ouvre une page d\'abord');
+  if (preset) GST.tab = 'links';
+  const fromDom = async () => (await tab.wv.executeJavaScript(`(() => {
     const out = new Map();
-    const add = (u, t, k) => { try { const x = new URL(u, location.href).href; if (/^(https?:|magnet:)/.test(x) && !out.has(x)) out.set(x, { url: x, text: (t || '').trim().slice(0, 120), kind: k }); } catch {} };
+    const add = (u, t, k) => { try { const x = new URL(u, location.href).href.replace(/#.*$/, ''); if (/^(https?:|magnet:)/.test(x) && !out.has(x)) out.set(x, { url: x, text: (t || '').trim().replace(/\\s+/g, ' ').slice(0, 120), kind: k }); } catch {} };
     document.querySelectorAll('a[href]').forEach(a => add(a.getAttribute('href'), a.textContent || a.title, 'lien'));
-    document.querySelectorAll('img[src]').forEach(i => add(i.currentSrc || i.src, i.alt, 'image'));
-    document.querySelectorAll('video[src],audio[src],source[src],video source,audio source').forEach(v => add(v.currentSrc || v.src || v.getAttribute('src'), '', 'média'));
+    document.querySelectorAll('img').forEach(i => { add(i.currentSrc || i.src, i.alt, 'image'); ['data-src', 'data-original', 'data-lazy-src'].forEach(k => i.getAttribute(k) && add(i.getAttribute(k), i.alt, 'image')); (i.getAttribute('srcset') || '').split(',').forEach(p => p.trim() && add(p.trim().split(/\\s+/)[0], i.alt, 'image')); });
+    document.querySelectorAll('video[src],audio[src],source[src],video source,audio source,track[src],video[poster],embed[src],iframe[src]').forEach(v => add(v.currentSrc || v.src || v.getAttribute('src') || v.getAttribute('poster'), v.title || '', 'média'));
+    document.querySelectorAll('meta[property^="og:video"],meta[property="og:audio"],meta[property="og:image"]').forEach(m => add(m.content, '', 'média'));
     return [...out.values()];
-  })()`).catch(() => []);
+  })()`).catch(() => [])).map(l => ({ ...l, cat: gCat(l.url) }));
+  let links = preset ? preset.map(u => ({ url: u, text: '', kind: 'lien', cat: gCat(u) })) : await fromDom(), busy = false, res = [];
   panel = 'links'; $('#panel').classList.add('on');
-  $('#pTitle').textContent = `Liens de la page (${links.length})`;
-  const exts = [...new Set(links.map(l => (l.url.split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i) || [])[1]?.toLowerCase()).filter(Boolean))].sort();
-  $('#pBody').innerHTML = `<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><input type="text" id="gQ" placeholder="Filtrer (texte ou extension)"></div>
-    <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px">${exts.slice(0, 24).map(e => `<button class="btn sm" data-ext="${e}">.${e}</button>`).join('')}<button class="btn sm" data-ext="">tout</button></div>
-    <div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><label class="check" style="margin:0"><input type="checkbox" id="gAll"> Tout cocher</label><span style="flex:1"></span><button class="btn sm" id="gSz">Afficher les tailles</button><button class="btn sm primary" id="gDl">${ic('dl')}Télécharger la sélection</button></div>
-    <div id="gList"></div>`;
+  const head = () => preset ? `<small style="display:block;color:var(--dim);margin-bottom:8px">${esc(T('{0} lien(s) copié(s) dans le presse-papiers.').replace('{0}', links.length))}</small>` : `<div class="row" style="gap:6px;margin-bottom:10px" role="tablist"><button class="btn sm ${GST.tab === 'links' ? 'primary' : ''}" data-gtab="links" role="tab">${esc(T('Liens'))} (${links.length})</button><button class="btn sm ${GST.tab === 'res' ? 'primary' : ''}" data-gtab="res" role="tab">${esc(T('Chargé par la page'))}${res.length ? ' (' + res.length + ')' : ''}</button></div>`;
+  const render = () => {
+    $('#pTitle').textContent = T(preset ? 'Liens copiés' : 'Liens et ressources');
+    if (GST.tab === 'res') return drawRes();
+    const counts = {}; links.forEach(l => { counts[l.cat] = (counts[l.cat] || 0) + 1; });
+    $('#pBody').innerHTML = head() + `
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center${preset ? ';display:none' : ''}"><select id="gLv" aria-label="${esc(T('Profondeur'))}"><option value="1" ${GST.level === 1 ? 'selected' : ''}>${esc(T('Cette page'))}</option><option value="2" ${GST.level === 2 ? 'selected' : ''}>${esc(T('+ les pages liées (30 au plus)'))}</option><option value="3" ${GST.level === 3 ? 'selected' : ''}>${esc(T('+ 2 niveaux (80 pages au plus)'))}</option></select>
+        <label class="check" style="margin:0"><input type="checkbox" id="gSame" ${GST.same ? 'checked' : ''}> ${esc(T('Même site seulement'))}</label>
+        <button class="btn sm" id="gGo">${esc(T(busy ? 'Arrêter' : 'Chercher'))}</button><small id="gProg" style="color:var(--dim)"></small></div>
+      <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px">${GCATS.filter(([c]) => !c || counts[c]).map(([c, l]) => `<button class="btn sm ${GST.cat === c ? 'primary' : ''}" data-gcat="${c}">${esc(T(l))}${c ? ' ' + counts[c] : ''}</button>`).join('')}</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><input type="text" id="gQ" placeholder="${esc(T('Filtrer (texte ou extension, ex. .mp4)'))}" style="flex:1;min-width:160px"></div>
+      <div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><label class="check" style="margin:0"><input type="checkbox" id="gAll"> ${esc(T('Tout cocher'))}</label><span style="flex:1"></span><button class="btn sm" id="gCopy">${esc(T('Copier les liens'))}</button><button class="btn sm" id="gSz">${esc(T('Afficher les tailles'))}</button><button class="btn sm primary" id="gDl">${ic('dl')}${esc(T('Télécharger la sélection'))}</button></div>
+      <label class="check" style="margin:0 0 8px"><input type="checkbox" id="gNamed" ${GST.named ? 'checked' : ''}> ${esc(T('Nommer les fichiers avec le texte du lien'))}</label>
+      <div id="gList"></div>`;
+    bindLinks(); draw();
+  };
+  const vis = () => { const q = ($('#gQ')?.value || '').toLowerCase(); return links.map((l, i) => ({ l, i })).filter(({ l }) => (GST.cat ? l.cat === GST.cat : preset || l.cat !== 'page') && (!q || (l.url + ' ' + l.text).toLowerCase().includes(q))); };
   const draw = () => {
-    const q = $('#gQ').value.toLowerCase();
-    $('#gList').innerHTML = links.map((l, i) => ({ l, i })).filter(({ l }) => !q || (l.url + ' ' + l.text).toLowerCase().includes(q)).slice(0, 800).map(({ l, i }) =>
-      `<label class="hrow" style="cursor:pointer"><input type="checkbox" data-g="${i}"><div class="t"><b>${esc(l.text || l.url.split('/').pop() || l.url)}</b><span>${esc(l.kind)}${l.size > 0 ? ' · <b style="display:inline;color:var(--text)">' + fmt(l.size) + '</b>' : l.size === -1 ? ' · taille inconnue' : ''} · ${esc(l.url)}</span></div></label>`).join('');
+    const v = vis();
+    $('#gList').innerHTML = v.slice(0, 1000).map(({ l, i }) =>
+      `<label class="hrow" style="cursor:pointer"><input type="checkbox" data-g="${i}"><div class="t"><b class="notr">${esc(l.text || decodeURIComponent(l.url.split(/[?#]/)[0].split('/').pop() || '') || l.url)}</b><span>${esc(T((GCATS.find(c => c[0] === l.cat) || [, l.cat])[1]))}${l.level > 1 ? ' · ' + esc(T('niveau')) + ' ' + l.level : ''}${l.size > 0 ? ' · <b style="display:inline;color:var(--text)">' + fmt(l.size) + '</b>' : l.size === -1 ? ' · ' + esc(T('taille inconnue')) : ''} · <span class="notr">${esc(l.url)}</span></span></div></label>`).join('') || `<div class="empty">${esc(T('Aucun lien de ce type'))}</div>`;
     updSel();
   };
-  draw();
-  $('#gQ').oninput = draw;
-  $('#pBody').querySelectorAll('[data-ext]').forEach(b => (b.onclick = () => { $('#gQ').value = b.dataset.ext ? '.' + b.dataset.ext : ''; draw(); }));
-  function updSel() { const sel = $$('#gList [data-g]').filter(x => x.checked).map(x => links[+x.dataset.g]); const tot = sel.reduce((a, l) => a + (l.size > 0 ? l.size : 0), 0); $('#gDl').innerHTML = ic('dl') + (sel.length ? `Télécharger (${sel.length}${tot ? ' · ' + fmt(tot) : ''})` : 'Télécharger la sélection'); }
-  $('#gList').onchange = updSel;
-  $('#gAll').onchange = e => { $$('#gList [data-g]').forEach(x => (x.checked = e.target.checked)); updSel(); };
-  $('#gSz').onclick = async () => {
-    const q = $('#gQ').value.toLowerCase();
-    const vis = links.filter(l => !q || (l.url + ' ' + l.text).toLowerCase().includes(q)).filter(l => /^https?:/.test(l.url) && l.size === undefined).slice(0, 300);
-    if (!vis.length) return;
-    $('#gSz').disabled = true; $('#gSz').textContent = 'Calcul…';
-    const checked = new Set($$('#gList [data-g]').filter(x => x.checked).map(x => +x.dataset.g));
-    const res = await B.call('br:sizes', { urls: vis.map(l => l.url), page: tab.url, incognito: tab.incognito });
-    res.forEach((r, k) => { vis[k].size = r && r.size > 0 && !/text\/html/.test(r.type) ? r.size : -1; });
-    draw(); $$('#gList [data-g]').forEach(x => { if (checked.has(+x.dataset.g)) x.checked = true; }); updSel();
-    $('#gSz').disabled = false; $('#gSz').textContent = 'Afficher les tailles';
+  function updSel() { const sel = $$('#gList [data-g]').filter(x => x.checked).map(x => links[+x.dataset.g]); const tot = sel.reduce((a, l) => a + (l.size > 0 ? l.size : 0), 0); const b = $('#gDl'); if (b) b.innerHTML = ic('dl') + (sel.length ? esc(T('Télécharger')) + ` (${sel.length}${tot ? ' · ' + fmt(tot) : ''})` : esc(T('Télécharger la sélection'))); }
+  function bindLinks() {
+    $('#gQ').oninput = draw;
+    $('#gLv').onchange = e => { GST.level = +e.target.value; };
+    $('#gSame').onchange = e => { GST.same = e.target.checked; };
+    $('#gList').onchange = updSel;
+    $('#gNamed').onchange = e => { GST.named = e.target.checked; try { localStorage.setItem('dryae-gnamed', GST.named ? '1' : '0'); } catch {} };
+    $('#gAll').onchange = e => { $$('#gList [data-g]').forEach(x => (x.checked = e.target.checked)); updSel(); };
+    $('#gGo').onclick = async () => {
+      if (busy) { await B.call('br:grabStop'); return; }
+      if (GST.level === 1) { links = await fromDom(); return render(); }
+      busy = true; render(); $('#gProg').textContent = T('Lecture des pages…');
+      try {
+        const r = await B.call('br:grabDeep', { wcId: tab.wv.getWebContentsId(), page: tab.url, level: GST.level, sameSite: GST.same, incognito: tab.incognito });
+        const have = new Map((await fromDom()).map(l => [l.url, l]));
+        for (const l of r.links || []) if (!have.has(l.url)) have.set(l.url, { url: l.url, text: l.text, kind: l.from, cat: l.cat, level: l.level });
+        links = [...have.values()]; busy = false; render(); $('#gProg').textContent = T('{0} page(s) lue(s)').replace('{0}', r.pages || 0);
+      } catch (e) { busy = false; render(); toast(T('Recherche impossible : {0}').replace('{0}', e.message || e)); }
+    };
+    $('#gCopy').onclick = () => { const sel = $$('#gList [data-g]').filter(x => x.checked).map(x => links[+x.dataset.g].url); const l = sel.length ? sel : vis().map(x => x.l.url); navigator.clipboard.writeText(l.join('\n')); toast(T('{0} lien(s) copié(s)').replace('{0}', l.length)); };
+    $('#gSz').onclick = async () => {
+      const v = vis().map(x => x.l).filter(l => /^https?:/.test(l.url) && l.size === undefined).slice(0, 300);
+      if (!v.length) return;
+      $('#gSz').disabled = true; $('#gSz').textContent = T('Calcul…');
+      const checked = new Set($$('#gList [data-g]').filter(x => x.checked).map(x => +x.dataset.g));
+      const r = await B.call('br:sizes', { urls: v.map(l => l.url), page: tab.url, incognito: tab.incognito });
+      r.forEach((x, k) => { v[k].size = x && x.size > 0 && !/text\/html/.test(x.type) ? x.size : -1; });
+      draw(); $$('#gList [data-g]').forEach(x => { if (checked.has(+x.dataset.g)) x.checked = true; }); updSel();
+      $('#gSz').disabled = false; $('#gSz').textContent = T('Afficher les tailles');
+    };
+    $('#gDl').onclick = () => {
+      const sel = $$('#gList [data-g]').filter(x => x.checked).map(x => links[+x.dataset.g]);
+      if (!sel.length) return toast('Coche au moins un lien');
+      downloadMany(sel.map(l => l.url), preset ? { url: '', incognito: false } : tab, GST.named ? Object.fromEntries(sel.filter(l => l.text).map(l => [l.url, l.text])) : null);
+    };
+  }
+  // ---- « Chargé par la page » ----
+  const RCATS = [['', 'Tout'], ['media', 'Vidéos et sons'], ['image', 'Images'], ['script', 'Scripts'], ['style', 'Styles'], ['doc', 'Pages et données'], ['blocked', 'Bloqués']];
+  const rOf = x => x.blocked ? 'blocked' : (x.type === 'media' || ['video', 'audio'].includes(x.cat) || /^(video|audio)\//.test(x.mime) || /mpegurl|dash\+xml/.test(x.mime)) ? 'media' : x.type === 'image' || x.cat === 'image' ? 'image' : x.type === 'script' ? 'script' : x.type === 'stylesheet' || x.type === 'font' ? 'style' : 'doc';
+  async function drawRes() {
+    res = await B.call('br:resources', tab.wv.getWebContentsId()).catch(() => []);
+    const counts = {}; res.forEach(x => { const c = rOf(x); counts[c] = (counts[c] || 0) + 1; });
+    const nb = res.filter(x => x.blocked).length;
+    $('#pBody').innerHTML = head() + `<small style="display:block;color:var(--dim);margin-bottom:8px">${esc(T('{0} élément(s) demandés par la page depuis son ouverture, dont {1} bloqué(s) par DrYAE.').replace('{0}', res.length).replace('{1}', nb))}</small>
+      <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px">${RCATS.filter(([c]) => !c || counts[c]).map(([c, l]) => `<button class="btn sm ${GST.rcat === c ? 'primary' : ''}" data-rcat="${c}">${esc(T(l))}${c ? ' ' + counts[c] : ''}</button>`).join('')}<span style="flex:1"></span><button class="btn sm" id="rRef">${esc(T('Actualiser'))}</button></div>
+      <input type="text" id="rQ" placeholder="${esc(T('Filtrer les adresses'))}" style="width:100%;margin-bottom:8px">
+      <div id="rList"></div>`;
+    const drawR = () => {
+      const q = ($('#rQ').value || '').toLowerCase();
+      const v = res.map((x, i) => ({ x, i })).filter(({ x }) => (!GST.rcat || rOf(x) === GST.rcat) && (!q || x.url.toLowerCase().includes(q)));
+      $('#rList').innerHTML = v.slice(-800).reverse().map(({ x, i }) => `<div class="hrow"><div class="t"><b class="notr">${esc(decodeURIComponent(x.url.split(/[?#]/)[0].split('/').pop() || '') || x.url)}</b><span>${x.blocked ? `<b style="display:inline;color:#ef4444">${esc(T(x.blocked === 'site' ? 'Bloqué (réglage du site)' : 'Bloqué (publicité ou pisteur)'))}</b> · ` : ''}${esc(T((RCATS.find(c => c[0] === rOf(x)) || [, ''])[1]))}${x.size > 0 ? ' · ' + fmt(x.size) : ''}${x.status ? ' · ' + x.status : ''} · <span class="notr">${esc(x.url)}</span></span></div><button class="icon-btn" data-rcp="${i}" title="${esc(T('Copier le lien'))}">${ic('copy')}</button>${x.blocked === 'pub' ? `<button class="btn sm" data-rallow="${i}" title="${esc(T('Si la page est cassée : cet élément ne sera plus bloqué sur ce site (le reste de la protection continue).'))}">${esc(T('Autoriser sur ce site'))}</button>` : ''}${x.blocked ? '' : `<button class="icon-btn" data-rdl="${i}" title="${esc(T('Télécharger'))}">${ic('dl')}</button>`}</div>`).join('') || `<div class="empty">${esc(T('Rien pour l\'instant : actualisez la page puis revenez ici'))}</div>`;
+    };
+    drawR();
+    $('#rQ').oninput = drawR;
+    $('#rRef').onclick = () => drawRes();
+  }
+  $('#pBody').onclick = e => {
+    const t = e.target.closest('[data-gtab]'); if (t) { GST.tab = t.dataset.gtab; return render(); }
+    const c = e.target.closest('[data-gcat]'); if (c) { GST.cat = c.dataset.gcat; const q = $('#gQ').value; render(); $('#gQ').value = q; return draw(); }
+    const rc = e.target.closest('[data-rcat]'); if (rc) { GST.rcat = rc.dataset.rcat; return drawRes(); }
+    const ra = e.target.closest('[data-rallow]'); if (ra) { const x = res[+ra.dataset.rallow]; B.call('br:adAllow', hostOf(tab.url), x.url, true).then(() => toast(T('Élément autorisé sur ce site'), { label: T('Actualiser la page'), fn: () => tab.wv?.reload() })); ra.disabled = true; return; }
+    const cp = e.target.closest('[data-rcp]'); if (cp) { navigator.clipboard.writeText(res[+cp.dataset.rcp].url); return toast(T('Lien copié')); }
+    const dl = e.target.closest('[data-rdl]'); if (dl) { const x = res[+dl.dataset.rdl]; return B.call('br:download', { url: x.url, page: tab.url, wcId: tab.wv.getWebContentsId(), incognito: tab.incognito, allowPage: true }); }
   };
-  $('#gDl').onclick = () => {
-    const urls = $$('#gList [data-g]').filter(x => x.checked).map(x => links[+x.dataset.g].url);
-    if (!urls.length) return toast('Coche au moins un lien');
-    downloadMany(urls, tab);
-  };
+  render();
 }
 
 // plusieurs liens : les doublons sont signalés en une seule question
-async function downloadMany(urls, tab) {
-  const r = await B.call('br:downloadMany', { urls, page: tab.url, incognito: tab.incognito });
+async function downloadMany(urls, tab, names = null) {
+  const r = await B.call('br:downloadMany', { urls, page: tab.url, incognito: tab.incognito, names });
   let n = r.added;
   if (r.dups.length) {
     const a = await askBox({ title: 'Déjà téléchargé', text: T('{0} fichier(s) sont déjà dans la liste ou déjà téléchargés. Que veux-tu faire ?').replace('{0}', r.dups.length) + '\n' + r.dups.slice(0, 5).map(d => '• ' + d.name).join('\n') + (r.dups.length > 5 ? '\n…' : ''),
       cancel: 'Les ignorer', buttons: [{ v: 'overwrite', label: 'Remplacer' }, { v: 'rename', label: 'Télécharger quand même', primary: true }] });
-    if (a) n += (await B.call('br:downloadMany', { urls: r.dups.map(d => d.url), page: tab.url, incognito: tab.incognito, dupAction: a.value })).added;
+    if (a) n += (await B.call('br:downloadMany', { urls: r.dups.map(d => d.url), page: tab.url, incognito: tab.incognito, dupAction: a.value, names })).added;
   }
   if (n) toast(T('{0} téléchargement(s) ajouté(s)').replace('{0}', n), { label: 'Voir', fn: () => B.call('br:openMain') });
 }
@@ -1114,24 +1289,49 @@ const KLAB = { video: 'vidéo', audio: 'audio', hls: 'flux', file: 'fichier', da
 // 1) yt-dlp sur la page (YouTube et ~1800 sites) ; 2) sinon yt-dlp sur la vidéo trouvée dans la page ; 3) fichiers détectés
 async function openQuick(tab, info = {}) {
   const page = info.page || tab.url;
-  const detected = (tab.media || []).filter(m => m.kind !== 'subtitle' && m.kind !== 'dash');
+  const detected = (tab.media || []).filter(m => m.kind !== 'subtitle');
   const src = info.src && /^https?:/.test(info.src) ? info.src : '';
   qsCtx = { url: page, page, tab };
   $('#qsTitleH').textContent = 'Choisir un format';
-  const cand = src || (detected.find(m => m.kind === 'hls') || detected.find(m => m.kind === 'video') || detected.find(m => m.kind === 'audio') || {}).url;
-  const p1 = B.call('br:ytInspect', page), p2 = cand ? B.call('br:ytInspect', cand, page) : null;
+  // 1.7.4 : trouver LA vidéo choisie (et pas la dernière chargée, souvent la suivante d'un fil) :
+  // 1) celle dont l'adresse contient un numéro de la vidéo (image d'aperçu, lien de la publication) ;
+  // 2) sinon celle dont les morceaux viennent d'être reçus (vidéo en cours de lecture).
+  const ids = (info.ids || []).filter(x => x && x.length >= 8);
+  const byId = ids.length ? detected.filter(m => ids.some(id => m.url.includes(id))) : [];
+  let byPlay = [];
+  if (!byId.length && info.playing && tab.wcId) {
+    const segs = await B.call('br:lastSegs', tab.wcId).catch(() => []);
+    const common = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+    const last = segs[segs.length - 1];
+    if (last) {
+      const scored = detected.filter(m => ['hls', 'dash'].includes(m.kind)).map(m => ({ m, n: common(m.url.split('?')[0], last.split('?')[0]) })).sort((a, b) => b.n - a.n);
+      if (scored[0] && scored[0].n > 12 && (!scored[1] || scored[0].n > scored[1].n)) byPlay = [scored[0].m];
+    }
+  }
+  const pick = list => list.find(m => m.kind === 'hls') || list.find(m => m.kind === 'dash') || list.find(m => m.kind === 'video') || list.find(m => m.kind === 'audio');
+  const chosen = pick(byId) || pick(byPlay);
+  if (chosen) { detected.splice(detected.indexOf(chosen), 1); detected.unshift(chosen); }
+  const playingUrl = chosen?.url || '';
+  const cand = src || (chosen || pick(detected) || {}).url;
+  // la page de la publication (si on la connaît) est mieux comprise par l'analyseur que le fil entier
+  const postPage = info.post && /^https?:/.test(info.post) ? info.post : '';
+  const p1 = B.call('br:ytInspect', postPage || page), p2 = cand ? B.call('br:ytInspect', cand, page) : null;
   qsShow(info.title || tab.title || 'Vidéo', 'Analyse de la vidéo…', '');
   await qsAdvInit((info.title || tab.title || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120));
   const ctx = qsCtx;
-  let v = null, target = page, err = '';
+  let v = null, target = postPage || page, err = '';
   const files = detected.slice(0, 8);
-  const fileHtml = () => files.length ? `<div class="qsec">Fichiers détectés sur la page</div><div class="qgrid">${files.map((m, i) => `<button class="qopt" data-file="${i}"><b>${esc(KLAB[m.kind] || m.kind)} ${esc((m.ext || '').toUpperCase())}${m.height ? ' · ' + m.height + 'p' : ''}</b><span data-fsz="${i}">${m.kind !== 'hls' && m.size > 0 ? fmt(m.size) : m.est > 0 ? '~' + fmt(m.est) : m.kind === 'hls' ? '…' : esc((m.name || '').slice(0, 24))}</span></button>`).join('')}</div>` : '';
+  // 1.7.4 : réglage avancé « Enregistrer une vidéo pendant sa lecture » : bouton en bas de la fenêtre
+  const recHtml = () => CFG.root?.recorder?.enabled ? `<div class="qsec">${esc(T('Aucun format ne convient ?'))}</div><div class="qgrid"><button class="qopt" data-rec="1"><b>● ${esc(T('Enregistrer pendant la lecture'))}</b><span>${esc(T('la vidéo repart du début'))} (×${CFG.root?.recorder?.speed || 4})</span></button></div>` : '';
+  const fileHtml = () => recHtml() + (files.length ? `<div class="qsec">Fichiers détectés sur la page</div><div class="qgrid">${files.map((m, i) => `<button class="qopt" data-file="${i}"><b>${m.url === playingUrl ? '▶ ' : ''}${esc(KLAB[m.kind] || m.kind)} ${esc((m.ext || '').toUpperCase())}${m.height ? ' · ' + m.height + 'p' : ''}</b><span data-fsz="${i}">${m.kind !== 'hls' && m.size > 0 ? fmt(m.size) : m.est > 0 ? '~' + fmt(m.est) : m.kind === 'hls' ? '…' : esc((m.name || '').slice(0, 24))}</span></button>`).join('')}</div>` : '');
   // 1.7.1 : les deux analyses (la page et la vidéo trouvée) partent en même temps, souvent déjà faites à l'avance ;
   // les fichiers détectés sont montrés tout de suite, cliquables, pendant que les formats arrivent
   $('#qsBody').innerHTML = '<div class="spin"></div>' + fileHtml();
   // (le clic lit v et target au moment du clic : les fichiers détectés marchent déjà, les formats dès qu'ils arrivent)
   $('#qsBody').onclick = async e => {
+    if (e.target.closest('[data-rec]')) { $('#qs').classList.remove('on'); return pageCmd('rec-start', {}, tab); }
     const f = e.target.closest('[data-file]');
+    if (f && files[+f.dataset.file]?.kind === 'dash') { const m = files[+f.dataset.file]; return qsAdd({ kind: 'ytdl', url: m.url, page, title: v?.title || tab.title, mode: 'video', quality: 'best' }, 'MP4'); }
     if (f) { const m = files[+f.dataset.file]; return qsAdd({ kind: m.kind === 'hls' ? 'hls' : 'http', url: m.url, page, name: $('#qaName').value.trim() ? $('#qaName').value.trim() + (m.kind === 'hls' ? '' : '.' + (m.ext || 'mp4')) : m.name }, (KLAB[m.kind] || 'fichier')); }
     const b = e.target.closest('.qopt'); if (!b || !v) return;
     const o = { kind: 'ytdl', url: target, page, title: v.title, thumbnail: v.thumbnail, duration: v.duration || info.duration || 0, mode: b.dataset.m, quality: b.dataset.q || 'best', audioFormat: b.dataset.f || 'mp3', audioBitrate: b.dataset.b || '320' };
@@ -1283,6 +1483,10 @@ function onMedia(m) {
   if (t.media.some(x => x.url === m.url)) return;
   // un flux HLS « maître » masque ses sous-playlists
   if (m.kind === 'hls' && t.media.some(x => x.kind === 'hls' && m.url.split('?')[0].replace(/[^/]+$/, '') === x.url.split('?')[0].replace(/[^/]+$/, ''))) return;
+  // 1.7.4 : sous-playlist d'une qualité rangée dans un sous-dossier (…/hls/720p/index.m3u8) : cachée si son « maître » est là
+  const dirOf = u => u.split('?')[0].replace(/[^/]+$/, '');
+  if (m.kind === 'hls' && t.media.some(x => x.kind === 'hls' && dirOf(m.url).startsWith(dirOf(x.url)) && dirOf(m.url) !== dirOf(x.url))) return;
+  if (m.kind === 'hls') t.media = t.media.filter(x => !(x.kind === 'hls' && dirOf(x.url).startsWith(dirOf(m.url)) && dirOf(x.url) !== dirOf(m.url)));
   t.media.unshift(m);
   // 1.7.0 : analyse lancée à l'avance (une fois par page) pour une fenêtre « Choisir un format » immédiate
   if (['video', 'audio', 'hls'].includes(m.kind) && /^https?:/.test(t.url || '') && t._pre !== t.url) { t._pre = t.url; B.call('br:ytPrefetch', t.url).catch(() => {}); }
@@ -1332,6 +1536,11 @@ B.on('google-login-blocked', async ({ wcId, site }) => {
 });
 B.on('popup-blocked', ({ wcId, url, kind }) => { const t = tabByWc(wcId); toast(kind === 'tab' ? 'Onglet de publicité bloqué' : 'Fenêtre pop-up bloquée', { label: 'Ouvrir', fn: () => newTab(url, { incognito: t?.incognito, container: t?.container }) }); });
 B.on('grab-links', ({ wcId }) => { const t = tabByWc(wcId); if (t) { select(t); grabLinks(t); } });
+// 1.7.5 (perso) : plusieurs liens copiés : DrYAE propose de les télécharger (même fenêtre que « Liens et ressources »)
+B.on('clip-links', links => { if (!Array.isArray(links) || links.length < 2) return; toast(T('{0} liens copiés').replace('{0}', links.length), { label: T('Télécharger ces {0} liens').replace('{0}', links.length), fn: () => grabLinks(cur, links) }); });
+// 1.7.5 (perso) : un lien copié pendant qu'on est dans le navigateur DrYAE : proposer de le télécharger ici
+B.on('clip-one', u => { if (typeof u !== 'string' || !/^(https?:|magnet:)/i.test(u)) return; toast(T('Lien copié détecté'), { label: T('Télécharger'), fn: () => /^magnet:/i.test(u) ? B.call('br:download', { url: u, page: cur?.url || '' }) : openQuickFile({ url: u, name: '', page: cur?.url || '', incognito: cur?.incognito }) }); });
+B.on('clip-links-open', links => { if (Array.isArray(links) && links.length) grabLinks(cur, links); });
 B.on('login', ({ id, host, realm }) => {
   $('#loginHost').textContent = `${host}${realm ? ' — ' + realm : ''}`;
   $('#lgU').value = ''; $('#lgP').value = '';

@@ -18,6 +18,8 @@ class HttpDownload extends Item {
     this.allowPage = !!data.allowPage;
   }
 
+  // 1.7.5 (perso) : nombre de connexions limité pour certains sites (« Limite par site »)
+  maxConns() { const c = +this.ctx.siteConns?.(this.host) || 0; return Math.max(1, c > 0 ? Math.min(this.connections, c) : this.connections); }
   downloaded() {
     if (this.status === 'done' && this.size > 0) return this.size;
     return this.segments.reduce((a, s) => a + s.done, 0);
@@ -65,7 +67,7 @@ class HttpDownload extends Item {
 
   planSegments() {
     if (!this.resumable || this.size <= 0) { this.segments = [{ start: 0, end: this.size > 0 ? this.size - 1 : -1, done: 0 }]; return; }
-    const n = Math.max(1, Math.min(this.connections, Math.ceil(this.size / MIN_SPLIT)));
+    const n = Math.max(1, Math.min(this.maxConns(), Math.ceil(this.size / MIN_SPLIT)));
     const part = Math.floor(this.size / n);
     this.segments = [];
     for (let i = 0; i < n; i++) {
@@ -83,12 +85,21 @@ class HttpDownload extends Item {
       const info = await this.probe();
       if (this.status !== 'running') return;
       if (info.isM3u8 && !this.file) throw Object.assign(new Error('Flux vidéo m3u8 détecté'), { code: 'ishls' });
+      // 1.7.5 (perso) : connexion limitée (partage de connexion du téléphone) : gros fichier mis en attente de votre accord
+      if (this.ctx.meterBlock?.(this, info.size)) { this.status = 'paused'; this.meterHold = true; this.speed = 0; this.changed(); this.ctx.meterAsk?.(this, info.size); this.emit('finished'); return; }
       if (S.autoOpenWebpage && !this.file && !this.allowPage && !/^(html?|php|aspx?)$/.test(extOf(info.name))) {
         if (info.isHtml || (info.ctype === 'text/html' && info.size < 2 * 1024 * 1024)) throw Object.assign(new Error('Le lien mène à une page web, pas à un fichier. Ouvre-la dans le navigateur DrYAE pour trouver la vidéo ou le vrai lien.'), { code: 'webpage' });
       }
       if (!this.file) {
         let name = this.name ? sanitize(this.name) : info.name;
-        if (!extOf(name) && EXT_BY_MIME[info.ctype]) name += '.' + EXT_BY_MIME[info.ctype];
+        // 1.7.5 (perso) : compléter l'extension manquante. Le nom venu du site (lien, titre) n'a parfois pas de « .exe »,
+        // alors que l'en-tête du serveur ou l'adresse finale l'indique. Sans extension, Windows le voit comme un simple
+        // « fichier » qu'on ne peut pas exécuter. On reprend donc l'extension de l'en-tête/URL finale, sinon celle du type MIME.
+        if (!extOf(name)) {
+          const infoExt = extOf(info.name);
+          if (infoExt) name += '.' + infoExt;
+          else if (EXT_BY_MIME[info.ctype]) name += '.' + EXT_BY_MIME[info.ctype];
+        }
         let dir = this.dir || S.dir;
         if (this.autoDir) dir = autoFolder(S, catOf(name));
         await fsp.mkdir(dir, { recursive: true }).catch(e => { throw Object.assign(new Error(e.message), { code: ['ENOENT', 'ENOTDIR'].includes(e.code) ? 'nodir' : e.code }); });
@@ -146,7 +157,7 @@ class HttpDownload extends Item {
     }
     if (!best || bestLeft < MIN_SPLIT * 2) return null;
     const active = this.segments.filter(s => s.active).length;
-    if (active >= this.connections) return null;
+    if (active >= this.maxConns()) return null;
     const mid = best.start + best.done + Math.floor(bestLeft / 2);
     const ns = { start: mid, end: best.end, done: 0 };
     best.end = mid - 1;
@@ -182,8 +193,8 @@ class HttpDownload extends Item {
           }
           await fd.write(buf, 0, buf.length, seg.start + seg.done);
           seg.done += buf.length;
-          const w1 = this.ctx.limiter.take(buf.length), w2 = this.limiter.take(buf.length);
-          if (w1) await w1; if (w2) await w2;
+          const w1 = this.ctx.limiter.take(buf.length), w2 = this.limiter.take(buf.length), w3 = this.ctx.siteLimiter?.(this.host)?.take(buf.length);
+          if (w1) await w1; if (w2) await w2; if (w3) await w3;
           if (this.status !== 'running') break;
           if (seg.end >= 0 && seg.start + seg.done > seg.end) break;
         }

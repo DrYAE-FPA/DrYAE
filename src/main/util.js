@@ -64,6 +64,16 @@ const EXT_BY_MIME = {
   'video/mp4': 'mp4', 'video/webm': 'webm', 'video/x-matroska': 'mkv', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg',
   'application/pdf': 'pdf', 'application/zip': 'zip', 'image/jpeg': 'jpg', 'image/png': 'png', 'application/x-bittorrent': 'torrent',
   'application/vnd.android.package-archive': 'apk', 'text/plain': 'txt', 'audio/wav': 'wav', 'image/gif': 'gif', 'image/webp': 'webp',
+  // 1.7.5 (perso) : programmes et installateurs — sinon un .exe arrivait « en format fichier », non exécutable
+  'application/x-msdownload': 'exe', 'application/x-msdos-program': 'exe', 'application/vnd.microsoft.portable-executable': 'exe',
+  'application/x-ms-installer': 'msi', 'application/x-msi': 'msi', 'application/x-msixbundle': 'msixbundle', 'application/appx': 'appx',
+  'application/x-apple-diskimage': 'dmg', 'application/vnd.debian.binary-package': 'deb', 'application/x-rpm': 'rpm', 'application/x-redhat-package-manager': 'rpm',
+  // archives et documents courants
+  'application/x-7z-compressed': '7z', 'application/x-rar-compressed': 'rar', 'application/vnd.rar': 'rar', 'application/gzip': 'gz', 'application/x-gzip': 'gz',
+  'application/x-tar': 'tar', 'application/x-iso9660-image': 'iso', 'application/epub+zip': 'epub',
+  'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
 };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -206,6 +206,13 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Videos**: the detector also finds videos sent without the right type and HLS / DASH playlists without an extension; public **Vimeo** videos download without an account. On narrow videos (Shorts, TikTok), the "Download this video" button shrinks to an icon.
 - **My library** (formerly "My comics"): collapsible sections (they stay as you leave them), **Recent documents** reopened at the right page, **Search a word in my PDFs**, **Images → PDF**. Settings → **"Open PDFs from My library with"**: PDF reader or comic reader; in the comic reader, 📄 goes back to the PDF reader at the same page.
 
+## 5a+++++. Privacy, lock and downloads (1.7.5)
+- **Stronger privacy**: "HTTPS only" and "Ask sites not to track me" are on by default. **Block other sites' cookies** stops trackers from following you from site to site; if a sign-in stops working, the **padlock** lets you allow them for that site only. The padlock also shows the **certificate details**, with a warning badge (red: problem, orange: expires soon).
+- **Lock private items** (Browser settings → Privacy): after a few minutes of inactivity, or when Windows is locked, DrYAE asks for **Windows Hello** before showing private tabs, passwords and history. Without Windows Hello, a **backup code** (4 to 12 digits) replaces it.
+- **Downloads**: **metered connection** (DrYAE protects your data plan when you share your phone's connection), **per-site speed and connection limits**, **move finished files** to another folder, **restart from zero** a link that can't be resumed, and a **choice of sounds**. **Installers** get the right extension (.exe, .msi) even when the site doesn't provide it.
+- **Detection**: **Page links and resources** (all links sorted by type, search across linked pages), file types **set per site**, **sort by quality** and filters, **size** shown, **batch of copied links**, and **record a video while it plays** (advanced setting; DRM-protected videos are not affected).
+- **Browser**: **pages to read offline** in My library, **customisable big menu buttons**, and new **themes** (Sepia, Mint and "My theme" where you pick your colours).
+
 ## 5b. Accessibility
 Settings → **Accessibility**: DrYAE text size (up to 200%), **high contrast** (or as Windows), **easy reading** (simple font and wider letter spacing, helpful for dyslexia), **reduce animations**, **simple mode** (only the essential buttons). Everything also works from the keyboard: Tab, arrows, Esc, F6 (address bar → buttons → page), Alt+F (menu). DrYAE works with screen readers (NVDA, Narrator). Your own shortcuts: Settings → **Keyboard shortcuts**.
 

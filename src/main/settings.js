@@ -35,6 +35,8 @@ function defaults(app) {
     rmFiles: false,           // case « Supprimer aussi le fichier » (dernier choix)
     // 1.7.4 : vérification de sécurité des fichiers terminés (vrai type, faux fichiers bloqués, marque du web, antivirus)
     security: { check: true, block: true, motw: true, autoScan: true },
+    // 1.7.4 : enregistrer une vidéo pendant sa lecture (lecteurs sans fichier, « blob: ») : désactivé par défaut
+    recorder: { enabled: false, speed: 4 },
     duplicate: 'ask',         // ask | rename | overwrite (doublon : même lien ou même titre)
     confirmClear: true,
     autoUpdateCheck: true,    // vérifier automatiquement les nouvelles versions sur GitHub (désactivable)       // demander avant de vider la liste des terminés
@@ -85,12 +87,30 @@ function defaults(app) {
       showBookmarksBar: false, showHome: true, startup: 'newtab', startupPages: [],
       nativeDl: { ask: false, dir: '' },
       zoomDefault: 0,
+      // 1.7.5 : protections : HTTPS uniquement (sites autorisés en http), adresse IP protégée (WebRTC),
+      // « ne pas me suivre » (GPC + DNT), JavaScript et images bloqués site par site
+      httpsOnly: true, httpsExcept: [], webrtcProtect: true, gpc: true, siteJs: {}, siteImg: {},
+      // 1.7.5 (perso) : cookies des autres sites refusés (sites autorisés à part), types de fichiers à détecter par site
+      blockThirdPartyCookies: false, tpcAllow: [], siteSniff: {}, adAllow: {},
+      // 1.7.5 (perso) : verrou (Windows Hello ou code de secours) des onglets privés, mots de passe et historique
+      menuTiles: ['newtab', 'newwin', 'private'],
+      lock: { on: false, minutes: 5, private: true, passwords: true, history: false, pin: '' },
     },
     scheduler: { enabled: false, start: '02:00', stop: '', days: [0, 1, 2, 3, 4, 5, 6], addNew: false, shutdown: false },
     dataLimit: { enabled: false, mb: 0, used: 0, day: '' },
+    // 1.7.5 : téléchargements mis en pause quand le PC portable passe sur batterie (repris sur secteur)
+    power: { pauseOnBattery: false },
+    // 1.7.5 : téléchargements terminés retirés de la liste après N jours (0 = jamais ; les fichiers restent sur le disque)
+    autoClean: 0,
     theme: { mode: 'dark', accent: 'system' }, // 'system' = couleur d'accent de Windows
     passwords: [],            // [{host, user, pass(enc)}]
-    siteLimits: [],           // [{host, max}]
+    siteLimits: [],           // [{host, max, speed (Ko/s), conns}]
+    // 1.7.5 (perso) : connexion limitée de Windows (forfait du téléphone) : demander avant les gros fichiers, torrents en pause
+    metered: { enabled: true, askMb: 100, torrents: true },
+    // 1.7.5 (perso) : déplacer les fichiers terminés (autre dossier ou autre disque) ; relancer de zéro les liens sans reprise
+    moveDone: { enabled: false, dir: '' }, restartNoResume: true,
+    // 1.7.5 (perso) : sons : 'none', 'beep' (DrYAE), ou chemin d'un fichier son (sons de Windows ou fichier à soi)
+    sounds: { start: 'none', done: 'beep', error: 'none' },
     lang: '',
     langChosen: false,
   };
@@ -117,6 +137,8 @@ class Settings extends EventEmitter {
     // 1.7.2 : « Image dans l'image » devient « Contrôle multimédia » : son bouton se montre dans la barre (seulement
     // quand un onglet a une vidéo ou un son, comme dans Chrome)
     if (!saved.v172media) { const m = this.data.browser?.modules?.pip; if (m) m.pinned = true; this.data.v172media = true; try { fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2)); } catch {} }
+    // 1.7.5 : « HTTPS uniquement » et « ne pas me suivre » activés par défaut ; nettoyage de la liste désactivé par défaut
+    if (!saved.v175def) { const b = this.data.browser || {}; b.httpsOnly = true; b.gpc = true; this.data.autoClean = 0; this.data.v175def = true; try { fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2)); } catch {} }
     if (!saved.v171) { if (this.data.torrent && this.data.torrent.maxConns === 55) this.data.torrent.maxConns = 150; this.data.v171 = true; }
     // 1.7.2 : traduction IA retirée : la clé Gemini enregistrée est effacée de ce PC
     if (this.data.browser && this.data.browser.scan && this.data.browser.scan.ai) { delete this.data.browser.scan.ai; try { fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2)); } catch {} }

@@ -138,7 +138,7 @@ function createTray() {
     { label: 'Gestionnaire de téléchargements', click: () => api.showMain() },
     { label: 'Navigateur DrYAE', click: () => browser.open() },
     { type: 'separator' },
-    { label: 'Ajouter depuis le presse-papiers', click: () => { api.showMain(); send('prompt-add', { url: clipboard.readText().trim() }); } },
+    { label: 'Ajouter depuis le presse-papiers', click: async () => { api.showMain(); let t = ''; try { t = String(await clipboard.readText() || '').trim(); } catch {} send('prompt-add', { url: t }); } },
     { label: 'Tout reprendre', click: () => manager.resumeAll() },
     { label: 'Tout mettre en pause', click: () => manager.pauseAll() },
     { label: 'Limiter la vitesse', type: 'checkbox', checked: settings.get().speedLimitOn, click: i => settings.set({ speedLimitOn: i.checked }) },
@@ -188,18 +188,42 @@ const docArg = argv => argv.slice(1).some(a => /\.(html?|xhtml|svg|pdf|cb[zr7ta]
 app.on('second-instance', (_e, argv) => { if (argv.includes('--browse') || docArg(argv)) { handleArgs(argv); return; } if (argv.slice(1).some(a => /^magnet:|\.torrent$|^https?:\/\//i.test(a))) api.showMain(); else api.showStart(); handleArgs(argv); });
 app.on('open-url', (e, url) => { e.preventDefault(); pendingArgs.push({ torrent: url }); flushArgs(); });
 
+// 1.7.5 (perso) : sons au choix (début, fin, erreur) : bip de DrYAE, son de Windows ou fichier à soi
+const soundCache = new Map();
+function playSound(kind) {
+  const S = settings.get(); if (!S.sound) return;
+  const v = (S.sounds || {})[kind] ?? (kind === 'done' ? 'beep' : 'none');
+  if (!v || v === 'none') return;
+  if (v === 'beep') return send('sound', { beep: kind });
+  try {
+    if (!soundCache.has(v)) { const st = fs.statSync(v); if (st.size > 5 * 1048576) return; const ext = path.extname(v).slice(1).toLowerCase(); soundCache.set(v, `data:audio/${ext === 'mp3' ? 'mpeg' : ext === 'm4a' ? 'mp4' : ext || 'wav'};base64,` + fs.readFileSync(v).toString('base64')); }
+    send('sound', { url: soundCache.get(v) });
+  } catch { send('sound', { beep: kind }); }
+}
 // --- presse-papiers ---
 let lastClip = '';
 function clipWatch() {
-  setInterval(() => {
+  // Electron 44 : la lecture du presse-papiers est asynchrone (une promesse) dans le processus principal
+  setInterval(async () => {
     if (!settings.get().clipboard) return;
     let t = '';
-    try { t = clipboard.readText().trim(); } catch { return; }
+    try { t = String(await clipboard.readText() || '').trim(); } catch { return; }
     if (t === lastClip) return;
     lastClip = t;
+    // 1.7.5 (perso) : plusieurs liens copiés d'un coup (liste reçue par WhatsApp, e-mail…) : « Télécharger ces N liens »
+    if (t.length < 200000 && !/^(https?:\/\/\S+|magnet:\?\S+)$/i.test(t)) {
+      const L = require('./grab').linksInText(t).filter(u => !manager.list.some(d => d.url === u)).slice(0, 500);
+      if (L.length >= 2) {
+        if (browser?.visible() && browser.wc) browser.wc.send('clip-links', L);
+        else api.notify(T('{0} liens copiés').replace('{0}', L.length), 'Cliquez pour choisir ceux à télécharger.', () => { browser.open?.(null, {}); setTimeout(() => browser.wc?.send('clip-links-open', L), 1200); });
+      }
+      return;
+    }
     if (!/^(https?:\/\/\S+|magnet:\?\S+)$/i.test(t) || t.length > 4000) return;
     if (manager.list.some(d => d.url === t)) return;
     send('clip', t);
+    // 1.7.5 (perso) : si le navigateur DrYAE est au premier plan, proposer le lien là aussi (toast), pas seulement dans le gestionnaire
+    if (browser?.visible() && browser.wc) browser.wc.send('clip-one', t);
     if (!win || !win.isVisible() || !win.isFocused() || browser.visible()) {
       api.notify('Lien copié détecté', t.length > 80 ? t.slice(0, 80) + '…' : t, () => { api.showMain(); t.startsWith('magnet:') ? send('prompt-torrent', { src: t }) : send('prompt-add', { url: t }); });
     }
@@ -246,6 +270,8 @@ app.whenReady().then(async () => {
   });
   await browser.init();
   manager.cookieFileFor = url => browser.cookieFile(url);
+  // 1.7.4 : enregistrement d'une vidéo pendant sa lecture (réglage avancé)
+  require('./recorder').setup({ settings, manager, notify: () => {}, toast: m => { const t = T(m) !== m ? T(m) : T(m.split(' : ')[0]) + (m.includes(' : ') ? ' : ' + m.split(' : ').slice(1).join(' : ') : ''); send('toast', t); try { browser?.uiAll?.().forEach(w => w.send('toast', t)); } catch {} } });
   manager.online = () => { try { return require('electron').net.isOnline(); } catch { return true; } };
   manager.trash = f => shell.trashItem(f);
   startExtensionServer();
@@ -290,13 +316,16 @@ app.whenReady().then(async () => {
     } else { global.DRYAE_TURBO = false; if (C.auto && manager.list.some(d => d.status === 'running' && (d.type === 'torrent' || d.size > 300 * 1048576))) send('turbo', await turbo.start()); }
   }, 10000).unref?.();
   manager.on('torrentProbe', p => { send('torrent-probe', p); browser?.wc?.send('torrent-probe', p); });
-  manager.on('notice', n => { api.notify(n.title, n.body); send('toast', n.body); });
+  manager.on('notice', n => { const body = n.n !== undefined ? T(n.body).replace('{0}', n.n) : n.body; api.notify(n.n !== undefined ? T(n.title) : n.title, body); send('toast', body); });
   manager.on('itemFinished', d => {
-    if (d.status === 'done' || d.status === 'seeding') securityCheck(d).catch(e => LOG.write('sécurité', 'erreur', String(e?.message || e)));
+    if (d.status === 'done' || d.status === 'seeding') fixDownloadExtension(d).catch(() => {})
+      .then(() => securityCheck(d)).catch(e => LOG.write('sécurité', 'erreur', String(e?.message || e)))
+      // 1.7.5 (perso) : fichier terminé déplacé vers le dossier choisi (après la vérification de sécurité)
+      .then(() => manager.moveFinished(d)).catch(e => LOG.write('déplacer', 'erreur', String(e?.message || e)));
     if (d.status === 'done' && !d._notified) {
       d._notified = true;
       api.notify('Téléchargement terminé', d.name, () => { api.showMain(); });
-      send('sound', 'done');
+      playSound('done');
     } else if (d.status === 'error') {
       LOG.write('téléchargement', d.type, `${d.errorCode || ''} ${d.error} (${d.host || ''})`);
       // 1.7.2 : lien qui demande la session du site (pièce jointe de messagerie…) : relancé une fois par le navigateur
@@ -308,9 +337,12 @@ app.whenReady().then(async () => {
         require('./bugreport').detected({ sig: require('./reports').sigOf('dl|' + host + '|' + k + '|' + (d.errorCode || '')), section: d.type === 'torrent' ? 'torrents' : 'downloads', where: 'téléchargement', title: `Téléchargement échoué (${host || d.type}) : ${d.errorCode || k}`, msg: T(d.type === 'torrent' ? 'Le torrent ne démarre pas.' : 'Le téléchargement ne démarre pas.'), site: host, page: d.page || d.headers?.Referer || '', shot: null }).catch(() => {});
       }
     }
-    if (d.status === 'error' && !d._retryAt) { const v = d.view(); if (!require('./errors').AUTO.has(v.errKind) || !manager.online()) api.notify('Échec du téléchargement', `${d.name || d.url}\n${T(v.errText || d.error)}`); }
+    if (d.status === 'error' && !d._retryAt) { const v = d.view(); if (!require('./errors').AUTO.has(v.errKind) || !manager.online()) { api.notify('Échec du téléchargement', `${d.name || d.url}\n${T(v.errText || d.error)}`); playSound('error'); } }
     else if (d.status === 'seeding') api.notify('Torrent terminé', `${d.name} — partage en cours`);
   });
+  manager.on('itemAdded', () => playSound('start'));
+  // 1.7.5 (perso) : connexion limitée de Windows (forfait du téléphone)
+  try { require('./metered').watch(on => { global.DRYAE_METERED = on; manager.setMetered(on); }); } catch {}
   manager.on('allDone', () => {
     const S = settings.get();
     if (S.shutdownWhenDone || manager._schedShutdown) {
@@ -320,6 +352,12 @@ app.whenReady().then(async () => {
       tools.shutdown('shutdown');
     }
   });
+  // 1.7.5 : pause des téléchargements sur batterie (réglage), nettoyage de la liste des terminés (réglage)
+  try { const { powerMonitor } = require('electron'); powerMonitor.on('on-battery', () => manager.batteryChange(true)); powerMonitor.on('on-ac', () => manager.batteryChange(false)); } catch {}
+  global.DRYAE_POWER = on => manager.batteryChange(!!on); global.DRYAE_METER = on => manager.setMetered(!!on); global.DRYAE_MGR = () => manager; global.DRYAE_AUTOCLEAN = now => manager.autoClean(now);
+  setTimeout(() => { try { if (require('electron').powerMonitor.isOnBatteryPower()) manager.batteryChange(true); } catch {} }, 15e3).unref?.();
+  setTimeout(() => { try { manager.autoClean(); } catch {} }, 20e3).unref?.();
+  setInterval(() => { try { manager.autoClean(); } catch {} }, 6 * 3600e3).unref?.();
   // empêcher la mise en veille pendant les téléchargements
   setInterval(() => {
     const busy = manager.list.some(d => d.status === 'running');
@@ -492,6 +530,21 @@ H('avScan', async id => {
 });
 // 1.7.4 : vérification de sécurité d'un téléchargement terminé (voir filecheck.js)
 const FC = require('./filecheck');
+// 1.7.5 (perso) : un fichier terminé sans extension (ex. installateur .exe arrivé « en format fichier ») reçoit la bonne
+// extension d'après ses octets réels, pour être exécutable. Indépendant de la vérification de sécurité (marche même si
+// elle est désactivée). Fichier simple seulement (pas un torrent), et seulement les types reconnus sans ambiguïté.
+async function fixDownloadExtension(d) {
+  if (d.type === 'torrent' || !d.file || d.status !== 'done') return;
+  if (/\.[a-z0-9]{1,8}$/i.test(d.name || '')) return;
+  if (!fs.existsSync(d.file)) return;
+  const ext = await FC.extForFile(d.file).catch(() => '');
+  if (!ext) return;
+  const dest = require('./util').uniquePath(path.dirname(d.file), path.basename(d.file) + '.' + ext);
+  await fs.promises.rename(d.file, dest);
+  d.file = dest; d.name = path.basename(dest); d.changed();
+  LOG.write('téléchargement', 'extension', `${d.name} (type détecté : .${ext})`);
+}
+global.DRYAE_FIX_EXT = fixDownloadExtension;
 async function securityCheck(d) {
   const S = settings.get().security || {};
   if (S.check === false || !['done', 'seeding'].includes(d.status) || d.security?.checked) return;
@@ -574,6 +627,10 @@ H('setSettings', s => {
 H('resetSettings', () => settings.reset());
 H('passwords:add', (host, user, pass) => api.savePassword(host, user, pass));
 H('passwords:remove', host => settings.set({ passwords: settings.get().passwords.filter(p => p.host !== host) }));
+// 1.7.5 (perso) : sons de Windows proposés (C:\\Windows\\Media) et essai d'un son
+H('winSounds', () => { const d = path.join(process.env.SystemRoot || 'C:\\Windows', 'Media'); try { return fs.readdirSync(d).filter(f => /\.wav$/i.test(f)).sort().map(f => ({ name: f.replace(/\.wav$/i, ''), path: path.join(d, f) })); } catch { return []; } });
+H('meteredNow', () => global.DRYAE_METERED ?? null);
+H('testSound', kind => { const S = settings.get(); if (!S.sound) return false; playSound(kind); return true; });
 H('clipboard', () => clipboard.readText());
 H('copy', t => clipboard.writeText(String(t)));
 H('version', () => app.getVersion());

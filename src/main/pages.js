@@ -8,7 +8,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const PDFJS = path.join(ROOT, '..', 'assets', 'pdfjs');
 const DIRS = { _doc: path.join(ROOT, '..', 'docs'), '': path.join(ROOT, 'pages'), _shared: path.join(ROOT, 'shared'), _ui: path.join(ROOT, 'ui'), _assets: path.join(ROOT, '..', 'assets') };
-const PAGES = ['history', 'bookmarks', 'passwords', 'extensions', 'settings', 'downloads', 'danger', 'tasks', 'reading', 'shortcuts', 'guide'];
+const PAGES = ['history', 'bookmarks', 'passwords', 'extensions', 'settings', 'downloads', 'danger', 'https', 'tasks', 'reading', 'shortcuts', 'guide'];
 const TYPES = { '.mjs': 'text/javascript; charset=utf-8', '.ftl': 'text/plain; charset=utf-8', '.json': 'application/json', '.bcmap': 'application/octet-stream', '.pfb': 'application/octet-stream', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.icc': 'application/octet-stream', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
 
 function registerScheme() {
@@ -102,7 +102,9 @@ function handleSession(ses) {
       if (/^dryae:\/\/bd\//.test(req.url)) return bdRequest(req.url);
       // 1.7.3 : reconnaissance de la parole (fenêtre cachée) : page, transformers.js, ONNX Runtime, modèle téléchargé
       if (/^dryae:\/\/asr\//.test(req.url)) return asrRequest(req.url);
-      const f = resolve(req.url);
+      // 1.7.5 (perso) : page verrouillée (mots de passe, historique) : page de déverrouillage à la place
+      let f = resolve(req.url);
+      try { const x = new URL(req.url); if ((x.pathname === '/' || x.pathname === '') && global.DRYAE_PAGE_LOCKED?.(x.hostname)) f = path.join(DIRS[''], 'lock.html'); } catch {}
       if (!f || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       const body = await fs.promises.readFile(f);
       return new Response(body, { status: 200, headers: { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store',

@@ -33,6 +33,7 @@ const setB = async patch => { C = await call('setBrowser', patch); };
 const setRoot = async patch => { C = await call('setRoot', patch); };
 const setMod = async (id, patch) => { await call('setModule', id, patch); C = await call('cfg'); };
 const row = (t, s, ctl, attrs = '') => `<div class="prow" ${attrs}><div class="tx"><b>${esc(TR(t))}</b>${s ? `<span>${esc(TR(s))}</span>` : ''}</div>${ctl}</div>`;
+const TILES = [['newtab', 'Nouvel onglet'], ['newwin', 'Nouvelle fenêtre'], ['private', 'Navigation privée'], ['links', 'Liens et ressources'], ['scan', 'Traducteur de scans'], ['downloads', 'Téléchargements'], ['history', 'Historique'], ['bookmarks', 'Favoris'], ['passwords', 'Mots de passe'], ['offline', 'Lire hors ligne'], ['settings', 'Paramètres']];
 const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(TR(l))}</option>`).join('')}</select>`;
 const sec = (id, title, body, desc = '') => `<section id="s-${id}" style="scroll-margin-top:10px"><div class="phead" style="margin-top:${id === 'startup' ? 0 : 28}px"><h2>${esc(TR(title))}</h2>${desc ? `<p>${esc(TR(desc))}</p>` : ''}</div><div class="pcard">${body}</div></section>`;
 const modRow = id => { const m = C.mods[id] || {}; return m.installed === false ? row('Extension retirée', 'Rajoutez-la depuis la page des extensions.', `<button class="btn sm" data-goext>${esc(TR('Gérer les extensions'))}</button>`) : row('Activer', '', sw('mod_' + id, m.enabled !== false)) + row('Bouton dans la barre d\'outils', '', sw('pin_' + id, m.pinned !== false)); };
@@ -87,6 +88,7 @@ function draw() {
     sec('look', 'Apparence', `
       ${row('Thème', 'Le thème s\'applique au navigateur et au gestionnaire.', sel('theme', [['dark', 'Sombre'], ['light', 'Clair'], ['amoled', 'Noir (AMOLED)'], ['system', 'Comme Windows']], theme.mode || 'dark'))}
       ${row('Couleur d\'accent', 'La couleur choisie dans Windows, ou la vôtre.', `<label class="hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="accSys" ${!theme.accent || theme.accent === 'system' ? 'checked' : ''}> ${esc(TR('Couleur de Windows'))}</label><input type="color" id="acc" value="${/^#[0-9a-f]{6}$/i.test(theme.accent || '') ? theme.accent : '#8b5cf6'}" style="width:44px;height:30px;padding:2px;border-radius:6px">`)}
+      ${row('Grands boutons du menu', 'Les 3 boutons en haut du menu ⋮ : mettez ceux que vous utilisez le plus.', [0, 1, 2].map(i => `<select id="tile${i}" aria-label="${esc(TR('Bouton'))} ${i + 1}">${TILES.map(([k, l]) => `<option value="${k}" ${((b.menuTiles || ['newtab', 'newwin', 'private'])[i] || ['newtab', 'newwin', 'private'][i]) === k ? 'selected' : ''}>${esc(TR(l))}</option>`).join('')}</select>`).join(' '))}
       ${row('Afficher la barre de favoris', 'Raccourci : Ctrl+Maj+B', sw('bar', b.showBookmarksBar))}
       ${row('Afficher le bouton Accueil', '', sw('home', b.showHome !== false))}`) +
     sec('a11y', 'Accessibilité', `
@@ -132,6 +134,17 @@ function draw() {
       ${row('Bloquer les onglets de publicité', 'Quand un clic sur la page (ailleurs que sur un vrai lien) ouvre un autre site dans un nouvel onglet. Un message propose de l\'ouvrir quand même.', swk('blockClickTabs', b.blockClickTabs !== false))}
       ${row('Refuser automatiquement les bandeaux de cookies', 'DrYAE clique sur « Refuser » à votre place quand c\'est possible. Réglable site par site avec le cadenas.', swk('cookieRefuse', b.cookieRefuse !== false))}
       ${row('Avertir avant d\'ouvrir un site dangereux', 'Sites connus pour les arnaques (hameçonnage) ou les virus. La liste est gardée sur ce PC : les adresses visitées ne sont envoyées à personne.' + (SAFE.count ? ' ' + TRF('{0} sites dans la liste, mise à jour du {1}.', SAFE.count.toLocaleString(LOC()), SAFE.updated ? new Date(SAFE.updated).toLocaleDateString(LOC()) : '—') : ''), swk('safeBrowsing', b.safeBrowsing !== false) + ` <button class="btn sm" id="safeUpd">${esc(TR('Mettre à jour'))}</button>`)}
+      ${row('Mode HTTPS uniquement', 'Les sites sont toujours ouverts avec une connexion sécurisée (https). Si un site ne la propose pas, DrYAE vous prévient avant de l\'ouvrir. Le réseau de la maison (box, imprimante) n\'est pas concerné.', swk('httpsOnly', !!b.httpsOnly))}
+      ${(b.httpsExcept || []).length ? `<div class="prow" style="padding-left:40px"><span class="hint">${esc(TR('Sites autorisés sans connexion sécurisée'))}</span></div>` + (b.httpsExcept || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-rmx="httpsExcept|${esc(h)}" title="${esc(TR('Retirer'))}">${ic('x')}</button></div>`).join('') : ''}
+      ${row('Protéger mon adresse IP', 'Les appels vidéo et les jeux des sites (WebRTC) ne voient pas l\'adresse de votre réseau local. Les appels continuent de fonctionner.', swk('webrtcProtect', b.webrtcProtect !== false))}
+      ${row('Demander aux sites de ne pas me suivre', 'Envoie à chaque site le signal « Global Privacy Control » (et « Do Not Track »). Beaucoup de sites le respectent, mais ce n\'est pas une obligation pour tous.', swk('gpc', !!b.gpc))}
+      ${row('Verrouiller les éléments privés', 'Après quelques minutes sans activité (ou quand Windows est verrouillé), DrYAE demande Windows Hello (empreinte, visage ou code PIN de Windows) avant de les montrer à nouveau. Utile sur un PC partagé.', swk('lock.on', !!(b.lock || {}).on))}
+      ${(b.lock || {}).on ? `<div class="prow" style="padding-left:40px;flex-wrap:wrap;gap:14px">${[['private', 'Onglets privés'], ['passwords', 'Mots de passe, cartes et adresses'], ['history', 'Historique']].map(([k, l]) => `<label class="check" style="margin:0"><input type="checkbox" data-k="lock.${k}" ${(b.lock || {})[k] !== false && (k !== 'history' || (b.lock || {}).history) ? 'checked' : ''}> ${esc(TR(l))}</label>`).join('')}</div>
+      <div class="prow" style="padding-left:40px"><span class="grow">${esc(TR('Verrouiller après (minutes sans activité)'))}</span><input type="number" min="1" max="120" data-k="lock.minutes" value="${+((b.lock || {}).minutes || 5)}" style="width:70px"></div>
+      <div class="prow" style="padding-left:40px;flex-wrap:wrap;gap:8px"><div class="tx" style="flex:1;min-width:220px"><b>${esc(TR('Code de secours'))}</b><span>${esc(TR((b.lock || {}).pin ? 'Un code est enregistré. Il sert quand Windows Hello n\'est pas disponible sur ce PC.' : 'Pour les PC sans Windows Hello : 4 à 12 chiffres. Sans code, rien n\'est verrouillé sur ces PC.'))}</span></div><input type="password" id="lockPin" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="••••" style="width:110px"><button class="btn sm" id="lockPinSave">${esc(TR('Enregistrer'))}</button>${(b.lock || {}).pin ? `<button class="btn sm" id="lockPinDel">${esc(TR('Retirer'))}</button>` : ''}</div>` : ''}
+      ${row('Bloquer les cookies des autres sites', 'Les pisteurs ne peuvent plus vous suivre d\'un site à l\'autre. Si une connexion ou un lecteur ne marche plus sur un site : cadenas → « Autoriser les cookies des autres sites ici ».', swk('blockThirdPartyCookies', !!b.blockThirdPartyCookies))}
+      ${(b.tpcAllow || []).length ? `<div class="prow" style="padding-left:40px"><span class="hint">${esc(TR('Sites où les cookies des autres sites sont autorisés'))}</span></div>` + (b.tpcAllow || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-rmx="tpcAllow|${esc(h)}" title="${esc(TR('Retirer'))}">${ic('x')}</button></div>`).join('') : ''}
+      ${Object.keys(b.siteJs || {}).length + Object.keys(b.siteImg || {}).length ? `<div class="prow"><div class="tx"><b>${esc(TR('Sites sans JavaScript ou sans images'))}</b><span>${esc(TR('Réglés avec le cadenas de la barre d\'adresse.'))}</span></div></div>` + [...Object.keys(b.siteJs || {}).map(h => [h, 'siteJs', 'JavaScript bloqué']), ...Object.keys(b.siteImg || {}).map(h => [h, 'siteImg', 'Images bloquées'])].map(([h, k, l]) => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><span class="hint">${esc(TR(l))}</span><button class="icon-btn" data-rmsite="${k}|${esc(h)}" title="${esc(TR('Retirer'))}">${ic('x')}</button></div>`).join('') : ''}
       ${row('Les notifications des sites', 'Bloquées par défaut (souvent utilisées pour la publicité). Pour un site précis : cadenas de la barre d\'adresse → Notifications.', '')}
       <div class="prow" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:center;gap:10px"><div class="tx" style="flex:1"><b>${esc(TR('Contrôle de sécurité'))}</b><span>${esc(TR('Vérifie en un clic : version de DrYAE, mots de passe faibles ou réutilisés, extensions qui demandent beaucoup d\'accès, protections actives.'))}</span></div><button class="btn sm primary" id="safety">${esc(TR('Lancer le contrôle'))}</button></div><div id="safetyRes"></div></div>
       <div class="prow" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${esc(TR('Ce que DrYAE envoie sur internet'))}</b><span>${esc(TR('DrYAE ne contient aucune publicité, ne demande aucun compte et ne collecte aucune statistique. Voici tout ce qu\'il envoie ou télécharge de lui-même, et quand :'))}</span></div>
@@ -139,6 +152,7 @@ function draw() {
       ${row('Vérifier chaque fichier téléchargé', 'Lit le vrai type du fichier : un programme déguisé en vidéo, une double extension (« film.mp4.exe »)… est signalé. Rien n\'est envoyé sur internet.', sw('secCheck', (C.root?.security || {}).check !== false))}
       ${row('Bloquer les faux fichiers', 'Un faux fichier est renommé en « .bloque » : il ne peut plus se lancer d\'un double-clic.', sw('secBlock', (C.root?.security || {}).block !== false))}
       ${row('Analyser les programmes et les archives avec l\'antivirus de Windows', 'À la fin du téléchargement.', sw('secAv', (C.root?.security || {}).autoScan !== false))}
+      ${row('Enregistrer une vidéo pendant sa lecture (avancé)', 'Pour les vidéos dont le site ne donne aucun fichier : bouton « Enregistrer pendant la lecture » dans « Choisir un format ». Plus lourd ; les vidéos protégées (DRM) ne sont jamais enregistrées.', sw('recOn', !!(C.root?.recorder || {}).enabled))}
       ${row('Transmettre les cookies du navigateur aux téléchargements', 'Nécessaire pour les sites où il faut être connecté.', sw('cook', b.cookies))}
       ${row('DNS sécurisé', 'Appliqué au prochain démarrage.', sel('doh', [['', 'Désactivé (DNS de Windows)'], ['https://cloudflare-dns.com/dns-query', 'Cloudflare'], ['https://dns.google/dns-query', 'Google'], ['https://dns.quad9.net/dns-query', 'Quad9'], ['https://dns.adguard-dns.com/dns-query', 'AdGuard (bloque les pubs)']], b.doh))}`) +
     sec('downloads', 'Téléchargements', `
@@ -147,6 +161,8 @@ function draw() {
         ${row('Dossier des téléchargements du navigateur', N.dir || TR('Dossier « Téléchargements » de Windows'), `<button class="btn sm" id="ndDir">${esc(TR('Modifier'))}</button>`)}
         ${row('Toujours demander où enregistrer chaque fichier', '', sw('ndAsk', N.ask))}
       </div>
+      ${row('Pause sur batterie', 'PC portable débranché : les téléchargements se mettent en pause pour économiser la batterie (les torrents continuent), puis reprennent tout seuls quand le PC est rebranché.', `<label class="sw"><input type="checkbox" data-root="power.pauseOnBattery" ${(C.root?.power || {}).pauseOnBattery ? 'checked' : ''}><i></i></label>`)}
+      ${row('Retirer les téléchargements terminés de la liste', 'Après ce nombre de jours (les fichiers restent sur l\'ordinateur). 0 : jamais.', `<input type="number" id="autoClean" min="0" max="365" value="${+(C.root?.autoClean || 0)}" style="width:80px">`)}
       <div class="prow click" id="mgrDl"><span>${ic('gear')}</span><div class="tx"><b>${esc(TR('Paramètres du gestionnaire de téléchargements'))}</b><span>${esc(TR('Dossier, connexions, vitesse, vidéos, torrents…'))}</span></div><span class="chev">${ic('open')}</span></div>`) +
     sec('langs', 'Langues', `
       ${row('Langue de DrYAE', 'Le navigateur et le gestionnaire se rechargent.', sel('lang', LANGS.map(l => [l.code, l.name]), C.lang))}
@@ -163,6 +179,8 @@ function draw() {
       ${Object.entries(b.adModes || {}).filter(([, m]) => m).map(([h, m]) => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><span class="tag">${esc(TR({ none: 'Aucun', basic: 'Basique', optimal: 'Optimal' }[m] || m))}</span><button class="icon-btn" data-admode="${esc(h)}">${ic('x')}</button></div>`).join('')}
       ${row('Sites autorisés', 'Le bloqueur est désactivé sur ces sites (bouclier → « Désactiver le bloqueur sur ce site »).', '')}
       ${(b.whitelist || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-wl="${esc(h)}">${ic('x')}</button></div>`).join('')}
+      ${Object.keys(b.adAllow || {}).length ? row('Éléments autorisés à la main', 'Menu ⋮ → Outils supplémentaires → Liens et ressources de la page → Chargé par la page → Bloqués → « Autoriser sur ce site ».', '') : ''}
+      ${Object.entries(b.adAllow || {}).map(([h, l]) => l.map(u => `<div class="prow" style="padding-left:40px"><div class="tx"><b class="notr">${esc(h)}</b><span class="mono notr" style="word-break:break-all">${esc(u)}</span></div><button class="icon-btn" data-adallow="${esc(h)}|${esc(u)}" title="${esc(TR('Retirer'))}">${ic('x')}</button></div>`).join('')).join('')}
       ${row('Éléments masqués à la main', 'Clic droit sur un élément → « Masquer cet élément… ».', '')}
       ${Object.entries(hides).map(([h, l]) => `<div class="prow" style="padding-left:40px"><div class="tx"><b class="notr">${esc(h)}</b><span class="mono notr" style="word-break:break-all">${l.map(esc).join('<br>')}</span></div><button class="btn sm" data-hide="${esc(h)}">${esc(TR('Tout réafficher'))}</button></div>`).join('') || ''}
       <div class="prow" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${esc(TR('Listes supplémentaires'))}</b><span>${esc(TR('Une adresse de liste par ligne.'))}</span></div><textarea id="adLists" spellcheck="false">${esc((b.filterLists || []).join('\n'))}</textarea>
@@ -235,7 +253,8 @@ function draw() {
       ${row('Lecteur PDF de DrYAE', 'Ouvre les PDF avec des outils pour surligner, écrire, dessiner et signer, puis enregistrer le PDF modifié (bouton « Enregistrer » du lecteur).', swk('pdfViewer', b.pdfViewer !== false))}
       ${row('Ouvrir les PDF de Ma bibliothèque avec', 'Le lecteur choisi par défaut pour les PDF. Pour un fichier, vous pouvez changer à tout moment : « Lire comme une BD » dans le lecteur PDF, « Lire comme un document » dans le lecteur de BD (DrYAE retient ce choix pour ce fichier).', selk('docReader.pdf', [['pdf', 'Le lecteur PDF (documents, cours)'], ['bd', 'Le lecteur de BD (bandes dessinées, mangas)']], (b.docReader || {}).pdf || 'pdf'))}
       ${row('Détecter les sous-titres', 'Dans le panneau des fichiers détectés.', sw('subs', b.captureSubtitles))}
-      ${row('Types de fichiers supplémentaires à détecter', '', `<input type="text" id="extra" value="${esc(b.sniffExtra || '')}" placeholder="zip,rar,apk,pdf">`)}
+      ${row('Types de fichiers supplémentaires à détecter', 'Pour tous les sites. Pour un seul site : cadenas → « Détecter aussi ces fichiers sur ce site ».', `<input type="text" id="extra" value="${esc(b.sniffExtra || '')}" placeholder="zip,rar,apk,pdf">`)}
+      ${Object.entries(b.siteSniff || {}).map(([h, t]) => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><span class="hint notr">${esc(t)}</span><button class="icon-btn" data-rmsite="siteSniff|${esc(h)}" title="${esc(TR('Retirer'))}">${ic('x')}</button></div>`).join('')}
       <div class="prow" style="flex-direction:column;align-items:stretch"><div class="tx"><b>${esc(TR('Exporter / importer toutes mes données'))}</b><span>${esc(TR('Un seul fichier avec vos réglages, favoris, liste des téléchargements et extensions — pour changer de PC librement, sans compte en ligne.'))}</span></div>
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px"><label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exHist"> ${esc(TR('Avec l\'historique'))}</label><label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exPw"> ${esc(TR('Avec les mots de passe'))}</label><input type="password" id="exPass" placeholder="${esc(TR('Mot de passe du fichier'))}" style="width:200px;display:none" autocomplete="new-password"></div>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" id="imOther">${ic('import')}${esc(TR('Importer depuis un autre navigateur…'))}</button></div>
@@ -317,10 +336,11 @@ function bind() {
       const t = e.target, [g, k] = t.dataset.k.split('.');
       const val = t.type === 'checkbox' ? t.checked : (t.type === 'range' || t.type === 'number' || k === 'delay') ? +t.value : t.value;
       await setB(k ? { [g]: { ...(C[g] || {}), [k]: val } } : { [g]: val });
-      if (t.dataset.k === 'lights.eye') draw();
+      if (t.dataset.k === 'lights.eye' || t.dataset.k === 'lock.on') draw();
       return toast('Paramètre enregistré');
     }
     const t = e.target, id = t.id;
+    if (/^tile[012]$/.test(id)) { await setB({ menuTiles: [0, 1, 2].map(i => v('tile' + i).value) }); return toast('Paramètre enregistré'); }
     if (id.startsWith('ctn_')) { await call('containerRename', id.slice(4), t.value); return toast('Paramètre enregistré'); }
     if (t.name === 'st') { await setB({ startup: t.value, startupChosen: true }); await setRoot({ restoreSession: t.value === 'restore' }); v('spRow').style.display = t.value === 'pages' ? '' : 'none'; }
     else if (id === 'sp') await setB({ startupPages: t.value.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => (/^[a-z]+:\/\//i.test(x) ? x : 'https://' + x)) });
@@ -333,8 +353,10 @@ function bind() {
     else if (id === 'clrExit') await setB({ clearOnExit: t.checked });
     else if (id === 'pop') await setB({ blockPopups: t.checked });
     else if (id === 'cook') await setB({ cookies: t.checked });
+    else if (id === 'recOn') await setRoot({ recorder: { ...(C.root?.recorder || {}), enabled: t.checked } });
     else if (id === 'secCheck' || id === 'secBlock' || id === 'secAv') await setRoot({ security: { ...(C.root?.security || {}), [{ secCheck: 'check', secBlock: 'block', secAv: 'autoScan' }[id]]: t.checked } });
     else if (id === 'doh') await setB({ doh: t.value });
+    else if (id === 'autoClean') await setRoot({ autoClean: Math.max(0, Math.min(365, Math.round(+t.value || 0))) });
     else if (id === 'ndAsk') await setB({ nativeDl: { ...(C.nativeDl || {}), ask: t.checked } });
     else if (id === 'lang') { await setRoot({ lang: t.value }); }
     else if (id === 'trTo' || id === 'trTo2') await setB({ translate: { ...(C.translate || {}), target: t.value } });
@@ -374,6 +396,9 @@ function bind() {
     if (e.target.closest('[data-goext]')) return D.call('openPage', 'extensions');
     if ((x = g('wl'))) { await setB({ whitelist: (C.whitelist || []).filter(h => h !== x) }); return draw(); }
     if ((x = g('hide'))) { STATS.hides = await call('hideRemove', x); return draw(); }
+    if ((x = g('rmx'))) { const [k, h] = x.split('|'); await setB({ [k]: (C[k] || []).filter(v => v !== h) }); return draw(); }
+    if ((x = g('adallow'))) { const i = x.indexOf('|'); C = await call('adAllowDel', x.slice(0, i), x.slice(i + 1)); return draw(); }
+    if ((x = g('rmsite'))) { const [k, h] = x.split('|'); C = await call('siteRuleDel', k, h); return draw(); }
     if ((x = g('rm'))) { const [path, h] = x.split('|'); const [gr, k] = path.split('.'); await setB({ [gr]: { ...(C[gr] || {}), [k]: ((C[gr] || {})[k] || []).filter(v => v !== h) } }); return draw(); }
     if ((x = g('admode'))) { await setB({ adModes: { [x]: null } }); return draw(); }
     if ((x = g('night'))) { await setB({ lights: { ...(C.lights || {}), nightHosts: (C.lights.nightHosts || []).filter(h => h !== x) } }); return draw(); }
@@ -382,6 +407,8 @@ function bind() {
     if (id === 'ndDir') { const d = await call('pickDir', (C.nativeDl || {}).dir); if (d) { await setB({ nativeDl: { ...(C.nativeDl || {}), dir: d } }); draw(); } }
     if (e.target.closest('#mgrDl')) D.call('openManager');
     if (id === 'adUpd') { v('adSt').textContent = TR('Mise à jour…'); const ok = await call('adUpdate').catch(() => false); v('adSt').textContent = TR(ok ? 'Filtres à jour ✔' : 'Impossible de mettre à jour (connexion ?)'); C = await call('cfg'); }
+    if (id === 'lockPinSave') { const p = v('lockPin').value.trim(); if (!/^\d{4,12}$/.test(p)) return toast(TR('Le code doit avoir de 4 à 12 chiffres')); C = await call('lockSetPin', p); draw(); return toast(TR('Code de secours enregistré')); }
+    if (id === 'lockPinDel') { C = await call('lockSetPin', ''); draw(); return toast(TR('Code de secours retiré')); }
     if (id === 'adSave') { await setB({ filterLists: v('adLists').value.split(/\n+/).map(s => s.trim()).filter(Boolean), customFilters: v('adCustom').value }); toast('Listes enregistrées : mise à jour des filtres en cours'); }
     if (id === 'reset') { if (await confirmBox(TR('Rétablir les paramètres du navigateur par défaut ?'), 'Réinitialiser')) { C = await call('resetBrowser'); draw(); toast('Paramètres réinitialisés'); } }
     if (id === 'updChk') { v('updTxt').textContent = TR('Recherche de mises à jour…'); await call('updateCheck'); ABOUT = await call('about'); draw(); }
@@ -462,7 +489,16 @@ async function runSafety() {
     + it(r.safe.on && r.safe.loaded, TR('Protection contre les sites dangereux'), r.safe.on ? (r.safe.loaded ? TRF('{0} sites dans la liste', (r.safe.count || 0).toLocaleString(LOC())) : TR('Liste pas encore téléchargée')) : TR('Désactivée'))
     + it(r.adblock.on, TR('Bloqueur de publicités et de traqueurs'), r.adblock.on ? (r.adblock.updated ? TRF('Listes mises à jour le {0}', new Date(r.adblock.updated).toLocaleDateString(LOC())) : '') : TR('Désactivé'));
 }
-D.on('update-state', async () => { ABOUT = await call('about'); if ($('#s-about')) draw(); });
+// 1.7.4 : pendant le téléchargement, seule la ligne du pourcentage change (la page entière n'est plus redessinée)
+D.on('update-state', async st => {
+  const prev = (ABOUT && ABOUT.update) || {};
+  if (st && st.status === 'downloading' && prev.status === 'downloading' && $('#updTxt')) {
+    ABOUT.update = { ...prev, ...st };
+    $('#updTxt').textContent = TRF(st.rollback ? 'Téléchargement de la version précédente… {0} %' : 'Téléchargement de la mise à jour… {0} %', Math.round(st.progress || 0));
+    return;
+  }
+  ABOUT = await call('about'); if ($('#s-about')) draw();
+});
 addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h) show(h); });
 load();
 

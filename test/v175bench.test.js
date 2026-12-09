@@ -22,14 +22,27 @@ const CASES = {
   ombre: ['<div id=h></div><script>const r=h.attachShadow({mode:"closed"});r.innerHTML=\'<video src="/v/ombre.mp4" autoplay muted></video>\'</script>', 'ombre.mp4'],
   xhrMp4: ['<script>const x=new XMLHttpRequest();x.open("GET","/v/xhr.mp4");x.setRequestHeader("Range","bytes=0-");x.send()</script>', 'xhr.mp4'],
   m3u8DansQuery: ['<script>fetch("/h/get?file=film.m3u8&t=1").then(r=>r.text())</script>', 'film.m3u8'],
+  // 1.7.4 : vidéos annoncées dans la page, avant toute lecture
+  nonLue: ['<video preload="none" poster="/x.jpg" controls><source src="/v/non_lue.mp4" type="video/mp4"></video>', 'non_lue.mp4'],
+  openGraph: ['<meta property="og:video" content="/v/og_video.mp4"><p>Article</p>', 'og_video.mp4'],
+  jsonLd: ['<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Cours","contentUrl":"/v/jsonld_cours.mp4"}</script>', 'jsonld_cours.mp4'],
+  dataSrc: ['<video data-video-url="/v/plus_tard.mp4" preload="none" controls></video>', 'plus_tard.mp4'],
+  videoJs: ['<video class="video-js" controls data-setup=\'{"sources":[{"src":"/v/vjs_setup.mp4","type":"video/mp4"}]}\'></video>', 'vjs_setup.mp4'],
+  configJson: ['<script>fetch("/api/player-config").then(r=>r.json())</script>', 'config_flux.m3u8'],
+  audioSeul: ['<audio controls preload="none" src="/v/podcast.mp3"></audio>', 'podcast.mp3'],
+  dansCadreAnnonce: ['<iframe src="CADRE/cadre2" width=400 height=300></iframe>', 'cadre_annonce.mp4'],
 };
+
 
 (async () => {
   let P2 = 0;
   const handler = (q, r) => {
     const u = q.url;
-    if (u === '/page/drmXX') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<video muted></video><script>navigator.requestMediaKeySystemAccess("com.widevine.alpha",[{videoCapabilities:[{contentType:\'video/mp4; codecs="avc1.42E01E"\'}]}]).catch(()=>{})</script>'); }
+    if (u === '/page/variantes') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<script>fetch("/h/master.m3u8").then(()=>fetch("/h/720p/index.m3u8"))</script>'); }
+    if (u === '/page/fil') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<article><a href="/status/11111111"><time>1 h</time></a><video poster="/thumb/11111111/img.jpg" muted></video></article><article><a href="/status/22222222"><time>2 h</time></a><video poster="/thumb/22222222/img.jpg" muted></video></article><script>fetch("/h/11111111/pl.m3u8").then(()=>fetch("/h/22222222/pl.m3u8"))</script>'); }
     if (u.startsWith('/page/')) { const c = CASES[u.slice(6)]; r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<title>Banc ' + u.slice(6) + '</title>' + c[0].replace('CADRE', `http://localhost:${P2}`)); }
+    if (u === '/cadre2') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<video preload="none" controls src="/v/cadre_annonce.mp4"></video>'); }
+    if (u === '/api/player-config') { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(JSON.stringify({ player: { sources: [{ file: `http://127.0.0.1:${P}/h/config_flux.m3u8` }] } })); }
     if (u === '/cadre') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end('<video src="/v/cadre.mp4" autoplay muted></video>'); }
     if (u.startsWith('/v/')) { r.writeHead(200, { 'content-type': /webm/.test(u) ? 'video/webm' : 'video/mp4', 'content-length': mp4.length }); return r.end(mp4); }
     if (u.startsWith('/o/')) { r.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': mp4.length }); return r.end(mp4); }
@@ -52,6 +65,23 @@ const CASES = {
     let media = [];
     for (let i = 0; i < 16; i++) { await wait(300); media = await b.evaluate(() => (cur?.media || []).map(m => m.kind + ' ' + m.url)); if (media.some(m => m.includes(CASES[k][1]))) break; }
     ok('détecteur : ' + k, media.some(m => m.includes(CASES[k][1])), media);
+  }
+  if (!only) {
+    // 1.7.4 : une qualité rangée dans un sous-dossier est cachée derrière sa liste « maître »
+    await b.evaluate(u => navigate(cur, u), `http://127.0.0.1:${P}/page/variantes`); await wait(3500);
+    const media = await b.evaluate(() => (cur?.media || []).map(m => m.kind + ' ' + m.url));
+    ok('doublons : la qualité 720p (sous-dossier) est cachée derrière la liste maître', media.some(m => /hls .*\/h\/master\.m3u8/.test(m)) && !media.some(m => /720p/.test(m)), media);
+    // 1.7.4 : un flux DASH peut être téléchargé (menu « Télécharger » présent, plus de « non pris en charge »)
+    await b.evaluate(u => navigate(cur, u), `http://127.0.0.1:${P}/page/dash`); await wait(2500);
+    const dashOk = await b.evaluate(() => { const x = (cur.media || []).find(m => m.kind === 'dash'); if (!x) return 'absent'; let called = null; const o = window.openQuick; window.openQuick = (t, i) => { called = i; }; try { openMediaItem(x, cur); } finally { window.openQuick = o; } return called && called.src; });
+    ok('DASH : « Télécharger » ouvre « Choisir un format » avec le flux .mpd', /manifest\.mpd/.test(String(dashOk)), dashOk);
+    // 1.7.4 : fil de publications : la vidéo choisie (et pas la dernière chargée, celle d'en dessous)
+    await b.evaluate(u => navigate(cur, u), `http://127.0.0.1:${P}/page/fil`); await wait(3000);
+    await app.evaluate(({ ipcMain }) => { global.__yt = []; ipcMain.removeHandler('br:ytInspect'); ipcMain.handle('br:ytInspect', (_e, url, page) => { global.__yt.push([url, page]); return { ok: false, error: 'test' }; }); });
+    const mfil = await b.evaluate(async post => { await openQuick(cur, { page: cur.url, ids: ['11111111'], post, playing: true }); document.querySelector('#qs')?.classList.remove('on'); return cur.media.map(m => m.url); }, `http://127.0.0.1:${P}/status/11111111`);
+    const fil = { calls: await app.evaluate(() => global.__yt), media: mfil };
+    ok('fil : la publication choisie est analysée (son lien, pas le fil)', /status\/11111111/.test(fil.calls[0]?.[0] || ''), fil.calls);
+    ok('fil : le flux de LA vidéo choisie est pris (pas celui d\'en dessous)', /11111111\/pl\.m3u8/.test(fil.calls[1]?.[0] || '') && /22222222/.test(fil.media[0]), fil);
   }
   await app.close(); srv.close(); srv2.close(); process.exit(0);
 })().catch(e => { console.log('ÉCHEC exception', e.message); process.exit(1); });

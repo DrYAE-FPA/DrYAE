@@ -1091,8 +1091,11 @@ D.on('shutdown-countdown', s => {
 $('#shutCancel').onclick = () => { call('cancelShutdown'); clearInterval(shutT); $('#shutBanner').classList.remove('on'); toast('Arrêt annulé'); };
 
 // son de fin
-D.on('sound', () => {
+D.on('sound', p => {
   if (!S.sound) return;
+  // 1.7.5 (perso) : son de Windows ou fichier choisi ; bips différents pour le début et l'erreur
+  if (p && p.url) { try { new Audio(p.url).play().catch(() => {}); } catch {} return; }
+  if (p && (p.beep === 'start' || p.beep === 'error')) { try { const c = new AudioContext(); (p.beep === 'start' ? [880] : [440, 330]).forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime + i * 0.18); g.gain.exponentialRampToValueAtTime(0.15, c.currentTime + i * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + i * 0.18 + 0.22); o.connect(g).connect(c.destination); o.start(c.currentTime + i * 0.18); o.stop(c.currentTime + i * 0.18 + 0.3); }); } catch {} return; }
   try { const c = new AudioContext(); [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime + i * 0.15); g.gain.exponentialRampToValueAtTime(0.15, c.currentTime + i * 0.15 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + i * 0.15 + 0.25); o.connect(g).connect(c.destination); o.start(c.currentTime + i * 0.15); o.stop(c.currentTime + i * 0.15 + 0.3); }); } catch {}
 });
 
@@ -1106,7 +1109,7 @@ async function showSettings(sec = 'gen') {
   S = await call('getSettings');
   sTmp = JSON.parse(JSON.stringify(S));
   const v = (id, x) => ($(id).value = x ?? ''), c = (id, x) => ($(id).checked = !!x);
-  v('#sDir', S.dir); setTimeout(catDirsDraw, 0); v('#sStartView', S.startView === 'manager' ? 'manager' : 'browser'); c('#sCat', S.categorize); c('#sClip', S.clipboard); c('#sNotify', S.notify); c('#sSound', S.sound); c('#sSecCheck', S.security?.check !== false); c('#sSecBlock', S.security?.block !== false); c('#sSecAv', S.security?.autoScan !== false); c('#sTray', S.tray); c('#sConfirmClear', S.confirmClear !== false); c('#sAutoUpd', S.autoUpdateCheck !== false); c('#sBoot', S.startWithWindows); c('#sShut', S.shutdownWhenDone); c('#sWeb', S.autoOpenWebpage);
+  v('#sDir', S.dir); setTimeout(catDirsDraw, 0); v('#sStartView', S.startView === 'manager' ? 'manager' : 'browser'); c('#sCat', S.categorize); c('#sClip', S.clipboard); c('#sNotify', S.notify); c('#sSound', S.sound); c('#sSecCheck', S.security?.check !== false); c('#sSecBlock', S.security?.block !== false); c('#sSecAv', S.security?.autoScan !== false); c('#sRecorder', !!S.recorder?.enabled); $('#sRecSpeed').value = String(S.recorder?.speed || 4); c('#sTray', S.tray); c('#sConfirmClear', S.confirmClear !== false); c('#sAutoUpd', S.autoUpdateCheck !== false); c('#sBoot', S.startWithWindows); c('#sShut', S.shutdownWhenDone); c('#sWeb', S.autoOpenWebpage);
   v('#sConn', S.connections); bindRange('#sConn', '#sConnV'); v('#sPar', S.parallel); bindRange('#sPar', '#sParV'); v('#sRetry', S.maxRetries); v('#sDup', S.duplicate); v('#sHlsC', S.hls.connections); v('#sHlsQ', S.hls.quality); c('#sHlsConv', S.hls.convert); v('#sPerSite', S.perSite);
   const Y = S.ytdl || {}; v('#sYtMode', Y.mode === 'audio' ? (Y.audioFormat || 'mp3') : 'video'); v('#sYtQ', Y.quality || '1080'); v('#sYtB', Y.audioBitrate || '320');
   call('ytdl:version').then(x => ($('#sYtVer').textContent = 'Version de yt-dlp : ' + x)).catch(() => {});
@@ -1126,12 +1129,23 @@ async function showSettings(sec = 'gen') {
   drawUpd(await call('upd:info'));
   $('#abStats').innerHTML = `<dt>Éléments</dt><dd>${st.total}</dd><dt>Terminés</dt><dd>${st.done}</dd><dt>Volume terminé</dt><dd>${fmt(st.bytes)}</dd><dt>ffmpeg</dt><dd>${(await call('hasFfmpeg')) ? 'intégré ✔' : 'absent'}</dd>`;
   $('#sMagnetSt').textContent = (await call('isMagnetDefault')) ? 'DrYAE ouvre déjà les liens magnet ✔' : '';
+  // 1.7.5 (perso) : sons, déplacer les terminés, relancer de zéro, connexion limitée
+  { const W = await call('winSounds').catch(() => []); const SN = S.sounds || {};
+    const opts = cur => [['none', 'Aucun'], ['beep', 'Bip de DrYAE'], ...W.map(w => [w.path, w.name]), ...(cur && !['none', 'beep'].includes(cur) && !W.some(w => w.path === cur) ? [[cur, cur.split(/[\\/]/).pop()]] : []), ['__file', 'Fichier à moi…']];
+    for (const [id, k, def] of [['#sSndStart', 'start', 'none'], ['#sSndDone', 'done', 'beep'], ['#sSndError', 'error', 'none']]) { const cur = SN[k] ?? def; $(id).innerHTML = opts(cur).map(([o, l]) => `<option value="${esc(o)}" ${o === cur ? 'selected' : ''}>${esc(T(l))}</option>`).join(''); } }
+  { const M = S.moveDone || {}; c('#sMoveOn', M.enabled); v('#sMoveDir', M.dir || ''); c('#sRestart', S.restartNoResume !== false); }
+  { const M = { enabled: true, askMb: 100, torrents: true, ...(S.metered || {}) }; c('#sMeterOn', M.enabled); v('#sMeterMb', M.askMb); c('#sMeterTor', M.torrents);
+    call('meteredNow').then(x => ($('#sMeterNow').textContent = x === true ? T('En ce moment : connexion limitée.') : x === false ? T('En ce moment : connexion normale.') : '')).catch(() => {}); }
   drawLists();
   setSec(sec);
   openM('#sModal');
 }
+// 1.7.5 (perso) : sons au choix
+$('#sSounds').addEventListener('change', async e => { const s = e.target.closest('[data-snd]'); if (!s || s.value !== '__file') return; const f = await call('pickFile', [{ name: T('Sons'), extensions: ['wav', 'mp3', 'ogg', 'm4a'] }]); if (f) { s.insertAdjacentHTML('afterbegin', `<option value="${esc(f)}">${esc(f.split(/[\\/]/).pop())}</option>`); s.value = f; } else s.value = 'none'; });
+$('#sSounds').addEventListener('click', async e => { const b = e.target.closest('[data-sndtest]'); if (!b) return; const k = b.dataset.sndtest; const sel = $(`[data-snd="${k}"]`).value; await call('setSettings', { sound: true, sounds: { ...(S.sounds || {}), [k]: sel } }).catch(() => {}); S = await call('getSettings'); call('testSound', k); });
+$('#sMovePick').onclick = async () => { const d = await call('pickDir', $('#sMoveDir').value); if (d) { $('#sMoveDir').value = d; $('#sMoveOn').checked = true; } };
 function drawLists() {
-  $('#sSiteList').innerHTML = sTmp.siteLimits.map((s, i) => `<div><span>${esc(s.host)} — ${s.max} simultané(s)</span><button class="icon-btn" data-rmsite="${i}">${ic('x')}</button></div>`).join('');
+  $('#sSiteList').innerHTML = sTmp.siteLimits.map((s, i) => `<div><span>${esc(s.host)} — ${[s.max > 0 ? s.max + ' ' + T('simultané(s)') : '', s.speed > 0 ? s.speed + ' Ko/s' : '', s.conns > 0 ? s.conns + ' ' + T('connexion(s)') : ''].filter(Boolean).join(' · ')}</span><button class="icon-btn" data-rmsite="${i}">${ic('x')}</button></div>`).join('');
   $('#pwList').innerHTML = S.passwords.map(p => `<div><span>${esc(p.host)} — ${esc(p.user)}</span><button class="icon-btn" data-rmpw="${esc(p.host)}">${ic('x')}</button></div>`).join('') || '<p class="hint">Aucun mot de passe enregistré.</p>';
 }
 $('#sModal').addEventListener('click', async e => {
@@ -1140,7 +1154,7 @@ $('#sModal').addEventListener('click', async e => {
   if (t.dataset.rmpw) { await call('passwords:remove', t.dataset.rmpw); S = await call('getSettings'); drawLists(); }
   if (t.dataset.acc) { const sys = t.dataset.acc === 'system'; $('#lColor').value = sys ? window.SYS_ACCENT : t.dataset.acc; $('#lColor').dataset.sys = sys ? '1' : ''; $$('#lSw button').forEach(b => b.classList.toggle('on', b === t)); }
 });
-$('#sSiteAdd').onclick = () => { const h = $('#sSiteHost').value.trim().replace(/^https?:\/\//, '').split('/')[0]; const m = +$('#sSiteMax').value; if (h && m > 0) { sTmp.siteLimits.push({ host: h, max: m }); $('#sSiteHost').value = $('#sSiteMax').value = ''; drawLists(); } };
+$('#sSiteAdd').onclick = () => { const h = $('#sSiteHost').value.trim().replace(/^https?:\/\//, '').split('/')[0].replace(/^www\./, ''); const m = Math.max(0, +$('#sSiteMax').value || 0), sp = Math.max(0, +$('#sSiteSpeed').value || 0), cn = Math.max(0, Math.min(32, +$('#sSiteConns').value || 0)); if (h && (m || sp || cn)) { sTmp.siteLimits = sTmp.siteLimits.filter(x => x.host !== h); sTmp.siteLimits.push({ host: h, max: m, speed: sp, conns: cn }); $('#sSiteHost').value = $('#sSiteMax').value = $('#sSiteSpeed').value = $('#sSiteConns').value = ''; drawLists(); } };
 $('#pwAdd').onclick = async () => { const h = $('#pwHost').value.trim().replace(/^https?:\/\//, '').split('/')[0]; if (!h || !$('#pwUser').value) return; await call('passwords:add', h, $('#pwUser').value, $('#pwPass').value); $('#pwHost').value = $('#pwUser').value = $('#pwPass').value = ''; S = await call('getSettings'); drawLists(); toast('Mot de passe enregistré'); };
 $('#sYtUpd').onclick = async () => { $('#sYtVer').textContent = 'Mise à jour en cours…'; try { const r = await call('ytdl:update'); $('#sYtVer').textContent = r + ' — version : ' + (await call('ytdl:version')); } catch (e) { $('#sYtVer').textContent = 'Échec : ' + e.message; } };
 $('#eFolder').onclick = () => call('openExtFolder');
@@ -1224,7 +1238,7 @@ $('#sOk').onclick = async () => {
   const v = id => $(id).value, c = id => $(id).checked, n = id => +$(id).value || 0;
   const lines = id => v(id).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   const patch = {
-    dir: v('#sDir').trim() || S.dir, catDirs: Object.fromEntries([...document.querySelectorAll('[data-cd]')].map(i => [i.dataset.cd, i.value.trim()])), startView: v('#sStartView') === 'manager' ? 'manager' : 'browser', categorize: c('#sCat'), clipboard: c('#sClip'), notify: c('#sNotify'), sound: c('#sSound'), security: { ...(S.security || {}), check: c('#sSecCheck'), block: c('#sSecBlock'), autoScan: c('#sSecAv') }, tray: c('#sTray'), confirmClear: c('#sConfirmClear'), autoUpdateCheck: c('#sAutoUpd'), startWithWindows: c('#sBoot'), shutdownWhenDone: c('#sShut'), autoOpenWebpage: c('#sWeb'),
+    dir: v('#sDir').trim() || S.dir, catDirs: Object.fromEntries([...document.querySelectorAll('[data-cd]')].map(i => [i.dataset.cd, i.value.trim()])), startView: v('#sStartView') === 'manager' ? 'manager' : 'browser', categorize: c('#sCat'), clipboard: c('#sClip'), notify: c('#sNotify'), sound: c('#sSound'), security: { ...(S.security || {}), check: c('#sSecCheck'), block: c('#sSecBlock'), autoScan: c('#sSecAv') }, recorder: { ...(S.recorder || {}), enabled: c('#sRecorder'), speed: +$('#sRecSpeed').value || 4 }, tray: c('#sTray'), confirmClear: c('#sConfirmClear'), autoUpdateCheck: c('#sAutoUpd'), startWithWindows: c('#sBoot'), shutdownWhenDone: c('#sShut'), autoOpenWebpage: c('#sWeb'),
     connections: n('#sConn'), parallel: n('#sPar'), maxRetries: n('#sRetry'), duplicate: v('#sDup'), perSite: n('#sPerSite'), siteLimits: sTmp.siteLimits,
     hls: { connections: Math.max(1, n('#sHlsC')), quality: v('#sHlsQ'), convert: c('#sHlsConv') },
     ytdl: { mode: v('#sYtMode') === 'video' ? 'video' : 'audio', audioFormat: v('#sYtMode') === 'm4a' ? 'm4a' : 'mp3', quality: v('#sYtQ'), audioBitrate: v('#sYtB') },
@@ -1232,6 +1246,9 @@ $('#sOk').onclick = async () => {
     torrent: { enabled: c('#tEn'), fetchMetadata: c('#tMeta'), askAdd: c('#tAskAdd'), sequential: c('#tSeqD'), seed: c('#tSeedD'), ratio: +v('#tRatio') || 0, uploadLimit: n('#tUp'), downloadLimit: n('#tDown'), maxConns: n('#tConns') || 55, port: n('#tPort'), maxActive: Math.max(1, Math.min(20, n('#tMaxAct') || 3)), dht: c('#tDht'), lsd: c('#tLsd'), useDefaultTrackers: c('#tDefTr'), trackers: v('#tTrackers'), trackersUrl: v('#tTrUrl').trim() },
     scheduler: { enabled: c('#cOn'), start: v('#cStart') || '02:00', stop: v('#cStop'), days: $$('#cDays [data-day]').filter(x => x.checked).map(x => +x.dataset.day), addNew: c('#cAdd'), shutdown: c('#cShut') },
     theme: { mode: v('#lMode'), accent: $('#lColor').dataset.sys ? 'system' : $('#lColor').value },
+    sounds: { start: v('#sSndStart') === '__file' ? 'none' : v('#sSndStart'), done: v('#sSndDone') === '__file' ? 'none' : v('#sSndDone'), error: v('#sSndError') === '__file' ? 'none' : v('#sSndError') },
+    moveDone: { enabled: c('#sMoveOn') && !!v('#sMoveDir').trim(), dir: v('#sMoveDir').trim() }, restartNoResume: c('#sRestart'),
+    metered: { enabled: c('#sMeterOn'), askMb: Math.max(1, n('#sMeterMb') || 100), torrents: c('#sMeterTor') },
   };
   S = await safe(() => call('setSettings', patch)) || S;
   applyTheme(); updLimit(); closeM(); toast('Paramètres enregistrés');

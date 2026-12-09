@@ -93,6 +93,16 @@ async function readHead(file, n = 0x8010) {
 }
 async function checkFile(file, name) { return verdict(name || path.basename(file), await readHead(file)); }
 
+// 1.7.5 (perso) : extension sûre d'après les octets du fichier, seulement pour les types reconnaissables sans ambiguïté
+// (un .exe sans extension arrivait « en format fichier » et ne pouvait pas être exécuté). On NE devine PAS les formats
+// basés sur ZIP (apk, cbz, docx…) pour ne pas mettre une mauvaise extension.
+const UNAMBIGUOUS_EXT = {
+  'programme Windows (.exe/.dll)': 'exe', 'programme MS-DOS/Windows': 'exe',
+  PDF: 'pdf', 'archive RAR': 'rar', 'archive 7z': '7z', 'archive gzip': 'gz', 'image disque ISO': 'iso',
+};
+function extFromBytes(b) { const s = sniff(b); return UNAMBIGUOUS_EXT[s.what] || ''; }
+async function extForFile(file) { try { return extFromBytes(await readHead(file, 0x8010)); } catch { return ''; } }
+
 // « marque du web » de Windows : l'Explorateur, SmartScreen et Office savent que le fichier vient d'Internet
 // (mêmes avertissements qu'avec Chrome ou Edge). Écrite dans le flux NTFS « Zone.Identifier ».
 function zoneText(url, page) {
@@ -115,4 +125,4 @@ async function quarantine(file) {
   return dest;
 }
 
-module.exports = { sniff, nameTraps, verdict, checkFile, readHead, zoneText, markOfWeb, quarantine, RUN, MEDIA };
+module.exports = { sniff, nameTraps, verdict, checkFile, readHead, extForFile, zoneText, markOfWeb, quarantine, RUN, MEDIA };

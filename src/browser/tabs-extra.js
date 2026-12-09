@@ -416,6 +416,19 @@ async function drawSide() {
   $('#sideTitle').textContent = T((SIDE_TABS.find(x => x[0] === sideTab) || [])[2] || '');
   const body = $('#sideBody');
   const link = (u, t, f, extra = '') => `<button class="sl" data-u="${esc(u)}" title="${esc(u)}">${f ? `<img src="${esc(f)}" alt="">` : `<span class="fav">•</span>`}<span class="notr">${esc(t || u)}</span>${extra}</button>`;
+  // 1.7.5 (perso) : le verrou protège aussi les mots de passe et l'historique DANS le panneau latéral (pas seulement la page)
+  if (sideTab === 'pw' || sideTab === 'hist') {
+    const kind = sideTab === 'pw' ? 'passwords' : 'history';
+    const ls = await B.call('br:lockState').catch(() => null);
+    if (ls && ls.on && ls[kind]) {
+      body.innerHTML = `<div class="pw-empty">${ic('key')}<b>${esc(T(kind === 'passwords' ? 'Mots de passe verrouillés' : 'Historique verrouillé'))}</b><small>${esc(T('Confirmez que c\'est bien vous pour les afficher.'))}</small><button class="btn sm primary" id="sideUnlock">${esc(T('Déverrouiller'))}</button><div id="sidemPin" style="display:none;gap:6px;margin-top:8px"><input type="password" id="sidePin" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="${esc(T('Code de secours'))}" style="width:130px;text-align:center;letter-spacing:4px"><button class="btn sm primary" id="sidePinOk">OK</button></div><small id="sideMsg" style="color:#ef4444;display:block;min-height:16px;margin-top:6px"></small></div>`;
+      const res = r => { if (r && r.ok) return drawSide(); if (r && r.needPin) { $('#sidemPin').style.display = 'flex'; $('#sideUnlock').style.display = 'none'; setTimeout(() => $('#sidePin')?.focus(), 30); } $('#sideMsg').textContent = T(r && r.bad ? 'Code incorrect' : r && r.wait ? "Trop d'essais : attendez {0} secondes." : r && r.needPin ? '' : 'Identité non confirmée').replace('{0}', r?.wait || ''); };
+      $('#sideUnlock').onclick = async () => res(await B.call('br:unlock', kind).catch(() => null));
+      $('#sidePinOk').onclick = async () => { const v = $('#sidePin').value; $('#sidePin').value = ''; res(await B.call('br:unlock', kind, v).catch(() => null)); };
+      $('#sidePin')?.addEventListener('keydown', e => { if (e.key === 'Enter') $('#sidePinOk').click(); });
+      return;
+    }
+  }
   if (sideTab === 'bm') {
     const q = SIDEQ.bm.trim().toLowerCase();
     const FN = { bar: 'Barre personnelle', other: 'Autres marque-pages' };
@@ -545,6 +558,8 @@ B.on('lib-changed', async () => { await libCount(); if ($('#side').classList.con
 setTimeout(libCount, 1500);
 async function drawLib(body) {
   LIB = await B.call('br:lib').catch(() => null) || { items: [], cont: [], follows: [], folders: [] };
+  // 1.7.5 (perso) : pages gardées pour la lecture hors ligne, listées aussi dans la bibliothèque
+  LIB.off = await B.call('br:offlineList').catch(() => []) || [];
   window.LIBN = LIB.items.length + LIB.follows.length;
   const web = cur && /^https?:/.test(cur.url || ''), followed = web && LIB.follows.find(f => f.url === cur.url.split('#')[0]);
   const card = x => { const p = x.pages && x.pos > 0 ? Math.round(Math.min(1, (x.pos + 1) / x.pages) * 100) : 0;
@@ -563,6 +578,10 @@ async function drawLib(body) {
     ${F.hits ? (F.hits.length ? F.hits.map((r, i) => `<div class="lib-row"><button class="sl grow" data-hit="${i}" title="${esc(r.file)}"><span class="notr"><b>${esc(r.title)}</b> · ${esc(T('p.'))} ${r.page}<br><small style="color:var(--dim)">${esc(r.snippet)}</small></span></button></div>`).join('') : `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`) : ''}
     ${(LIB.docs || []).length ? (LIB.docs || []).slice(0, F.more.docs ? 30 : 5).map(d => `<div class="lib-row"><button class="sl grow" data-dopen="${esc(d.u)}" title="${esc(d.u)}">${ic('file')} <span class="notr">${esc(d.title || d.u.split(/[\\/]/).pop())}</span> <small style="color:var(--dim)">${d.pages ? esc(T('p.')) + ' ' + (d.page || 1) + '/' + d.pages : ''}</small></button><button class="icon-btn" data-la="docforget" data-u="${esc(d.u)}" title="${esc(T('Retirer de la liste (le fichier n\'est pas supprimé)'))}">${ic('x')}</button></div>`).join('') : `<p class="hint">${esc(T('Les PDF que vous ouvrez apparaissent ici : DrYAE les rouvre à la bonne page.'))}</p>`}
     ${(LIB.docs || []).length > 5 ? `<button class="btn sm lib-more" data-la="more" data-s="docs">${esc(T(F.more.docs ? 'Voir moins' : 'Voir tout'))}</button>` : ''}</details>
+    ${sec('off', T('Pages à lire hors ligne'), LIB.off.length, LIB.off.length > 0)}
+    ${web ? `<div class="lib-tools"><button class="btn sm" data-la="saveoff" title="${esc(T('La page est gardée sur ce PC (un seul fichier) : vous pourrez la lire sans internet'))}">${ic('save')} ${esc(T('Lire plus tard hors ligne'))}</button></div>` : ''}
+    ${LIB.off.length ? LIB.off.slice(0, F.more.off ? 100 : 6).map(o => `<div class="lib-row"><button class="sl grow" data-offopen="${esc(o.id)}" title="${esc(o.url)}"><span class="notr">${esc(o.title || o.url)}</span> <small style="color:var(--dim)">${esc(new Date(o.t).toLocaleDateString(window.I18N?.locale || 'fr-FR'))}</small></button><button class="icon-btn" data-la="offdel" data-oid="${esc(o.id)}" title="${esc(T('Supprimer'))}">${ic('x')}</button></div>`).join('') : `<p class="hint">${esc(T('Gardez un cours ou un article pour le lire sans connexion : bouton ci-dessus, ou menu ⋮ → Outils supplémentaires.'))}</p>`}
+    ${LIB.off.length > 6 ? `<button class="btn sm lib-more" data-la="more" data-s="off">${esc(T(F.more.off ? 'Voir moins' : 'Voir tout'))}</button>` : ''}</details>
     ${LIB.follows.length ? `${sec('fol', T('Séries suivies'), LIB.follows.length, LIB.follows.some(f => f.news), `<button class="icon-btn" data-la="check" title="${esc(T('Vérifier maintenant'))}">${ic('reload')}</button>`)}${LIB.follows.map(f => `<div class="lib-row"><button class="sl grow" data-fopen="${esc(f.id)}" title="${esc(f.url)}"><span class="notr">${esc(f.title || f.url)}</span></button>${f.news ? `<b class="nb" title="${esc(T('Nouveaux chapitres'))}">+${f.news}</b>` : f.err ? `<small style="color:var(--dim)" title="${esc(T('La page n\'a pas pu être lue : ouvrez-la une fois (vérification du site ?)'))}">?</small>` : ''}<button class="icon-btn" data-la="unfollow" data-fid="${esc(f.id)}" title="${esc(T('Ne plus suivre cette série'))}">${ic('x')}</button></div>`).join('')}</details>` : ''}
     ${LIB.items.length ? `${sec('lib', T('Bibliothèque'), LIB.items.length, true)}<div class="lib-tools"><input id="libQ" type="search" placeholder="${esc(T('Chercher…'))}" value="${esc(F.q)}"><select id="libF"><option value="all">${esc(T('Tout'))}</option><option value="unread">${esc(T('Non lus'))}</option><option value="reading">${esc(T('En cours'))}</option><option value="read">${esc(T('Lus'))}</option></select></div>
       ${[...groups].map(([g, L]) => `<details class="lib-s" data-g="${esc(g)}" ${q || groups.size <= 2 || F.open['g:' + g] ? 'open' : ''}><summary class="notr">${esc(g)} <small style="color:var(--dim)">(${L.length})</small></summary><div class="lib-grid">${L.map(card).join('')}</div></details>`).join('') || `<p class="hint">${esc(T('Rien ne correspond.'))}</p>`}</details>`
@@ -588,12 +607,15 @@ $('#side').addEventListener('click', async e => {
   if (sideTab !== 'lib') return;
   const c = e.target.closest('[data-lk]'); if (c) { const x = LIB?.items.find(i => i.k === c.dataset.lk); if (x) B.call('br:libOpen', x.file); return; }
   const fo = e.target.closest('[data-fopen]'); if (fo) { const f = LIB.follows.find(x => x.id === fo.dataset.fopen); if (!f) return; newTab(f.url); if (f.news) { const L = await B.call('br:followNews', f.id).catch(() => []); B.call('br:followRead', f.id); toast(T('{0} nouveau(x) chapitre(s) : {1}').replace('{0}', L.length).replace('{1}', L.slice(-3).map(n => n.t || n.h).join(', '))); } return; }
+  const oo = e.target.closest('[data-offopen]'); if (oo) { const f = await B.call('br:offlineOpen', oo.dataset.offopen); if (f) newTab(f); return; }
   const dop = e.target.closest('[data-dopen]'); if (dop) { const d = (LIB?.docs || []).find(x => x.u === dop.dataset.dopen); B.call('br:docOpen', dop.dataset.dopen, d?.page || 1); return; }
   const hit = e.target.closest('[data-hit]'); if (hit) { const r = LIBF.hits?.[+hit.dataset.hit]; if (r) B.call('br:docOpen', r.file, r.page); return; }
   const a = e.target.closest('[data-la]'); if (!a) return;
   const k = a.dataset.la;
   if (k === 'more') { LIBF.more[a.dataset.s] = !LIBF.more[a.dataset.s]; drawSide(); return; }
   if (k === 'check') { e.preventDefault(); }
+  if (k === 'saveoff') { await saveOffline(); return drawSide(); }
+  if (k === 'offdel') { await B.call('br:offlineDel', a.dataset.oid); return drawSide(); }
   if (k === 'docforget') { await B.call('br:docForget', a.dataset.u); drawSide(); }
   else if (k === 'fromImages') B.call('pdf:fromImages').catch(err => toast(String(err?.message || err)));
   else if (k === 'open') B.call('br:openComic', 'file');

@@ -18,6 +18,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   try { await V.inspectWithFallback(yt, 'https://vimeo.com/222222222', {}, null, sesPriv, 'UA'); ok('Vimeo privée : message clair', false); }
   catch (e) { ok('Vimeo privée : message clair', /privée/.test(e.message), e.message); }
 
+  // HLS : segments qui sont des morceaux d'un même fichier (#EXT-X-BYTERANGE)
+  const { parseMedia } = require(ROOT + '/src/main/engine/hls.js');
+  const pm = parseMedia('#EXTM3U\n#EXTINF:4,\n#EXT-X-BYTERANGE:1000@0\nall.ts\n#EXTINF:4,\n#EXT-X-BYTERANGE:500\nall.ts\n#EXTINF:4,\nb.ts\n', 'http://x.test/a/');
+  ok('HLS : morceaux d\'un même fichier (BYTERANGE) lus avec les bons débuts', JSON.stringify(pm.segs.map(x => x.range)) === JSON.stringify([{ start: 0, end: 999 }, { start: 1000, end: 1499 }, null]), pm.segs.map(x => x.range));
   const HOME = '/tmp/claude-0/uihome-v174fix'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
   fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'browser' }));
   const app = await _electron.launch({ args: ['.', '--no-sandbox'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });
@@ -42,6 +46,39 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok('traduction : « trop de demandes » → autre adresse de Google, pas d\'erreur', tr.a.texts?.[0] === 'Bonjour', tr);
   ok('traduction : ensuite DrYAE laisse la 1re adresse se reposer (pas de nouvel essai)', !tr.callsB.some(u => /googleapis/.test(u)), tr.callsB);
   ok('traduction : tout est occupé → traduction sur le PC', tr.b.texts?.[0] === 'Salut (PC)', tr.b);
+
+  // mise à jour : pendant le téléchargement, au plus 2 annonces par seconde (la page des Paramètres ne rame plus)
+  const up = await app.evaluate(async () => {
+    const U = process.mainModule.require('./src/main/updater.js'); const Upd = U.Updater || U;
+    const sent = []; const u = new Upd({ send: (c, v) => sent.push(v.progress), notify: () => {}, T: x => x });
+    u.set({ status: 'downloading', progress: 0 });
+    for (let i = 1; i <= 100; i++) { u.set({ status: 'downloading', progress: i }); await new Promise(r => setTimeout(r, 10)); }
+    await new Promise(r => setTimeout(r, 700));
+    return sent;
+  });
+  ok('mise à jour : annonces du téléchargement limitées (dernière valeur bien envoyée)', up.length <= 8 && up[up.length - 1] === 100, up);
+
+  // Précédent / Suivant avec la page d'accueil (la page web n'est plus détruite)
+  const http = require('http'); const srv = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<title>P' + q.url + '</title><h1>' + q.url + '</h1>'); }).listen(0);
+  const U = p => `http://127.0.0.1:${srv.address().port}${p}`;
+  const at = () => b.evaluate(() => ({ url: cur.url, start: document.querySelector('#start').classList.contains('on'), back: !document.querySelector('#bBack').disabled, fwd: !document.querySelector('#bFwd').disabled }));
+  await b.evaluate(u => navigate(cur, u), U('/a')); await wait(1200);
+  await b.evaluate(u => navigate(cur, u), U('/b')); await wait(1200);
+  await b.evaluate(() => document.querySelector('#bHome').click()); await wait(500);
+  let st = await at(); ok('accueil depuis une page : « Précédent » actif', st.start && st.back, st);
+  await b.evaluate(() => document.querySelector('#bBack').click()); await wait(800);
+  st = await at(); ok('Précédent depuis l\'accueil : retour à la page /b', !st.start && /\/b$/.test(st.url), st);
+  await b.evaluate(() => document.querySelector('#bBack').click()); await wait(1200);
+  st = await at(); ok('Précédent encore : page /a', /\/a$/.test(st.url), st);
+  await b.evaluate(() => document.querySelector('#bBack').click()); await wait(600);
+  st = await at(); ok('première page → accueil, avec « Suivant » actif', st.start && st.fwd && !st.back, st);
+  await b.evaluate(() => document.querySelector('#bFwd').click()); await wait(800);
+  st = await at(); ok('Suivant depuis l\'accueil : retour à /a', !st.start && /\/a$/.test(st.url), st);
+  await b.evaluate(() => document.querySelector('#bHome').click()); await wait(400);
+  await b.evaluate(u => navigate(cur, u), U('/c')); await wait(1200);
+  await b.evaluate(() => document.querySelector('#bBack').click()); await wait(1200);
+  st = await at(); ok('recherche depuis l\'accueil puis Précédent : on revient en arrière (page /a)', /\/a$/.test(st.url), st);
+  srv.close();
 
   // menu en cartes
   await b.click('#bMenu'); await wait(500);

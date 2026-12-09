@@ -118,7 +118,7 @@ body.present .tabstrip,body.present .toolbar,body.present .bmbar,body.present .l
 .dfile .ck{margin-top:4px;accent-color:var(--accent)}
 .pfoot{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line);flex-wrap:wrap}
 .pfoot .sp{flex:1}
-.views{flex:1;position:relative}
+.views{flex:1;position:relative}.privlock{display:none;position:absolute;inset:0;z-index:30;background:var(--bg,#0d0f14);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}.privlock.on{display:flex}.privlock svg{width:52px;height:52px;color:var(--accent)}.privlock p{color:var(--dim);max-width:420px;line-height:1.6}body.privlocked .tab.priv .t{filter:blur(4px)}
 webview{position:absolute;inset:0;width:100%;height:100%;display:none;background:#fff}
 webview.on{display:flex}
 .start{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding-top:13vh;overflow:auto;background:var(--ntbg,var(--bg));background-size:cover;background-position:center}
@@ -298,7 +298,7 @@ a.pws:hover,a.pws:focus-visible{background:color-mix(in srgb,var(--accent) 45%,t
 /* 1.6.5 : fenêtres de la barre d'outils (extensions, traducteur, scans, lumières, bloqueur) */
 .pop{position:fixed;z-index:45;display:none;width:350px;max-height:calc(100vh - 100px);overflow:auto;background:var(--panel3);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);padding:12px;font-size:13px}
 .pop.on{display:block}
-.lockb{all:unset;display:flex;align-items:center;cursor:pointer;border-radius:6px;padding:2px}.lockb:hover{background:var(--panel3)}.lockb:focus-visible{outline:2px solid var(--accent)}
+.lockb{all:unset;display:flex;align-items:center;cursor:pointer;border-radius:6px;padding:2px;position:relative}.lockb[data-cert]::after{content:'';position:absolute;right:-1px;top:-1px;width:7px;height:7px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--panel2,#1a1d25)}.lockb[data-cert=bad]::after{background:#ef4444}.lockb:hover{background:var(--panel3)}.lockb:focus-visible{outline:2px solid var(--accent)}
 /* 1.6.9 : groupes, vue côte à côte, aperçu, panneau latéral, onglets verticaux */
 .tgrp{all:unset;align-self:center;flex:none;height:22px;min-width:12px;padding:0 9px;margin:0 2px 4px;border-radius:7px;background:var(--gc);color:#fff;font:600 12px "Segoe UI",sans-serif;display:flex;align-items:center;cursor:pointer;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tgrp:focus-visible{outline:2px solid var(--accent)}.tgrp.col{opacity:.85}
@@ -528,6 +528,7 @@ body.vtabs .tab{max-width:none;flex:none;border-radius:8px;border:1px solid var(
 <div class="pwbar" id="pwBar"><svg><use href="#i-key"/></svg><span></span><button class="btn sm primary" id="pwSave">Enregistrer</button><button class="btn sm" id="pwNever">Jamais pour ce site</button><button class="icon-btn" id="pwLater" title="Plus tard"><svg><use href="#i-x"/></svg></button></div>
 <div class="stage">
   <div class="views" id="views">
+    <div class="privlock" id="privLock" role="dialog" aria-label="Onglets privés verrouillés"><svg><use href="#i-lock"/></svg><h2>Onglets privés verrouillés</h2><p>DrYAE est resté inactif : confirmez que c'est bien vous pour revoir vos onglets privés.</p><button class="btn primary" id="privUnlock">Déverrouiller</button><div id="privPin" style="display:none;gap:8px;justify-content:center;margin-top:10px"><input type="password" id="privPinIn" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="Code de secours" style="width:150px;text-align:center;letter-spacing:4px"><button class="btn primary" id="privPinOk">OK</button></div><small id="privMsg" style="color:#ef4444;min-height:18px;display:block;margin-top:8px"></small></div>
     <div class="start" id="start">
       <div class="brand"><img src="../../assets/logo.png" alt=""><h1 class="notr">DrYAE</h1></div>
       <div class="sbox"><svg><use href="#i-search"/></svg><input id="startQ" placeholder="Rechercher sur le web ou saisir une adresse"><span class="eng notr" id="ntEng" title="Moteur de recherche"></span></div>

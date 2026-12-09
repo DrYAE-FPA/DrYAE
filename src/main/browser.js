@@ -12,6 +12,9 @@ const SAFE = require('./safe');
 const LOGW = (...a) => { try { require('./log').write('info', ...a); } catch {} };
 const pages = require('./pages');
 const M = require('./modules');
+const PROT = require('./protect');
+const TT = s => (global.DRYAE_T ? global.DRYAE_T(s) : s);
+const GRAB = require('./grab');
 
 const CHROME_MAJOR = (process.versions.chrome || '152').split('.')[0];
 const UA_DESKTOP = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROME_MAJOR}.0.0.0 Safari/537.36`;
@@ -39,7 +42,17 @@ const SEARCH = {
   qwant: 'https://www.qwant.com/?q=%s', yahoo: 'https://search.yahoo.com/search?p=%s', brave: 'https://search.brave.com/search?q=%s',
   ecosia: 'https://www.ecosia.org/search?q=%s', startpage: 'https://www.startpage.com/do/search?q=%s',
 };
-const MEDIA_EXT = { video: 'mp4 webm mkv mov avi flv m4v 3gp', audio: 'mp3 m4a aac ogg opus wav flac', hls: 'm3u8', dash: 'mpd', subtitle: 'vtt srt ass' };
+const MEDIA_EXT = { video: 'mp4 webm mkv mov avi flv m4v 3gp', audio: 'mp3 m4a aac ogg opus wav flac', hls: 'm3u8', dash: 'mpd', subtitle: 'vtt srt ass ttml dfxp' };
+// 1.7.4 : décodage d'adresse qui ne plante jamais (une adresse mal encodée arrêtait la détection)
+const safeDecode = v => { try { return decodeURIComponent(v); } catch { return v; } };
+// 1.7.4 : lit au plus « max » octets d'une réponse, puis coupe (r.text() lisait tout, même un gros fichier)
+async function readHead(r, max = 1024) {
+  if (!r.body) return '';
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  try { while (n < max) { const { done, value } = await rd.read(); if (done) break; const v = value.subarray(0, max - n); parts.push(Buffer.from(v)); n += v.length; } }
+  finally { try { await rd.cancel(); } catch {} }
+  return Buffer.concat(parts).toString('utf8');
+}
 const SKIP_HOST = /(^|\.)(youtube\.com|googlevideo\.com|ytimg\.com)$/;
 const GH = 'https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets/';
 // listes de filtres proposées dans les paramètres du bloqueur
@@ -98,11 +111,17 @@ class WebBrowser {
     try { this.store = { ...this.store, ...JSON.parse(fs.readFileSync(this.storeFile, 'utf8')) }; } catch {}
     this.bmInit();
     this.seenMedia = new Map(); // wcId -> Set(url)
+    // 1.7.5 : ce que chaque onglet a chargé (« Ressources de la page »), certificats vus, passages en https ratés
+    this.res = new Map(); this.certs = new Map(); this.httpsFailed = new Set(); this.httpsTried = new Map();
     this.extWaiters = new Map();
     const { Vault } = require('./vault');
+    // 1.7.5 (perso) : verrou des onglets privés, des mots de passe et de l'historique (Windows Hello ou code de secours)
+    { const { Lock } = require('./lock'); this.lock = new Lock(() => this.B().lock, M.windowsHello); global.DRYAE_PAGE_LOCKED = page => this.lock.pageLocked(page); }
     this.vault = new Vault({ userDir, enc: main.enc, dec: main.dec, settings, getWc: () => this.wc, privatePartition: PART_PRIV, hello: M.windowsHello });
     this.pendingLogins = new Map();
     this.setupIpc();
+    // 1.7.5 : protection de l'adresse IP changée : appliquée tout de suite aux onglets ouverts
+    settings.on('change', (_d, patch) => { if (patch && patch.browser && 'webrtcProtect' in patch.browser) for (const w of webContents.getAllWebContents()) { try { if (w.getType() === 'webview') w.setWebRTCIPHandlingPolicy(patch.browser.webrtcProtect !== false ? 'default_public_interface_only' : 'default'); } catch {} } });
     require('./work')(this);
     this.setupPages();
   }
@@ -188,12 +207,13 @@ class WebBrowser {
     }
     return t;
   }
-  themesInfo() { const T = this.settings.get().theme || {}; return { current: T.custom || 'default', mode: T.mode || 'dark', list: this.themeList().map(({ id, name, desc, kind, preview, theme }) => ({ id, name, desc, kind: kind || 'dryae', preview, mode: theme?.mode || '' })) }; }
+  themesInfo() { const T = this.settings.get().theme || {}; return { mine: T.mine || null, current: T.custom || 'default', mode: T.mode || 'dark', list: this.themeList().map(({ id, name, desc, kind, preview, theme }) => ({ id, name, desc, kind: kind || 'dryae', preview, mode: theme?.mode || '' })) }; }
   // thèmes proposés : ceux de DrYAE puis ceux installés depuis la boutique Chrome (relus au plus toutes les 5 s)
   themeList() {
     const TH = require('./themes');
     if (!this._thl || Date.now() - this._thl.t > 5000) this._thl = { t: Date.now(), l: TH.installed(this.extDir || '') };
-    return [...TH.BUILTIN, ...this._thl.l];
+    const M = (this.settings.get().theme || {}).mine; const my = M && M.base ? [{ id: 'mine', name: 'Mon thème', desc: 'Vos couleurs.', theme: TH.mine(M.base, M.accent), preview: [M.base, M.accent] }] : [];
+    return [...TH.BUILTIN, ...my, ...this._thl.l];
   }
   // accessibilité : taille du texte de la barre du navigateur, styles des fenêtres DrYAE et des pages
   applyA11y(e) {
@@ -255,7 +275,7 @@ class WebBrowser {
   // 1.7.2 : le Traducteur de scans traduit toujours sur le PC (modèles libres de Firefox) : aucun texte des bulles n'est
   // envoyé sur Internet, même si le traducteur des pages web utilise un service en ligne
   scanTr() { const t = this.B().translate || {}; return process.env.DRYAE_SCAN_TR === 'settings' ? t : { ...t, provider: 'local' }; } // (variable : tests automatiques seulement)
-  cfg() { return { ...this.B(), theme: this.theme(), rawTheme: this.settings.get().theme || {}, restoreSession: this.settings.get().restoreSession, searchUrl: SEARCH[this.B().search] || SEARCH.google, ua: this.B().ua, partitions: { normal: PART, incognito: PART_PRIV }, mods: Object.fromEntries(M.MODULES.map(m => [m.id, { ...M.MOD_DEFAULT, ...(this.B().modules || {})[m.id], on: this.modOn(m.id) }])), lang: this.settings.get().lang, reports: this.main.reports?.counts?.() || null, a11y: this.main.a11y?.() || {}, a11yRaw: this.settings.get().a11y || {}, root: { autoUpdateCheck: this.settings.get().autoUpdateCheck !== false, fetchTrackers: (this.settings.get().torrent || {}).fetchTrackers !== false, trackersUrl: (this.settings.get().torrent || {}).trackersUrl || '', security: this.settings.get().security || {} } }; }
+  cfg() { return { ...this.B(), theme: this.theme(), rawTheme: this.settings.get().theme || {}, restoreSession: this.settings.get().restoreSession, searchUrl: SEARCH[this.B().search] || SEARCH.google, ua: this.B().ua, partitions: { normal: PART, incognito: PART_PRIV }, mods: Object.fromEntries(M.MODULES.map(m => [m.id, { ...M.MOD_DEFAULT, ...(this.B().modules || {})[m.id], on: this.modOn(m.id) }])), lang: this.settings.get().lang, reports: this.main.reports?.counts?.() || null, a11y: this.main.a11y?.() || {}, a11yRaw: this.settings.get().a11y || {}, root: { autoUpdateCheck: this.settings.get().autoUpdateCheck !== false, fetchTrackers: (this.settings.get().torrent || {}).fetchTrackers !== false, trackersUrl: (this.settings.get().torrent || {}).trackersUrl || '', security: this.settings.get().security || {}, recorder: this.settings.get().recorder || {}, power: this.settings.get().power || {}, autoClean: this.settings.get().autoClean || 0 } }; }
   pushCfg() { clearTimeout(this._pc); this._pc = setTimeout(() => { const c = this.cfg(); this.uiAll().forEach(w => w.send('cfg', c)); pages.broadcast('cfg', c); }, 50); }
 
   // ---------- extensions Chrome (Chrome Web Store + dossiers) ----------
@@ -638,7 +658,25 @@ class WebBrowser {
       let host = ''; try { host = new URL(origin || wc?.getURL() || '').hostname; } catch {}
       return this.permOf(host, k) === 'allow';
     });
+    // 1.7.5 : certificat de chaque site gardé pour le cadenas (la vérification reste celle de Chromium : -3)
+    try { ses.setCertificateVerifyProc((req, done) => { try { if (this.certs.size > 400) this.certs.clear(); this.certs.set(req.hostname, PROT.certSummary(req.certificate, req.verificationResult)); } catch {} done(-3); }); } catch {}
     ses.webRequest.onBeforeRequest({ urls: ['<all_urls>'] }, (details, cb) => {
+      const B0 = this.B(), wid = details.webContentsId;
+      if (details.resourceType === 'mainFrame' && wid) this.res.set(wid, []);
+      // 1.7.5 : mode HTTPS uniquement : la page est demandée en https (retour en http proposé si le site ne le permet pas)
+      if (details.resourceType === 'mainFrame' && wid) {
+        const up = PROT.httpsUpgrade(details.url, { on: !!B0.httpsOnly, except: B0.httpsExcept || [], failed: this.httpsFailed });
+        if (up) {
+          // le site renvoie lui-même vers http juste après notre passage en https : pas de boucle, avertissement
+          const t = this.httpsTried.get(wid); if (t && hostOf(t) === hostOf(details.url)) { this.httpsTried.delete(wid); return cb({ redirectURL: 'dryae://https/?u=' + encodeURIComponent(details.url) }); }
+          this.httpsTried.set(wid, details.url); return cb({ redirectURL: up });
+        }
+      }
+      // 1.7.5 : JavaScript ou images bloqués pour ce site (cadenas)
+      if (wid && /^(script|image)$/.test(details.resourceType)) {
+        let ph = ''; try { const wc = details.webContents && !details.webContents.isDestroyed() ? details.webContents : null; ph = hostOf(wc ? wc.getURL() : details.referrer); } catch {}
+        if (ph && PROT.siteRule(details.resourceType === 'script' ? B0.siteJs : B0.siteImg, ph) === 'block') { this.noteRes(details, { blocked: 'site' }); return cb({ cancel: true }); }
+      }
       // site connu pour les arnaques ou les virus : page d'avertissement de DrYAE (liste gardée sur le PC)
       if (details.resourceType === 'mainFrame' && this.B().safeBrowsing !== false && /^https?:/.test(details.url)) {
         const h = hostOf(details.url);
@@ -649,15 +687,21 @@ class WebBrowser {
       if (!this.blocker || details.resourceType === 'mainFrame' || CHALLENGE.test(hostOf(details.url)) || NO_BLOCK_URL.test(details.url) || this.cfPass.has(details.webContentsId) || this.loginTabs.has(details.webContentsId)) return cb({});
       const page = details.referrer || (details.webContents && !details.webContents.isDestroyed() ? details.webContents.getURL() : '');
       if (!this.adblockActiveFor(page)) return cb({});
+      if (PROT.adAllowed(B0.adAllow, hostOf(page), details.url)) return cb({});
       try {
         this.blocker.onBeforeRequest(details, r => {
-          if (r && (r.cancel || r.redirectURL) && details.webContentsId) this.countBlocked(details.webContentsId);
+          if (r && (r.cancel || r.redirectURL) && details.webContentsId) { this.countBlocked(details.webContentsId); this.noteRes(details, { blocked: 'pub' }); }
           cb(r);
         });
       } catch { cb({}); }
     });
     ses.webRequest.onHeadersReceived({ urls: ['<all_urls>'] }, (details, cb) => {
       try { this.sniff(details); } catch {}
+      try { this.noteRes(details); } catch {}
+      // 1.7.5 : JavaScript bloqué pour ce site : même les scripts écrits dans la page ne s'exécutent pas
+      if (/^(mainFrame|subFrame)$/.test(details.resourceType) && PROT.siteRule(this.B().siteJs, hostOf(details.url)) === 'block') {
+        const inner = cb; cb = r => inner({ ...(r || {}), responseHeaders: PROT.addNoScript((r && r.responseHeaders) || details.responseHeaders) });
+      }
       // PDF ouvert dans un onglet : lecteur PDF de DrYAE (surligner, notes, signature), sauf si désactivé
       if (details.resourceType === 'mainFrame' && this.B().pdfViewer !== false && details.webContentsId && /^https?:/.test(details.url)) {
         const rh = details.responseHeaders || {}; const ct = String(rh[Object.keys(rh).find(k => k.toLowerCase() === 'content-type')] || '');
@@ -670,6 +714,8 @@ class WebBrowser {
         if (k && /challenge/i.test(String(rh[k]))) this.cfPass.add(details.webContentsId); else this.cfPass.delete(details.webContentsId);
       }
       const page = details.webContents && !details.webContents.isDestroyed() ? details.webContents.getURL() : details.url;
+      // 1.7.5 (perso) : cookies des autres sites refusés (réglage), sauf sites autorisés et connexions
+      if (this.tpcBlock(details, page)) { const inner = cb; cb = r => { const rh = (r && r.responseHeaders) || details.responseHeaders; const nh = PROT.dropCookies(rh, 'set'); inner(nh ? { ...(r || {}), responseHeaders: nh } : (r || {})); }; }
       if (this.blocker && this.adblockActiveFor(page) && !CHALLENGE.test(hostOf(details.url)) && !NO_BLOCK_URL.test(details.url) && !this.cfPass.has(details.webContentsId) && !this.loginTabs.has(details.webContentsId)) { try { return this.blocker.onHeadersReceived(details, cb); } catch {} }
       cb({});
     });
@@ -678,7 +724,16 @@ class WebBrowser {
     ses.webRequest.onBeforeSendHeaders({ urls: ['<all_urls>'] }, (d, cb) => {
       const inLogin = (d.webContentsId && this.loginTabs.has(d.webContentsId)) || GOOGLE_LOGIN.test(hostOf(d.url));
       // économiseur de données : les sites qui le gèrent envoient des pages plus légères
-      if (!inLogin) return cb(this.B().dataSaver ? { requestHeaders: { ...d.requestHeaders, 'Save-Data': 'on' } } : {});
+      if (!inLogin) {
+        const B1 = this.B(); let page = ''; try { page = d.webContents && !d.webContents.isDestroyed() ? d.webContents.getURL() : ''; } catch {}
+        const tpc = this.tpcBlock(d, page);
+        if (!B1.dataSaver && !B1.gpc && !tpc) return cb({});
+        const h = tpc ? (PROT.dropCookies(d.requestHeaders, 'send') || { ...d.requestHeaders }) : { ...d.requestHeaders };
+        if (B1.dataSaver) h['Save-Data'] = 'on';
+        // 1.7.5 : « Demander aux sites de ne pas me suivre » (Global Privacy Control + Do Not Track)
+        if (B1.gpc) { h['Sec-GPC'] = '1'; h.DNT = '1'; }
+        return cb({ requestHeaders: h });
+      }
       const h = { ...d.requestHeaders };
       for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];
       h['User-Agent'] = UA_GOOGLE_LOGIN;
@@ -687,6 +742,33 @@ class WebBrowser {
     ses.on('will-download', (e, item, wc) => this.interceptDownload(e, item, wc, ses));
   }
 
+  // 1.7.5 : « Ressources de la page » : tout ce que l'onglet a demandé (au plus 2000 lignes par page)
+  noteRes(d, o = {}) {
+    const id = d.webContentsId; if (!id || !/^https?:/i.test(d.url || '')) return;
+    let L = this.res.get(id); if (!L) this.res.set(id, (L = []));
+    if (L.length >= 2000) return;
+    let size = -1, mime = '';
+    if (d.responseHeaders) { const h = {}; for (const k in d.responseHeaders) h[k.toLowerCase()] = String(d.responseHeaders[k][0] || ''); mime = (h['content-type'] || '').split(';')[0]; const cr = h['content-range']; size = cr && /\/(\d+)/.test(cr) ? +cr.match(/\/(\d+)/)[1] : h['content-length'] ? +h['content-length'] : -1; }
+    const ex = L.find(x => x.url === d.url);
+    if (ex) { if (o.blocked) ex.blocked = o.blocked; if (d.statusCode) ex.status = d.statusCode; if (size >= 0) ex.size = size; if (mime) ex.mime = mime; return; }
+    L.push({ url: d.url, type: d.resourceType || 'other', status: d.statusCode || 0, size, mime, blocked: o.blocked || '', cat: GRAB.classify(d.url) });
+  }
+
+  // 1.7.5 (perso) : faut-il refuser les cookies de cette requête (cookie d'un autre site que la page) ?
+  tpcBlock(d, page) {
+    const B0 = this.B(); if (!B0.blockThirdPartyCookies || !page || d.resourceType === 'mainFrame') return false;
+    if (d.webContentsId && this.loginTabs?.has(d.webContentsId)) return false;
+    const rh = hostOf(d.url); if (GOOGLE_LOGIN.test(rh) || CHALLENGE.test(rh) || LOGIN_POPUP.test(page)) return false;
+    if (!PROT.isThirdParty(d.url, page)) return false;
+    const ph = hostOf(page).replace(/^www\./, ''); const allow = B0.tpcAllow || [];
+    return !allow.some(x => x === ph || ph.endsWith('.' + x));
+  }
+  // 1.7.5 (perso) : types de fichiers à détecter : liste générale + liste du site ouvert dans l'onglet (cadenas)
+  extraTypes(wcId) {
+    const list = x => String(x || '').toLowerCase().split(/[,\s.;]+/).filter(Boolean);
+    let host = ''; try { host = hostOf(webContents.fromId(wcId)?.getURL() || ''); } catch {}
+    return [...list(this.B().sniffExtra), ...list(PROT.siteRule(this.B().siteSniff || {}, host))];
+  }
   sniff(d) {
     if (!d.webContentsId || d.statusCode >= 400 || d.method !== 'GET') return;
     const url = d.url;
@@ -699,19 +781,27 @@ class WebBrowser {
     let kind = null;
     if (ct.includes('mpegurl') || ext === 'm3u8') kind = 'hls';
     else if (ct === 'application/dash+xml' || ext === 'mpd') kind = 'dash';
-    else if (ct === 'video/mp2t' || ['ts', 'm4s', 'm4f', 'cmfv', 'cmfa'].includes(ext)) return; // fragments de flux
+    else if (ct === 'video/mp2t' || ['ts', 'm4s', 'm4f', 'cmfv', 'cmfa'].includes(ext)) { // fragments de flux
+      // 1.7.4 : on retient les derniers morceaux reçus : ils disent quelle vidéo est en train d'être lue
+      const a = (this._segs || (this._segs = new Map())).get(d.webContentsId) || [];
+      a.push({ url, t: Date.now() }); if (a.length > 12) a.shift(); this._segs.set(d.webContentsId, a);
+      return;
+    }
     else if (ct.startsWith('video/') || MEDIA_EXT.video.split(' ').includes(ext)) kind = 'video';
     else if (ct.startsWith('audio/') || MEDIA_EXT.audio.split(' ').includes(ext)) kind = 'audio';
-    else if (ct === 'text/vtt' || ct === 'application/x-subrip' || MEDIA_EXT.subtitle.split(' ').includes(ext)) { if (!this.B().captureSubtitles) return; kind = 'subtitle'; }
-    else if (String(this.B().sniffExtra || '').split(/[,\s]+/).filter(Boolean).includes(ext)) kind = 'file';
+    else if (ct === 'text/vtt' || ct === 'application/x-subrip' || ct === 'application/ttml+xml' || ct === 'application/imsc1+xml' || MEDIA_EXT.subtitle.split(' ').includes(ext)) { if (!this.B().captureSubtitles) return; kind = 'subtitle'; }
+    else if (this.extraTypes(d.webContentsId).includes(ext)) kind = 'file';
     // 1.7.4 : adresse qui cache l'extension dans ses paramètres (…/get?file=film.m3u8)
-    else if (/\.m3u8(\b|$)/i.test(decodeURIComponent(new URL(url).search))) kind = 'hls';
-    else if (/\.mpd(\b|$)/i.test(decodeURIComponent(new URL(url).search))) kind = 'dash';
+    else if (/\.m3u8(\b|$)/i.test(safeDecode(new URL(url).search))) kind = 'hls';
+    else if (/\.mpd(\b|$)/i.test(safeDecode(new URL(url).search))) kind = 'dash';
     // 1.7.4 : fichier demandé par un lecteur vidéo de la page, même si le site l'envoie comme « fichier quelconque »
     else if (d.resourceType === 'media' && !/^(text|image)\//.test(ct) && !ct.includes('json')) kind = 'video';
     // 1.7.4 : liste de lecture envoyée sans extension ni bon type : on lit ses premiers octets
     else if (['xhr', 'fetch', 'other'].includes(d.resourceType) && /^(text\/plain|application\/octet-stream|binary\/octet-stream|application\/x-unknown|)$/.test(ct)
       && /(m3u|playlist|manifest|master|index|hls|dash|stream|chunklist|video|media)/i.test(url)) { this.probeList(d, url, h); return; }
+    // 1.7.4 : configuration de lecteur reçue en JSON (« sources », « file », « hls »…) : on y cherche l'adresse du flux
+    else if (['xhr', 'fetch'].includes(d.resourceType) && ct.includes('json')
+      && /(player|config|video|media|stream|source|manifest|playback|vod|episode|clip|embed)/i.test(new URL(url).pathname + new URL(url).search)) { this.probeJson(d, url, h); return; }
     if (!kind) return;
     let size = -1;
     const cr = h['content-range'];
@@ -724,7 +814,7 @@ class WebBrowser {
     seen.add(key);
     let page = '', title = '';
     try { const wc = webContents.fromId(d.webContentsId); page = wc?.getURL() || ''; title = wc?.getTitle() || ''; } catch {}
-    this.wc?.send('media', { wcId: d.webContentsId, url, kind, mime: ct, size, page, title, ext, name: decodeURIComponent(new URL(url).pathname.split('/').pop() || '') });
+    this.wc?.send('media', { wcId: d.webContentsId, url, kind, mime: ct, size, page, title, ext, name: safeDecode(new URL(url).pathname.split('/').pop() || '') });
   }
 
   // 1.7.4 : lit le début d'une réponse douteuse (au plus 30 par onglet) pour savoir si c'est une liste de lecture HLS ou DASH
@@ -735,10 +825,35 @@ class WebBrowser {
     try {
       const wc = webContents.fromId(d.webContentsId); if (!wc || wc.isDestroyed()) return;
       const r = await wc.session.fetch(url, { headers: { Range: 'bytes=0-1023', Referer: wc.getURL() }, bypassCustomProtocolHandlers: true });
-      const t = (await r.text()).slice(0, 1024).replace(/^\uFEFF/, '').trimStart();
+      const t = (await readHead(r, 1024)).replace(/^\uFEFF/, '').trimStart();
       const kind = t.startsWith('#EXTM3U') ? 'hls' : /^(<\?xml[^>]*>\s*)?<MPD[\s>]/.test(t) ? 'dash' : '';
       if (!kind) return;
       this.sniff({ ...d, responseHeaders: { ...d.responseHeaders, 'content-type': [kind === 'hls' ? 'application/vnd.apple.mpegurl' : 'application/dash+xml'] } });
+    } catch {}
+  }
+
+  // 1.7.4 : lit une réponse JSON de lecteur (64 ko au plus, 15 par onglet) et signale les flux qu'elle annonce.
+  // Seules les valeurs des clés habituelles des lecteurs sont prises (pas toutes les adresses du texte).
+  async probeJson(d, url, h) {
+    const len = +(h['content-length'] || -1); if (len > 512 * 1024) return;
+    const n = (this._jprobes || (this._jprobes = new Map())).get(d.webContentsId) || 0;
+    if (n >= 15) return; this._jprobes.set(d.webContentsId, n + 1);
+    try {
+      const wc = webContents.fromId(d.webContentsId); if (!wc || wc.isDestroyed()) return;
+      const r = await wc.session.fetch(url, { headers: { Referer: wc.getURL() }, bypassCustomProtocolHandlers: true });
+      const t = await readHead(r, 65536);
+      const KEY = /"(?:file|src|source|url|hls|hlsUrl|hls_url|dash|dashUrl|manifest|manifestUrl|playlist|stream|streamUrl|videoUrl|video_url|mp4|contentUrl)"\s*:\s*"(https?:\\?\/\\?\/[^"]+)"/gi;
+      let m, k = 0;
+      while ((m = KEY.exec(t)) && k < 6) {
+        const found = m[1].replace(/\\\//g, '/').replace(/\\u0026/gi, '&');
+        let x; try { x = new URL(found); } catch { continue; }
+        const e = extOf(x.pathname), q = safeDecode(x.search);
+        const ct = e === 'm3u8' || /\.m3u8\b/i.test(q) ? 'application/vnd.apple.mpegurl' : e === 'mpd' || /\.mpd\b/i.test(q) ? 'application/dash+xml'
+          : MEDIA_EXT.video.split(' ').includes(e) ? 'video/' + (e === 'm4v' ? 'mp4' : e) : MEDIA_EXT.audio.split(' ').includes(e) ? 'audio/' + e : '';
+        if (!ct) continue;
+        k++;
+        this.sniff({ ...d, url: x.href, statusCode: 200, method: 'GET', resourceType: 'other', responseHeaders: { 'content-type': [ct] } });
+      }
     } catch {}
   }
 
@@ -906,6 +1021,11 @@ class WebBrowser {
   }
 
   attachWebview(wc) {
+    const firstProt = !wc._dryaeProt; wc._dryaeProt = true;
+    // 1.7.5 : protection de l'adresse IP : les appels vidéo des sites (WebRTC) ne révèlent pas l'adresse du réseau local
+    try { wc.setWebRTCIPHandlingPolicy(this.B().webrtcProtect !== false ? 'default_public_interface_only' : 'default'); } catch {}
+    // 1.7.5 : mode HTTPS uniquement : le site n'a pas de version sécurisée → page d'avertissement
+    if (firstProt) wc.on('did-navigate', (_e, url) => { const t = this.httpsTried.get(wc.id); if (t && /^https:/.test(url) && hostOf(t) === hostOf(url)) this.httpsTried.delete(wc.id); });
     wc.on('before-input-event', (ev, i) => {
       if (i.type !== 'keyDown') return;
       const k = String(i.key || '').toLowerCase(), c = i.control || i.meta;
@@ -977,7 +1097,7 @@ class WebBrowser {
     });
     // la liste des fichiers détectés n'est vidée que quand une nouvelle page s'affiche vraiment
     // (un clic sur un lien de téléchargement, .torrent par ex., ne change pas de page)
-    wc.on('did-navigate', () => { this.seenMedia.delete(wc.id); this._probes?.delete(wc.id); this.blockedCount.set(wc.id, 0); this.wc?.send('media-reset', { wcId: wc.id }); });
+    wc.on('did-navigate', () => { this.seenMedia.delete(wc.id); this._probes?.delete(wc.id); this._jprobes?.delete(wc.id); this._segs?.delete(wc.id); this.blockedCount.set(wc.id, 0); this.wc?.send('media-reset', { wcId: wc.id }); });
     wc.on('context-menu', (_e, p) => this.contextMenu(wc, p));
     wc.on('login', () => {});
     wc.once('destroyed', () => { this.loginTabs.delete(wc.id); this.cfPass.delete(wc.id); });
@@ -1409,10 +1529,15 @@ class WebBrowser {
   // ---------- pages internes : fonctions appelées par dryae://… ----------
   setupPages() {
     const P = pages.on;
+    // 1.7.5 (perso) : page verrouillée (mots de passe, historique) : Windows Hello ou code de secours
+    P('unlock', async (page, pin) => { const k = page === 'history' ? 'history' : 'passwords'; return this.lock.unlock(k, pin, TT('DrYAE veut ouvrir une page verrouillée')); });
+    P('lockInfo', () => { const L = this.lock.cfg(); return { pin: !!L.pin }; });
+    P('lockSetPin', pin => { const LK = require('./lock'); if (pin === '') { this.settings.set({ browser: { lock: { ...(this.B().lock || {}), pin: '' } } }); return this.cfg(); } if (!LK.pinOk(pin)) throw new Error(TT('Le code doit avoir de 4 à 12 chiffres')); this.settings.set({ browser: { lock: { ...(this.B().lock || {}), pin: LK.hashPin(pin) } } }); return this.cfg(); });
     P('cfg', () => this.cfg());
     P('theme', () => this.theme());
     // 1.7.2 : thèmes (page « Extensions et thèmes », panneau « Personnaliser » de la page d'accueil)
     P('themes', () => this.themesInfo());
+    P('themeMine', (base, accent) => { const ok = c => /^#[0-9a-f]{6}$/i.test(String(c || '')); if (!ok(base) || !ok(accent)) return false; const t = { ...(this.settings.get().theme || {}) }; t.mine = { base, accent }; t.custom = 'mine'; this.settings.set({ theme: t }); this._thl = null; this.sendTheme(); this.pushCfg(); return true; });
     P('themeSet', id => { const t = { ...(this.settings.get().theme || {}) }; t.custom = id && id !== 'default' ? String(id) : ''; this.settings.set({ theme: t }); this._thl = null; this.sendTheme(); this.pushCfg(); return true; });
     P('themeRemove', async id => { const x = this.themeList().find(a => a.id === id && a.kind === 'chrome'); if (!x) return false; if ((this.settings.get().theme || {}).custom === id) { const t = { ...(this.settings.get().theme || {}) }; t.custom = ''; this.settings.set({ theme: t }); } try { const ses = session.fromPartition(PART); const X = ses.extensions || ses; try { X.removeExtension(x.extId); } catch {} } catch {} await fsp.rm(path.join(this.extDir, x.extId), { recursive: true, force: true }).catch(() => {}); this._thl = null; this.sendTheme(); this.pushCfg(); return true; });
     P('a11y', () => this.main.a11y?.() || {});
@@ -1481,6 +1606,11 @@ class WebBrowser {
     });
     P('safeUpdate', () => SAFE.update(true));
     // « Continuer quand même » : le site est autorisé jusqu'à la fermeture de DrYAE
+    // 1.7.5 : « Continuer en http » depuis la page d'avertissement du mode HTTPS uniquement (jusqu'à la fermeture de DrYAE)
+    P('adAllowDel', (h, u) => { const m = { ...(this.B().adAllow || {}) }; m[h] = (m[h] || []).filter(x => x !== u); if (!m[h].length) delete m[h]; this.settings.data.browser.adAllow = m; this.settings.set({}); return this.cfg(); });
+    P('siteRuleDel', (k, h) => { if (!['siteJs', 'siteImg', 'siteSniff'].includes(k)) return this.cfg(); const m = { ...(this.B()[k] || {}) }; delete m[h]; this.settings.data.browser[k] = m; this.settings.set({}); this.pushCfg?.(); return this.cfg(); });
+    P('httpsAllow', url => { let h = ''; try { h = new URL(url).hostname; } catch {} if (h && /^http:/.test(url)) this.httpsFailed.add(h); return true; });
+    P('httpsAlways', url => { const h = hostOf(url); if (!h || !/^http:/.test(url)) return false; const s = new Set(this.B().httpsExcept || []); s.add(h); this.settings.set({ browser: { httpsExcept: [...s] } }); return true; });
     P('safeAllow', url => { const h = hostOf(url); if (h && /^https?:/.test(url)) { this.safeAllow.add(h); LOGW('sites dangereux', 'autorisé par l\'utilisateur : ' + h); } return true; });
     P('open', (url, o = {}) => {
       if (typeof url !== 'string' || !/^(https?|dryae|chrome-extension):/i.test(url)) return;
@@ -1492,7 +1622,7 @@ class WebBrowser {
     P('openManager', () => { const x = this.extraOf(this._activeUi); if (x) return this.extraShow(x, false); this.main.showMain(); });
     P('setBrowser', patch => { this.settings.set({ browser: patch }); if (patch && 'adblock' in patch) { this.settings.set({ browser: { modules: { adblock: { enabled: !!patch.adblock } } } }); } return this.cfg(); });
     P('showShortcuts', () => this.wc?.send('show-shortcuts'));
-    P('setRoot', patch => { const ok = ['restoreSession', 'theme', 'lang', 'a11y', 'autoUpdateCheck', 'torrent', 'security']; const p = {}; for (const k of ok) if (k in (patch || {})) p[k] = patch[k]; this.settings.set(p); if (p.lang) this.main.setLang?.(p.lang); return this.cfg(); });
+    P('setRoot', patch => { const ok = ['restoreSession', 'theme', 'lang', 'a11y', 'autoUpdateCheck', 'torrent', 'security', 'recorder', 'power', 'autoClean']; const p = {}; for (const k of ok) if (k in (patch || {})) p[k] = patch[k]; this.settings.set(p); if (p.lang) this.main.setLang?.(p.lang); return this.cfg(); });
     P('resetBrowser', () => { const def = this.settings.def.browser; const keep = { modules: this.B().modules, filterLists: this.B().filterLists, customFilters: this.B().customFilters }; this.settings.set({ browser: { ...JSON.parse(JSON.stringify(def)), ...keep } }); return this.cfg(); });
     P('about', () => ({ version: app.getVersion(), chrome: process.versions.chrome, electron: process.versions.electron, update: this.main.updateInfo?.() }));
     // 1.7.0 : nombre de téléchargements de DrYAE, compté par GitHub (rien sur l'utilisateur n'est envoyé) ; gardé un jour
@@ -1785,6 +1915,8 @@ class WebBrowser {
       ytCache.set(k, { t: Date.now(), p }); if (ytCache.size > 40) ytCache.delete(ytCache.keys().next().value);
       return p;
     };
+    // 1.7.4 : derniers morceaux de vidéo reçus par un onglet (pour trouver la vidéo en cours de lecture)
+    ipcMain.handle('br:lastSegs', (_e, wcId) => (this._segs?.get(wcId) || []).filter(x => Date.now() - x.t < 20000).map(x => x.url));
     ipcMain.handle('br:ytInspect', (_e, url, page) => {
       // 1.7.2 : diaporama TikTok : ouvert dans la fenêtre d'ajout du gestionnaire, où l'on coche les images
       const TP = require('./tiktok-photos'), tp = [page, url].find(u => typeof u === 'string' && TP.isTikTokPhoto(u));
@@ -1820,6 +1952,37 @@ class WebBrowser {
     ipcMain.handle('br:hlsConvert', (_e, v) => { if (typeof v === 'boolean') this.settings.set({ hls: { convert: v } }); return !!this.settings.get().hls.convert; });
     ipcMain.handle('br:setRestore', (_e, v) => { this.settings.set({ restoreSession: !!v }); return !!v; });
     ipcMain.handle('br:openSettingsMain', (_e, sec) => this.main.openSettings?.(sec));
+    // 1.7.5 : « Ressources de la page » : ce que l'onglet a chargé (et ce qui a été bloqué)
+    // 1.7.5 : mode HTTPS uniquement : la page sécurisée n'a pas pu s'ouvrir → avertissement (demandé par l'onglet avant
+    // d'afficher sa propre page d'erreur). -105 : adresse introuvable, -106 : pas d'internet (http ne marcherait pas non plus)
+    ipcMain.handle('br:httpsFallback', (_e, wcId, url, code) => {
+      const http = this.httpsTried.get(wcId); if (!http || code === -3 || code === -105 || code === -106 || !/^https:/i.test(url || '') || hostOf(http) !== hostOf(url)) return false;
+      this.httpsTried.delete(wcId);
+      const wc = webContents.fromId(wcId); if (!wc || wc.isDestroyed()) return false;
+      wc.loadURL('dryae://https/?u=' + encodeURIComponent(http)).catch(() => {});
+      return true;
+    });
+    ipcMain.handle('br:resources', (_e, wcId) => (this.res.get(wcId) || []).slice(-2000));
+    // 1.7.5 : liens du site sur 1 à 3 niveaux (pages du même site lues sans être affichées, au plus 80)
+    ipcMain.handle('br:grabDeep', async (_e, { wcId, page, level, sameSite, filesSameSite, maxPages, incognito }) => {
+      const wc = webContents.fromId(wcId); if (!/^https?:/.test(page || '')) return { links: [], pages: 0 };
+      const ses = session.fromPartition(incognito ? PART_PRIV : PART);
+      let first = null; try { if (wc && !wc.isDestroyed()) first = await wc.executeJavaScript('document.documentElement.outerHTML'); } catch {}
+      const job = (this._grabJob = { stop: false });
+      const fetchPage = async u => {
+        this.ownFetch = this.ownFetch || new Set(); this.ownFetch.add(u);
+        try {
+          const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 15000);
+          const r = await ses.fetch(u, { headers: { Referer: page }, signal: ac.signal, bypassCustomProtocolHandlers: true }); clearTimeout(t);
+          if (!r.ok || !/html|xml/i.test(r.headers.get('content-type') || '')) return null;
+          const len = +(r.headers.get('content-length') || 0); if (len > 5e6) return null;
+          return (await r.text()).slice(0, 3e6);
+        } finally { this.ownFetch.delete(u); }
+      };
+      const r = await GRAB.crawl(fetchPage, page, { level, sameSite, filesSameSite, maxPages, firstHtml: first, stop: () => job.stop, progress: (n, m) => this.wc?.send('grab-progress', { n, m }) });
+      return r;
+    });
+    ipcMain.handle('br:grabStop', () => { if (this._grabJob) this._grabJob.stop = true; return true; });
     ipcMain.handle('br:sizes', async (_e, { urls, page, incognito }) => {
       const ses = session.fromPartition(incognito ? PART_PRIV : PART);
       const cookie = urls[0] ? await this.cookieHeader(ses, urls[0]) : '';
@@ -1857,14 +2020,16 @@ class WebBrowser {
       if (kind === 'ytdl') { this.wc?.send('quick-video', { page: url, wcId }); return; }
       return this.quickFile({ url, name, page, kind, allowPage, incognito, headers: { Cookie: cookie, 'User-Agent': this.ua(), Referer: page } });
     });
-    ipcMain.handle('br:downloadMany', async (_e, { urls, page, incognito, dupAction }) => {
+    ipcMain.handle('br:downloadMany', async (_e, { urls, page, incognito, dupAction, names }) => {
       const ses = session.fromPartition(incognito ? PART_PRIV : PART);
       const cookie = urls[0] ? await this.cookieHeader(ses, urls[0]) : '';
       const MG = this.main.manager; let added = 0; const dups = [];
       for (const url of urls) {
         if (/^magnet:/i.test(url)) { this.onTorrent(url, {}); continue; }
         if (!/^https?:/i.test(url)) continue;
-        const r = MG.add({ type: /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'http', url, pageUrl: page, pageTitle: this.pageTitle(page), headers: { Cookie: cookie, 'User-Agent': this.ua(), Referer: page }, dupAction });
+        // 1.7.5 (perso) : nom choisi d'après le texte du lien (option de « Liens et ressources »)
+        const name = names && names[url] ? GRAB.nameFromText(names[url], url) : null;
+        const r = MG.add({ type: /\.m3u8(\?|$)/i.test(url) ? 'hls' : 'http', url, pageUrl: page || '', pageTitle: page ? this.pageTitle(page) : '', headers: { Cookie: cookie, 'User-Agent': this.ua(), ...(page ? { Referer: page } : {}) }, dupAction, ...(name ? { name } : {}) });
         if (r && r.duplicate) dups.push({ url, name: r.duplicate.name }); else if (r) added++;
       }
       return { added, dups };
@@ -2092,7 +2257,7 @@ class WebBrowser {
       const f = e.senderFrame; let host = docHost(f?.url);
       const B = this.B();
       const T = global.DRYAE_T || (s => s);
-      const keys = ['Gardé dans Signalements (menu ☰) : vous pourrez l\'envoyer quand vous voudrez', 'Traduction des pages… {0}/{1}', 'Télécharger cette vidéo', 'Masquer', 'Remplir avec mon profil', 'mon profil', '(sans identifiant)', '— mot de passe enregistré', 'Suggérer un mot de passe fort', 'Utiliser ce mot de passe', 'Carte enregistrée', 'Remplir avec la carte', 'Image dans l\'image', 'Masquer le bouton sur ce site', 'Placer le bouton à gauche', 'Placer le bouton à droite', 'Traduire', 'Copier', 'Écouter', 'Fermer', 'Traduction…', 'Traduit de {0}', 'Afficher l\'original', 'Masquer les traductions', 'Arrêter', 'Lecture des images…', '{0} bulle(s) traduite(s)', 'Aucun texte trouvé dans cette image', 'Cliquez sur un élément à masquer. Molette ou ↑ ↓ : agrandir / réduire. Échap : annuler.', 'Masquer cet élément', 'Annuler', 'Traduction impossible : {0}', 'Adresse', 'Cliquez à côté pour rallumer', 'Traducteur de scans', 'Texte d\'origine', 'Échap pour rallumer', 'Aucune vidéo sur cette page', 'Pas de sous-titres pour cette vidéo pour l\'instant', 'Le son de cette vidéo ne peut pas être lu par DrYAE (protégé par le site)', 'Modèle de reconnaissance de la voix : téléchargement impossible ({0})', 'Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %', 'Boucle activée', 'Boucle désactivée', 'Sans filtre', 'Opacité gardée : {0} %', 'Protection des yeux activée', 'Protection des yeux désactivée', 'Aucune image à traduire sur cette page', 'Afficher la traduction', 'Original / traduction', 'Comparer', 'Relire cette image', 'Copier le texte traduit', 'Retirer la traduction', 'Dessinez un rectangle autour du texte à traduire. Échap : annuler.', 'Traduire la zone', 'Compte enregistré', 'Garder cette image pour l\'améliorer', 'Enregistre l\'image dans un dossier de votre PC (rien n\'est envoyé)', 'Image gardée dans {0}', 'Image non disponible : relisez la page puis réessayez', 'Votre note sur ce passage…', 'Retirer le surlignage', 'Enregistrer', 'Mode présentation : maintenez Alt et bougez la souris pour montrer un passage. Échap pour quitter.', 'Texte lu', 'Traduction', 'Affiche le texte lu dans les bulles : sélectionnez un mot pour le corriger ou l\'ajouter au lexique', 'Sélectionnez un mot du texte lu : corriger, ajouter au lexique, ne jamais traduire', 'Ne jamais traduire', 'Corriger la bulle', 'Toujours traduire par', 'Ajouter au lexique', 'Retraduire', 'Mot d\'origine', 'C\'est la traduction : cliquez sur la bulle (ou « Texte lu ») pour sélectionner le texte d\'origine.', 'Voir le texte lu', 'Ne sera jamais traduit', 'Ajouté au lexique', 'Clic : original / traduction · clic droit : corriger', 'Ce mot ou ce nom ne sera plus jamais traduit', 'Ces images ne peuvent pas être recopiées (elles viennent d\'un autre site)', 'Couleurs', 'Enregistrement des pages…', 'Enregistré : {0} ({1} pages, dont {2} traduites)', 'Fermer le mode lecture (Échap)', 'IA : clé refusée, traduction habituelle', 'IA : limite gratuite du jour atteinte, traduction habituelle', 'IA : trop de pages d\'un coup, traduction habituelle pour cette page', 'IA indisponible pour cette page, traduction habituelle', 'Largeur', 'Lecture à voix haute', 'Lire à voix haute', 'Mode lecture', 'Mot ou nom à ne jamais traduire', 'Pas d\'article à afficher sur cette page', 'Pause', 'Plus lent', 'Plus rapide', 'Police', 'Rien à lire sur cette page', 'Texte plus grand', 'Texte plus petit', 'Traduction des images en cours : enregistrez quand la page est traduite', 'Traduction en cours (cela peut prendre quelques secondes)…', 'délai dépassé, image passée', '{0} image(s) impossibles à recopier', '« {0} » ne sera plus jamais traduit'];
+      const keys = ['Gardé dans Signalements (menu ☰) : vous pourrez l\'envoyer quand vous voudrez', 'Traduction des pages… {0}/{1}', 'Télécharger cette vidéo', 'Masquer', 'Remplir avec mon profil', 'mon profil', '(sans identifiant)', '— mot de passe enregistré', 'Suggérer un mot de passe fort', 'Utiliser ce mot de passe', 'Carte enregistrée', 'Remplir avec la carte', 'Image dans l\'image', 'Masquer le bouton sur ce site', 'Placer le bouton à gauche', 'Placer le bouton à droite', 'Traduire', 'Copier', 'Écouter', 'Fermer', 'Traduction…', 'Traduit de {0}', 'Afficher l\'original', 'Masquer les traductions', 'Arrêter', 'Lecture des images…', '{0} bulle(s) traduite(s)', 'Aucun texte trouvé dans cette image', 'Cliquez sur un élément à masquer. Molette ou ↑ ↓ : agrandir / réduire. Échap : annuler.', 'Masquer cet élément', 'Annuler', 'Traduction impossible : {0}', 'Adresse', 'Cliquez à côté pour rallumer', 'Traducteur de scans', 'Texte d\'origine', 'Échap pour rallumer', 'Aucune vidéo sur cette page', 'Pas de sous-titres pour cette vidéo pour l\'instant', 'Le son de cette vidéo ne peut pas être lu par DrYAE (protégé par le site)', 'Modèle de reconnaissance de la voix : téléchargement impossible ({0})', 'Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %', 'Boucle activée', 'Boucle désactivée', 'Sans filtre', 'Opacité gardée : {0} %', 'Protection des yeux activée', 'Protection des yeux désactivée', 'Aucune image à traduire sur cette page', 'Afficher la traduction', 'Original / traduction', 'Comparer', 'Relire cette image', 'Copier le texte traduit', 'Retirer la traduction', 'Dessinez un rectangle autour du texte à traduire. Échap : annuler.', 'Traduire la zone', 'Compte enregistré', 'Garder cette image pour l\'améliorer', 'Enregistre l\'image dans un dossier de votre PC (rien n\'est envoyé)', 'Image gardée dans {0}', 'Image non disponible : relisez la page puis réessayez', 'Votre note sur ce passage…', 'Retirer le surlignage', 'Enregistrer', 'Mode présentation : maintenez Alt et bougez la souris pour montrer un passage. Échap pour quitter.', 'Texte lu', 'Traduction', 'Affiche le texte lu dans les bulles : sélectionnez un mot pour le corriger ou l\'ajouter au lexique', 'Sélectionnez un mot du texte lu : corriger, ajouter au lexique, ne jamais traduire', 'Ne jamais traduire', 'Corriger la bulle', 'Toujours traduire par', 'Ajouter au lexique', 'Retraduire', 'Mot d\'origine', 'C\'est la traduction : cliquez sur la bulle (ou « Texte lu ») pour sélectionner le texte d\'origine.', 'Voir le texte lu', 'Ne sera jamais traduit', 'Ajouté au lexique', 'Clic : original / traduction · clic droit : corriger', 'Ce mot ou ce nom ne sera plus jamais traduit', 'Ces images ne peuvent pas être recopiées (elles viennent d\'un autre site)', 'Couleurs', 'Enregistrement des pages…', 'Enregistré : {0} ({1} pages, dont {2} traduites)', 'Fermer le mode lecture (Échap)', 'IA : clé refusée, traduction habituelle', 'IA : limite gratuite du jour atteinte, traduction habituelle', 'IA : trop de pages d\'un coup, traduction habituelle pour cette page', 'IA indisponible pour cette page, traduction habituelle', 'Largeur', 'Lecture à voix haute', 'Lire à voix haute', 'Mode lecture', 'Mot ou nom à ne jamais traduire', 'Pas d\'article à afficher sur cette page', 'Pause', 'Plus lent', 'Plus rapide', 'Police', 'Rien à lire sur cette page', 'Texte plus grand', 'Texte plus petit', 'Traduction des images en cours : enregistrez quand la page est traduite', 'Traduction en cours (cela peut prendre quelques secondes)…', 'délai dépassé, image passée', '{0} image(s) impossibles à recopier', '« {0} » ne sera plus jamais traduit', 'Arrêter et enregistrer', 'Enregistrement de la vidéo… {0} / {1}', 'laisse-la jouer jusqu\'au bout', 'Vidéo protégée (DRM) : elle ne peut pas être enregistrée.', 'Cette vidéo ne peut pas être enregistrée : recharge la page puis réessaie.', 'Enregistrement annulé.', 'Enregistrement terminé : la vidéo est assemblée dans DrYAE.', 'Aucune vidéo trouvée sur la page.', 'Enregistrement impossible (réglage désactivé).'];
       const pip = B.pip || {};
       const isInt = pages.isPageUrl(f?.url) && !/^dryae:\/\/bd\//.test(f?.url || ''); // lecteur de BD : page « normale » (traducteur de scans)
       // 1.7.1 : lecteur PDF de DrYAE : lumières tamisées, protection des yeux et mode nuit seulement (fichiers de l'ordinateur, même sans connexion)
@@ -2111,7 +2276,8 @@ class WebBrowser {
       e.returnValue = {
         pt: Object.fromEntries(keys.map(k => [k, T(k)])),
         internal: isInt, lang: this.settings.get().lang,
-        capture: this.modOn('capture') && !isInt,
+        capture: this.modOn('capture') && !isInt, captureSubtitles: !!B.captureSubtitles,
+        recorder: !isInt && !!(this.settings.get().recorder || {}).enabled, recorderSpeed: +(this.settings.get().recorder || {}).speed || 4,
         pip: this.modOn('pip') && !isInt && !(pip.hidden || []).includes(host) ? { side: pip.side || 'left' } : null,
         translate: this.modOn('translate') && !isInt ? (() => { const t = B.translate || {}; return { selection: t.selection || 'button', off: (t.offSites || []).includes(host), hideSame: t.hideSame !== false, delay: Math.max(0, Math.min(3000, +t.delay || 0)), target: target(), second: t.second || '', pageAuto: (t.autoSites || []).includes(host) }; })() : null,
         lights: this.modOn('lights') && !isInt ? (() => { const l = B.lights || {}; return { ...l, global: !!this.lightsGlobal, night: (l.nightHosts || []).includes(host) || this.nightBySchedule(host), nightOff: (l.nightExcept || []).includes(host) }; })() : null,
@@ -2189,9 +2355,39 @@ class WebBrowser {
     });
     // « Lumières éteintes » pour toute l'application (tous les onglets, nouvelles pages) jusqu'à ce qu'on rallume
     ipcMain.handle('br:permReply', (_e, id, allow, remember) => { this.permWaiters?.get(id)?.(allow, remember); });
-    ipcMain.handle('br:sitePerms', (_e, host) => ({ host, perms: Object.fromEntries(PERM_KINDS.map(k => [k, k === 'popups' ? ((this.B().popupsAllowed || []).includes(host) ? 'allow' : this.B().blockPopups ? 'block' : 'allow') : this.permOf(host, k)])), cookieRefuse: !(this.B().cookieRefuseOff || []).includes(host) }));
+    // 1.7.5 (perso) : certificat d'un site : celui vu par Chromium, sinon lu directement (gardé 1 h)
+    this.certOf = async host => {
+      const c = this.certs.get(host); if (c && (c.ok === false || !c._t || Date.now() - c._t < 3600e3)) return c;
+      if (!host || PROT.isLocal(host)) return null;
+      const p = await PROT.probeCert(host).catch(() => null); if (p) { p._t = Date.now(); this.certs.set(host, p); }
+      return p || c || null;
+    };
+    // 1.7.5 (perso) : « Autoriser cet élément sur ce site » (au lieu de couper tout le bloqueur)
+    ipcMain.handle('br:adAllow', (_e, host, url, on = true) => {
+      const h = String(host || '').replace(/^www\./, ''); const u = PROT.stripQ(url); if (!h || !/^https?:/.test(u)) return false;
+      const m = { ...(this.B().adAllow || {}) }; const L = new Set(m[h] || []); on ? L.add(u) : L.delete(u);
+      if (L.size) m[h] = [...L]; else delete m[h]; this.settings.data.browser.adAllow = m; this.settings.set({}); return true;
+    });
+    // 1.7.5 (perso) : onglets privés verrouillés (barre du navigateur)
+    ipcMain.handle('br:lockState', () => { const L = this.lock.cfg(); return { on: !!L.on, private: this.lock.locked('private'), passwords: this.lock.locked('passwords'), history: this.lock.locked('history') }; });
+    ipcMain.handle('br:lockTouch', (_e, kind) => { if (kind === 'private' && !this.lock.at.private) this.lock.touch('private'); return true; });
+    // 1.7.5 (perso) : déverrouillage depuis le navigateur (onglets privés, et aussi mots de passe / historique du panneau latéral)
+    ipcMain.handle('br:unlock', (_e, kind, pin) => { const k = ['private', 'passwords', 'history'].includes(kind) ? kind : 'passwords'; return this.lock.unlock(k, pin, TT('DrYAE veut afficher les onglets privés')); });
+    if (!this._lockTimer) {
+      const relock = () => { this.wc?.send('lock-changed'); try { this.uiAll?.().forEach(w => w !== this.wc && w.send('lock-changed')); } catch {}
+        for (const wc of webContents.getAllWebContents()) { try { if (!wc.isDestroyed() && /^dryae:\/\/(passwords|history)/.test(wc.getURL())) wc.reload(); } catch {} } };
+      this._lockTimer = setInterval(() => { let idle = 0; try { idle = require('electron').powerMonitor.getSystemIdleTime(); } catch {} if (this.lock.idle(idle)) relock(); }, 20e3); this._lockTimer.unref?.();
+      try { require('electron').powerMonitor.on('lock-screen', () => { if (this.lock.cfg().on) { this.lock.relock(); relock(); } }); } catch {}
+    }
+    ipcMain.handle('br:certBadge', async (_e, host) => PROT.certBadge(await this.certOf(host)));
+    ipcMain.handle('br:sitePerms', async (_e, host) => ({ host, cert: await this.certOf(host), perms: Object.fromEntries(PERM_KINDS.map(k => [k, k === 'popups' ? ((this.B().popupsAllowed || []).includes(host) ? 'allow' : this.B().blockPopups ? 'block' : 'allow') : this.permOf(host, k)])), cookieRefuse: !(this.B().cookieRefuseOff || []).includes(host), js: PROT.siteRule(this.B().siteJs, host) || 'allow', images: PROT.siteRule(this.B().siteImg, host) || 'allow', httpsOnly: !!this.B().httpsOnly, sniff: (this.B().siteSniff || {})[String(host).replace(/^www\./, '')] || '', tpcOn: !!this.B().blockThirdPartyCookies, tpcAllowed: (this.B().tpcAllow || []).includes(String(host).replace(/^www\./, '')) }));
     ipcMain.handle('br:setSitePerm', (_e, host, kind, v) => {
       if (kind === 'popups') { const s = new Set(this.B().popupsAllowed || []); v === 'allow' ? s.add(host) : s.delete(host); this.settings.set({ browser: { popupsAllowed: [...s] } }); return true; }
+      // 1.7.5 : JavaScript et images, site par site
+      if (kind === 'js' || kind === 'images') { const key = kind === 'js' ? 'siteJs' : 'siteImg'; const m = { ...(this.B()[key] || {}) }; const h = String(host).replace(/^www\./, ''); if (v === 'block') m[h] = 'block'; else delete m[h]; this.settings.data.browser[key] = m; this.settings.set({}); /* remplacement entier : set() fusionne et ne retirerait pas un site */ return true; }
+      // 1.7.5 (perso) : types de fichiers à détecter sur ce site ; cookies des autres sites autorisés sur ce site
+      if (kind === 'sniff') { const m = { ...(this.B().siteSniff || {}) }; const h = String(host).replace(/^www\./, ''); const t = String(v || '').toLowerCase().split(/[,\s.;]+/).filter(x => /^[a-z0-9]{1,8}$/.test(x)).join(','); if (t) m[h] = t; else delete m[h]; this.settings.data.browser.siteSniff = m; this.settings.set({}); return t; }
+      if (kind === 'tpc') { const h = String(host).replace(/^www\./, ''); const s = new Set(this.B().tpcAllow || []); v ? s.add(h) : s.delete(h); this.settings.data.browser.tpcAllow = [...s]; this.settings.set({}); return true; }
       if (kind === 'cookieRefuse') { const s = new Set(this.B().cookieRefuseOff || []); v ? s.delete(host) : s.add(host); this.settings.set({ browser: { cookieRefuseOff: [...s] } }); return true; }
       this.setPerm(host, kind, v); return true;
     });

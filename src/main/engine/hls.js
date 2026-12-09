@@ -36,7 +36,8 @@ function parseMaster(text, base) {
 function parseMedia(text, base) {
   const lines = text.split(/\r?\n/);
   const segs = [];
-  let key = null, map = null, seq = 0, dur = 0, total = 0;
+  let key = null, map = null, seq = 0, dur = 0, total = 0, br = null;
+  const nextOff = new Map(); // 1.7.4 : #EXT-X-BYTERANGE sans « @début » : suite du morceau précédent du même fichier
   for (const raw of lines) {
     const l = raw.trim();
     if (!l) continue;
@@ -47,8 +48,17 @@ function parseMedia(text, base) {
     } else if (l.startsWith('#EXT-X-MAP:')) {
       const a = attrs(l.slice(11)); map = { url: new URL(a.URI, base).href, range: a.BYTERANGE || null };
     } else if (l.startsWith('#EXTINF:')) dur = parseFloat(l.slice(8)) || 0;
+    // 1.7.4 : segments qui sont des morceaux d'un seul fichier (longueur[@début])
+    else if (l.startsWith('#EXT-X-BYTERANGE:')) br = l.slice(17).trim();
     else if (!l.startsWith('#')) {
-      segs.push({ url: new URL(l, base).href, key, seq: seq + segs.length, dur });
+      const url = new URL(l, base).href;
+      let range = null;
+      if (br) {
+        const [len, off] = br.split('@'); const start = off !== undefined ? +off : (nextOff.get(url) || 0);
+        if (+len > 0) { range = { start, end: start + +len - 1 }; nextOff.set(url, start + +len); }
+        br = null;
+      }
+      segs.push({ url, key, seq: seq + segs.length, dur, range });
       total += dur; dur = 0;
     }
   }
@@ -147,7 +157,7 @@ class HlsDownload extends Item {
 
   async fetchSeg(t, i, ac) {
     const seg = t.segs[i];
-    const res = await this.ctx.fetch(seg.url, { headers: this.ctx.buildHeaders(this, {}), signal: ac.signal });
+    const res = await this.ctx.fetch(seg.url, { headers: this.ctx.buildHeaders(this, seg.range ? { Range: `bytes=${seg.range.start}-${seg.range.end}` } : {}), signal: ac.signal });
     if (!res.ok) throw Object.assign(new Error(`Segment ${i + 1} : erreur ${res.status}`), { code: 'http' + res.status });
     const chunks = []; let n = 0;
     const reader = res.body.getReader();
@@ -155,11 +165,13 @@ class HlsDownload extends Item {
       const { done, value } = await reader.read();
       if (done) break;
       chunks.push(Buffer.from(value)); n += value.byteLength; t.bytes += value.byteLength;
-      const w1 = this.ctx.limiter.take(value.byteLength), w2 = this.limiter.take(value.byteLength);
-      if (w1) await w1; if (w2) await w2;
+      const w1 = this.ctx.limiter.take(value.byteLength), w2 = this.limiter.take(value.byteLength), w3 = this.ctx.siteLimiter?.(this.host)?.take(value.byteLength);
+      if (w1) await w1; if (w2) await w2; if (w3) await w3;
       if (this.status !== 'running') throw Object.assign(new Error('stop'), { name: 'AbortError' });
     }
     let buf = Buffer.concat(chunks, n);
+    // serveur qui ignore « Range » et renvoie tout le fichier : on garde seulement le morceau demandé
+    if (seg.range && res.status === 200 && buf.length > seg.range.end) buf = buf.subarray(seg.range.start, seg.range.end + 1);
     if (seg.key && seg.key.method === 'AES-128') {
       const key = await this.keyFor(seg.key, ac);
       let iv;

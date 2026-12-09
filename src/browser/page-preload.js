@@ -145,6 +145,162 @@ function pageFeatures() {
     }
     return best;
   };
+  // ---------- 3c. 1.7.4 : « Enregistrer la vidéo pendant sa lecture » (réglage avancé, désactivé par défaut) ----------
+  // Pour les lecteurs qui n'exposent aucun fichier (vidéo « blob: »). Le lecteur de la page reçoit des morceaux de
+  // vidéo et d'audio ; pendant l'enregistrement, DrYAE en garde une copie et les assemble à la fin. Une vidéo
+  // protégée (DRM) n'est jamais enregistrée : ses morceaux sont chiffrés et DrYAE s'arrête tout de suite.
+  if (CFG.recorder) {
+    const TOKEN = '__dyr' + Math.random().toString(36).slice(2);
+    const hook = tk => {
+      if (window.__dyRecHook) return; window.__dyRecHook = 1;
+      const MS = window.MediaSource || window.ManagedMediaSource; if (!MS || !window.SourceBuffer) return;
+      const msOf = new Map(), co = URL.createObjectURL;
+      URL.createObjectURL = function (o) { const u = co.apply(this, arguments); try { if (o instanceof MS) msOf.set(u, o); } catch {} return u; };
+      const add = MS.prototype.addSourceBuffer; let n = 0;
+      MS.prototype.addSourceBuffer = function (mime) { const sb = add.apply(this, arguments); try { sb.__dy = { id: ++n, mime: String(mime || ''), ms: this, init: null }; (this.__dySbs || (this.__dySbs = [])).push(sb); if (this.__dyRec) post('init', sb); } catch {} return sb; };
+      const send = (sb, u8, init) => { const c = u8.slice(); window.postMessage({ [tk]: 'chunk', sb: sb.__dy.id, mime: sb.__dy.mime, init: !!init, data: c.buffer }, '*', [c.buffer]); };
+      const post = (k, sb) => { if (sb.__dy.init) send(sb, sb.__dy.init, true); };
+      const app = SourceBuffer.prototype.appendBuffer;
+      SourceBuffer.prototype.appendBuffer = function (d) {
+        try { const m = this.__dy; if (m) { const u8 = d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength); if (!m.init && u8.byteLength < 4e6) m.init = u8.slice(); if (m.ms.__dyRec) send(this, u8); } } catch {}
+        return app.apply(this, arguments);
+      };
+      let cur = null, tick = null;
+      const say = o => window.postMessage({ [tk]: 'state', ...o }, '*');
+      const stop = why => { if (!cur) return; cur.ms.__dyRec = false; clearInterval(tick); cur.v.removeEventListener('ended', cur.end); try { cur.v.playbackRate = cur.rate; cur.v.muted = cur.muted; } catch {} cur = null; say({ state: why || 'stopped' }); };
+      window.addEventListener('message', e => {
+        if (e.source !== window || !e.data || e.data[tk] !== 'cmd') return;
+        if (e.data.op === 'stop') return stop(e.data.cancel ? 'cancel' : 'stopped');
+        const v = document.querySelector('video[data-dryae-rec]'); if (v) v.removeAttribute('data-dryae-rec');
+        if (!v) return say({ state: 'novideo' });
+        if (v.mediaKeys) return say({ state: 'drm' });
+        const ms = msOf.get(v.src || v.currentSrc || '');
+        if (!ms || !ms.__dySbs) return say({ state: 'nomse' });
+        // 1.7.4 : lecture accélérée (×4 par défaut) et sans le son pendant l'enregistrement : 4 fois moins d'attente.
+        // Le son est quand même enregistré (ce sont les morceaux reçus qui sont copiés, pas ce qu'on entend).
+        const speed = Math.min(16, Math.max(1, +e.data.speed || 4));
+        cur = { v, ms, end: () => stop('ended'), rate: v.playbackRate || 1, muted: v.muted, speed };
+        ms.__dyRec = true;
+        for (const sb of ms.__dySbs) post('init', sb);
+        // on vide ce que le lecteur a déjà en mémoire et on repart du début : il redemande tous les morceaux
+        try { for (const sb of ms.__dySbs) if (!sb.updating && sb.buffered.length) sb.remove(0, isFinite(ms.duration) ? ms.duration : 1e9); } catch {}
+        setTimeout(() => { try { v.muted = true; v.currentTime = 0; v.playbackRate = speed; v.play().catch(() => {}); } catch {} }, 150);
+        v.addEventListener('ended', cur.end);
+        tick = setInterval(() => { if (cur) { if (cur.v.mediaKeys) return stop('drm'); try { if (cur.v.playbackRate !== cur.speed) cur.v.playbackRate = cur.speed; if (cur.v.paused && !cur.v.ended && cur.v.readyState > 2) cur.v.play().catch(() => {}); } catch {} say({ state: 'rec', t: cur.v.currentTime || 0, d: isFinite(cur.v.duration) ? cur.v.duration : 0, x: cur.speed }); } }, 1000);
+        say({ state: 'rec', t: 0, d: isFinite(v.duration) ? v.duration : 0 });
+      });
+    };
+    try { contextBridge.executeInMainWorld({ func: hook, args: [TOKEN] }); } catch { try { webFrame.executeJavaScript(`(${hook})(${JSON.stringify(TOKEN)})`); } catch {} }
+    if (TOP) {
+      let recId = null, box = null, startAt = 0;
+      const fmtT = x => { x = Math.max(0, Math.round(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+      const ui = (txt, done) => {
+        if (!box) {
+          const h = document.createElement('div'); h.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647';
+          const r = h.attachShadow({ mode: 'closed' });
+          r.innerHTML = `<style>.b{font:600 13px system-ui,sans-serif;background:#1d1f27;color:#fff;border:1px solid #c62828;border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #0007}.dot{width:10px;height:10px;border-radius:50%;background:#e53935;animation:p 1s infinite}@keyframes p{50%{opacity:.3}}button{font:inherit;border:0;border-radius:7px;padding:5px 10px;cursor:pointer}.s{background:#e53935;color:#fff}.c{background:#3a3d48;color:#ddd}</style><div class="b"><span class="dot"></span><span class="t"></span><button class="s">${esc(pt('Arrêter et enregistrer'))}</button><button class="c">${esc(pt('Annuler'))}</button></div>`;
+          r.querySelector('.s').onclick = () => window.postMessage({ [TOKEN]: 'cmd', op: 'stop' }, '*');
+          r.querySelector('.c').onclick = () => window.postMessage({ [TOKEN]: 'cmd', op: 'stop', cancel: true }, '*');
+          (document.body || document.documentElement).appendChild(h); box = { h, t: r.querySelector('.t'), btns: r.querySelectorAll('button') };
+        }
+        box.t.textContent = txt; box.btns.forEach(b => { b.style.display = done ? 'none' : ''; });
+        if (done) setTimeout(() => { box?.h.remove(); box = null; }, 4000);
+      };
+      addEventListener('message', e => {
+        if (e.source !== window || !e.data || !e.data[TOKEN]) return;
+        const m = e.data;
+        if (m[TOKEN] === 'chunk' && recId && m.data instanceof ArrayBuffer) ipcRenderer.send('rec:chunk', recId, m.sb, String(m.mime).slice(0, 120), new Uint8Array(m.data), !!m.init);
+        else if (m[TOKEN] === 'state') {
+          if (m.state === 'rec') return ui(ptf('Enregistrement de la vidéo… {0} / {1}', fmtT(m.t), m.d ? fmtT(m.d) : '?') + (m.x > 1 ? ' (×' + m.x + ')' : '') + ' — ' + pt('laisse-la jouer jusqu\'au bout'));
+          const id = recId; recId = null;
+          if (m.state === 'drm') { if (id) ipcRenderer.send('rec:end', id, { cancel: true }); return ui(pt('Vidéo protégée (DRM) : elle ne peut pas être enregistrée.'), true); }
+          if (m.state === 'novideo' || m.state === 'nomse') { if (id) ipcRenderer.send('rec:end', id, { cancel: true }); return ui(pt('Cette vidéo ne peut pas être enregistrée : recharge la page puis réessaie.'), true); }
+          if (!id) return;
+          ipcRenderer.send('rec:end', id, { cancel: m.state === 'cancel', title: document.title, page: location.href, secs: (Date.now() - startAt) / 1000 });
+          ui(m.state === 'cancel' ? pt('Enregistrement annulé.') : pt('Enregistrement terminé : la vidéo est assemblée dans DrYAE.'), true);
+        }
+      });
+      ipcRenderer.on('dryae-cmd', async (_e, c = {}) => {
+        if (c.cmd !== 'rec-start' || recId) return;
+        const v = (window.__dyLastVideo && window.__dyLastVideo.isConnected ? window.__dyLastVideo : null) || pickVideo(120);
+        if (!v) return ui(pt('Aucune vidéo trouvée sur la page.'), true);
+        recId = await ipcRenderer.invoke('rec:begin').catch(() => null);
+        if (!recId) return ui(pt('Enregistrement impossible (réglage désactivé).'), true);
+        startAt = Date.now();
+        v.setAttribute('data-dryae-rec', '1');
+        window.postMessage({ [TOKEN]: 'cmd', op: 'start', speed: CFG.recorderSpeed || 4 }, '*');
+      });
+    }
+  }
+
+  // ---------- 3b. 1.7.4 : vidéos annoncées dans la page (même avant la lecture, aussi dans les cadres) ----------
+  // <video>/<audio>/<source> (et data-src, data-video-url…), sous-titres <track>, og:video, données JSON-LD
+  // « VideoObject », configuration Video.js (data-setup). Rien n'est téléchargé : DrYAE lit juste les adresses.
+  if (CFG.capture) {
+    const sent = new Set();
+    const MEDIA_RE = /\.(mp4|m4v|webm|mov|mkv|m3u8|mpd|mp3|m4a|aac|ogg|oga|opus|wav|flac)(?:$|[?#])/i;
+    const abs = raw => { if (!raw || typeof raw !== 'string') return ''; try { const u = new URL(raw.trim(), location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; } };
+    const kindOf = (u, audio) => /\.m3u8(?:$|[?#])/i.test(u) ? 'hls' : /\.mpd(?:$|[?#])/i.test(u) ? 'dash' : /\.(vtt|srt|ttml|dfxp)(?:$|[?#])/i.test(u) ? 'subtitle'
+      : audio || /\.(mp3|m4a|aac|oga|opus|wav|flac)(?:$|[?#])/i.test(u) ? 'audio' : 'video';
+    const emit = (raw, o = {}) => {
+      const url = abs(raw); if (!url || sent.has(url) || sent.size > 60) return;
+      if (o.needExt && !MEDIA_RE.test(new URL(url).pathname + new URL(url).search)) return;
+      const kind = o.kind || kindOf(url, o.audio);
+      if (kind === 'subtitle' && !CFG.captureSubtitles) return;
+      sent.add(url);
+      toHost('dryae-dom-media', { url, kind, page: location.href, title: o.title || document.title || '', how: o.how || 'page' });
+    };
+    // petites boucles muettes sans commandes (aperçus au survol, animations) : ignorées
+    const isPreview = el => el.tagName === 'VIDEO' && el.muted && el.loop && !el.controls || (isFinite(el.duration) && el.duration > 0 && el.duration < 6);
+    const DATA = ['src', 'videoSrc', 'videoUrl', 'video', 'stream', 'hls', 'mp4', 'file'];
+    const scanRoot = (root, depth = 0) => {
+      if (!root || !root.querySelectorAll || depth > 4) return;
+      for (const el of root.querySelectorAll('video, audio')) {
+        if (isPreview(el)) continue;
+        const audio = el.tagName === 'AUDIO';
+        const list = [el.currentSrc, el.getAttribute('src'), ...DATA.map(k => el.dataset?.[k])];
+        for (const s of el.querySelectorAll('source')) list.push(s.getAttribute('src'), s.dataset?.src);
+        for (const c of list) if (c && !/^(blob|data|mediastream):/i.test(c)) emit(c, { audio, how: 'lecteur' });
+        for (const tr of el.querySelectorAll('track[src]')) if (!tr.kind || /subtitles|captions/i.test(tr.kind)) emit(tr.getAttribute('src'), { kind: 'subtitle' });
+      }
+      // configuration Video.js / lecteurs qui mettent leurs sources dans un attribut JSON
+      for (const el of root.querySelectorAll('[data-setup],[data-config],[data-player-config]')) {
+        const raw = el.getAttribute('data-setup') || el.getAttribute('data-config') || el.getAttribute('data-player-config') || '';
+        if (raw.length < 10 || raw.length > 32768) continue;
+        for (const m of raw.matchAll(/"(?:src|file|url|hls|dash)"\s*:\s*"([^"]+)"/gi)) emit(m[1].replace(/\\\//g, '/'), { needExt: true, how: 'lecteur' });
+      }
+      // Shadow DOM ouverts (le parcours complet est limité aux petites pages)
+      const all = root.querySelectorAll('*');
+      if (all.length < 6000) for (const el of all) if (el.shadowRoot) scanRoot(el.shadowRoot, depth + 1);
+    };
+    const scanMeta = () => {
+      for (const m of document.querySelectorAll('meta[property="og:video"],meta[property="og:video:url"],meta[property="og:video:secure_url"],meta[property="og:audio"],meta[name="twitter:player:stream"]'))
+        emit(m.getAttribute('content'), { needExt: true, audio: /audio/.test(m.getAttribute('property') || ''), how: 'infos de la page' });
+      for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) {
+        const txt = sc.textContent || '';
+        if (txt.length > 200000 || !/VideoObject|AudioObject/.test(txt)) continue;
+        try {
+          const walk = (o, n = 0) => {
+            if (!o || typeof o !== 'object' || n > 6) return;
+            if (Array.isArray(o)) return o.forEach(x => walk(x, n + 1));
+            const t = String(o['@type'] || '');
+            if (/VideoObject|AudioObject/.test(t) && typeof o.contentUrl === 'string') emit(o.contentUrl, { needExt: true, audio: /Audio/.test(t), title: o.name, how: 'infos de la page' });
+            for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, n + 1);
+          };
+          walk(JSON.parse(txt));
+        } catch {}
+      }
+    };
+    let timer = null, runs = 0;
+    const schedule = () => { if (timer || runs > 40) return; timer = setTimeout(() => { timer = null; runs++; try { scanRoot(document); if (TOP) scanMeta(); } catch {} }, 600); };
+    const go = () => {
+      schedule();
+      try { new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'data-src', 'data-video-url', 'data-setup'] }); } catch {}
+      document.addEventListener('play', schedule, true); document.addEventListener('loadedmetadata', schedule, true);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go();
+  }
+
   if (TOP && CFG.capture) {
     let hostEl = null, btn = null, target = null, hiddenFor = '';
     const make = () => {
@@ -167,7 +323,18 @@ function pageFeatures() {
         // pas celle du fil (sinon c'était la page d'accueil qui partait au téléchargement)
         let page = location.href;
         try { const art = v && v.closest('article, [role="article"]'); const a = art && [...art.querySelectorAll('a[href*="/status/"], a[href*="/post/"], a[href*="/reel/"], a[href*="/videos/"]')].find(x => /\/(status|post|reel|videos)\/[\w-]+/.test(x.href)); if (a) page = a.href.replace(/\/(photo|video|analytics)\/\d+$/, ''); } catch {}
-        toHost('dryae-video', { page, src: v && /^https?:/.test(v.currentSrc || '') ? v.currentSrc : '', title: document.title, duration: v && isFinite(v.duration) ? v.duration : 0 });
+        // 1.7.4 : sur un fil de publications (réseaux sociaux), on dit À QUELLE vidéo on pense : le lien de la
+        // publication qui la contient (lien autour de sa date) et les numéros présents dans son image d'aperçu.
+        // Avant, DrYAE prenait la dernière vidéo chargée, souvent la suivante du fil.
+        window.__dyLastVideo = v; // pour « Enregistrer pendant la lecture »
+        let post = '', ids = [];
+        try {
+          const art = v && v.closest('article,[role=article],[data-e2e*=item],[class*=post],[class*=Post]');
+          const ln = art && (art.querySelector('a[href] time')?.closest('a') || [...art.querySelectorAll('a[href]')].find(a => /\/\d{8,}(?:[/?#]|$)/.test(a.pathname)));
+          if (ln && /^https?:/.test(ln.href) && ln.href !== location.href) post = ln.href;
+          ids = [...new Set(((v && v.poster || '') + ' ' + post + ' ' + (v && v.currentSrc || '')).match(/\d{8,}|[0-9a-f]{16,}/gi) || [])].slice(0, 6);
+        } catch {}
+        toHost('dryae-video', { page, src: v && /^https?:/.test(v.currentSrc || '') ? v.currentSrc : '', title: document.title, duration: v && isFinite(v.duration) ? v.duration : 0, post, ids, playing: !!(v && !v.paused) });
       }, true);
       root.querySelector('.x').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); hiddenFor = location.href; hostEl.style.display = 'none'; }, true);
       (document.documentElement || document).appendChild(hostEl);

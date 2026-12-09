@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>DrYAE</title>
+<link rel="icon" href="/_assets/logo.png">
+<link rel="stylesheet" href="/_ui/style.css">
+<link rel="stylesheet" href="common.css">
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh}
+.box{max-width:460px;padding:32px;text-align:center}
+.box svg{width:54px;height:54px;color:var(--accent,#7c3aed)}
+.box h1{font-size:24px;margin:10px 0}
+.box p{line-height:1.6;font-size:15px;color:var(--dim)}
+.box button{font:600 14px "Segoe UI",sans-serif;padding:10px 20px;border-radius:8px;cursor:pointer;margin-top:10px}
+#pinRow{display:none;margin-top:14px;gap:8px;justify-content:center}
+#pin{font-size:18px;letter-spacing:4px;width:170px;text-align:center}
+#msg{min-height:22px;color:#ef4444}
+</style>
+</head>
+<body>
+<main class="box">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+  <h1 id="t">Page verrouillée</h1>
+  <p id="p">Confirmez que c'est bien vous pour ouvrir cette page.</p>
+  <button class="btn primary" id="go">Déverrouiller</button>
+  <div id="pinRow"><input type="password" id="pin" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="Code de secours"><button class="btn primary" id="ok">OK</button></div>
+  <p id="msg" role="alert"></p>
+</main>
+<script src="/_shared/locales.js"></script>
+<script src="/_shared/i18n.js"></script>
+<script src="/_shared/a11y.js"></script>
+<script src="common.js"></script>
+<script src="lock.js"></script>
+</body>
+</html>

@@ -39,7 +39,16 @@ class Updater {
   }
   // la version portable (zip) ne peut pas se remplacer elle-même : on ouvre alors la page des versions
   isInstalled() { try { return fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall DrYAE.exe')); } catch { return false; } }
-  set(s) { Object.assign(this.state, s); this.send('update-state', this.info()); }
+  // 1.7.4 : pendant le téléchargement, au plus 2 annonces par seconde (avant : des dizaines, et la page des
+  // Paramètres se redessinait à chaque fois, ce qui faisait ramer DrYAE)
+  set(s) {
+    const prev = this.state.status; Object.assign(this.state, s);
+    if (s.status === 'downloading' && prev === 'downloading') {
+      const now = Date.now(); if (now - (this._lastSend || 0) < 500) { clearTimeout(this._sendT); this._sendT = setTimeout(() => { this._lastSend = Date.now(); this.send('update-state', this.info()); }, 500); return; }
+      this._lastSend = now;
+    }
+    clearTimeout(this._sendT); this.send('update-state', this.info());
+  }
   init() {
     if (!this.repoUrl || !app.isPackaged) return;
     try {
@@ -133,7 +142,13 @@ class Updater {
   async install() {
     if (!this.au) { if (this.repoUrl) shell.openExternal(this.repoUrl + '/releases/latest'); return; }
     // installation silencieuse (sans fenêtre d'installation ni choix de langue), puis DrYAE se rouvre tout seul
-    if (this.state.status === 'ready') { try { this.beforeInstall(); } catch {} return this.au.quitAndInstall(true, true); }
+    if (this.state.status === 'ready') {
+      try { this.beforeInstall(); } catch {}
+      // 1.7.4 : l'installation se fait sans fenêtre : un message dit d'attendre (relancer DrYAE pendant qu'il est
+      // remplacé donnait « Cannot find module … main.js »)
+      try { this.notify(this.T('Installation de la mise à jour'), this.T('DrYAE se rouvre tout seul dans moins d\'une minute. Ne le relance pas pendant ce temps.')); } catch {}
+      return setTimeout(() => this.au.quitAndInstall(true, true), 1500);
+    }
     this.set({ status: 'downloading', progress: 0 });
     try { await this.au.downloadUpdate(); } catch (e) { this.set({ status: 'error', error: e.message }); }
   }

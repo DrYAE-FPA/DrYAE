@@ -15,7 +15,20 @@ const BUILTIN = [
   { id: 'foret', name: 'Forêt', desc: 'Vert sombre.', theme: dark('#08130e', '#0c1b14', '#10241a', '#152d21', '#183324', '#214431', '#22c55e', '#0a1811'), preview: ['#10241a', '#22c55e'] },
   { id: 'lagon', name: 'Lagon', desc: 'Bleu-vert.', theme: dark('#071315', '#0a1b1e', '#0e2428', '#122d32', '#153338', '#1d444a', '#14b8a6', '#09171a'), preview: ['#0e2428', '#14b8a6'] },
   { id: 'graphite', name: 'Graphite', desc: 'Gris neutre, sans couleur.', theme: dark('#111111', '#181818', '#202020', '#282828', '#2c2c2c', '#3a3a3a', '#a3a3a3', '#151515'), preview: ['#202020', '#a3a3a3'] },
+  // 1.7.5 (perso) : thèmes clairs
+  { id: 'sepia', name: 'Sépia', desc: 'Papier ancien, doux pour les yeux.', theme: light('#f3ead6', '#efe4cb', '#e8dcbf', '#e0d2b2', '#d6c5a1', '#c7b28a', '#3b2f1e', '#6b5a40', '#b45309', '#f6efe0'), preview: ['#e8dcbf', '#b45309'] },
+  { id: 'menthe', name: 'Menthe', desc: 'Clair, vert frais.', theme: light('#eef7f2', '#e6f2eb', '#dcede3', '#d0e6d9', '#c3dccd', '#a9cbb7', '#163323', '#4a6b58', '#059669', '#f3faf6'), preview: ['#dcede3', '#059669'] },
 ];
+// 1.7.5 (perso) : thème clair (fond, panneaux, lignes, texte, texte discret, couleur d'accent, page d'accueil)
+function light(bg, panel, panel2, panel3, line, line2, text, muted, accent, ntp) { return { mode: 'light', accent, ntp, ntpText: text, vars: { '--bg': bg, '--panel': panel, '--panel2': panel2, '--panel3': panel3, '--line': line, '--line2': line2, '--text': text, '--muted': muted } }; }
+// 1.7.5 (perso) : « Mon thème » : toutes les couleurs calculées à partir d'une couleur de fond et d'une couleur d'accent
+function mine(base, accent) {
+  const ok = c => /^#[0-9a-f]{6}$/i.test(String(c || ''));
+  if (!ok(base)) base = '#13161d'; if (!ok(accent)) accent = '#8b5cf6';
+  const isLight = lum(base) > 0.55, to = isLight ? '#000000' : '#ffffff', text = isLight ? '#151821' : '#e7e9ef';
+  const vars = { '--bg': mix(base, isLight ? '#ffffff' : '#000000', 0.25), '--panel': base, '--panel2': mix(base, to, 0.05), '--panel3': mix(base, to, 0.09), '--line': mix(base, to, 0.12), '--line2': mix(base, to, 0.2), '--text': text, '--muted': mix(text, base, 0.4) };
+  return { mode: isLight ? 'light' : 'dark', accent, ntp: vars['--bg'], ntpText: text, vars };
+}
 
 const hex = c => Array.isArray(c) && c.length >= 3 ? '#' + c.slice(0, 3).map(v => Math.max(0, Math.min(255, Math.round(+v || 0))).toString(16).padStart(2, '0')).join('') : null;
 const lum = h => { const n = parseInt(String(h).slice(1, 7), 16); return ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) / 255; };
@@ -69,4 +82,4 @@ function dataUrl(f) {
   if (cache.has(f)) return cache.get(f);
   try { const ext = path.extname(f).slice(1).toLowerCase() || 'png'; const u = `data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,` + fs.readFileSync(f).toString('base64'); cache.set(f, u); return u; } catch { return ''; }
 }
-module.exports = { BUILTIN, fromChrome, installed, dataUrl, lum };
+module.exports = { BUILTIN, fromChrome, installed, dataUrl, lum, mine };

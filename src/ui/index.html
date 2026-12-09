@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: file: https: blob:; media-src 'self' file: http://127.0.0.1:*">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: file: https: blob:; media-src 'self' data: file: http://127.0.0.1:*">
 <title>DrYAE</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -241,10 +241,18 @@
         <div id="sTmpBox" class="tport warn" style="display:none;margin-top:8px"><span class="dot"></span><span style="flex:1">Dossier du moment : <b id="sTmpDir" class="notr"></b> — tous les nouveaux téléchargements y vont.</span><button class="btn sm" id="sTmpOff">Revenir aux dossiers habituels</button></div>
         <label class="check"><input type="checkbox" id="sClip"> Détecter les liens copiés dans le presse-papiers</label>
         <label class="check"><input type="checkbox" id="sNotify"> Notifications</label>
-        <label class="check"><input type="checkbox" id="sSound"> Son à la fin d'un téléchargement</label>
+        <label class="check"><input type="checkbox" id="sSound"> Sons</label>
+        <div class="grid3" style="margin:0 0 6px 26px" id="sSounds">
+          <div><label>Début d'un téléchargement</label><div class="row"><select id="sSndStart" data-snd="start"></select><button class="icon-btn" data-sndtest="start" title="Écouter">▶</button></div></div>
+          <div><label>Fin</label><div class="row"><select id="sSndDone" data-snd="done"></select><button class="icon-btn" data-sndtest="done" title="Écouter">▶</button></div></div>
+          <div><label>Erreur</label><div class="row"><select id="sSndError" data-snd="error"></select><button class="icon-btn" data-sndtest="error" title="Écouter">▶</button></div></div>
+        </div>
         <label class="check"><input type="checkbox" id="sSecCheck"> Vérifier chaque fichier terminé (programme déguisé en vidéo, double extension…)</label>
         <label class="check"><input type="checkbox" id="sSecBlock"> Bloquer les faux fichiers (renommés en « .bloque »)</label>
         <label class="check"><input type="checkbox" id="sSecAv"> Analyser les programmes et les archives avec l'antivirus de Windows</label>
+        <label class="check"><input type="checkbox" id="sRecorder"> Enregistrer une vidéo pendant sa lecture (avancé)</label>
+        <label style="margin:0 0 4px 26px;display:flex;gap:8px;align-items:center">Vitesse de l'enregistrement <select id="sRecSpeed"><option value="1">×1 (normale)</option><option value="2">×2</option><option value="4">×4 (conseillé)</option><option value="8">×8</option></select></label>
+        <div class="hint" style="margin:-2px 0 6px 26px">Pour les vidéos dont le site ne donne aucun fichier : un bouton « Enregistrer pendant la lecture » apparaît dans la fenêtre « Choisir un format ». La vidéo repart du début, en accéléré et sans le son (le son est quand même enregistré). Plus la vitesse est haute, plus il faut une bonne connexion. Plus lourd : laisse-le désactivé si tu n'en as pas besoin. Les vidéos protégées (DRM) ne sont jamais enregistrées.</div>
         <label class="check"><input type="checkbox" id="sTray"> Garder DrYAE dans la barre système quand la fenêtre est fermée</label>
         <label class="check"><input type="checkbox" id="sConfirmClear"> Demander avant de retirer les terminés (bouton corbeille)</label>
         <label class="check"><input type="checkbox" id="sBoot"> Lancer DrYAE au démarrage de Windows (caché dans les icônes de la barre des tâches)</label>
@@ -273,7 +281,13 @@
         <div class="sect">Limite par site</div>
         <div class="grid2"><div><label>Téléchargements simultanés max. par site (0 = illimité)</label><input type="number" id="sPerSite" min="0"></div></div>
         <div class="list-edit" id="sSiteList"></div>
-        <div class="row" style="margin-top:6px"><input type="text" id="sSiteHost" placeholder="exemple.com"><input type="number" id="sSiteMax" placeholder="max" style="max-width:90px"><button class="btn" id="sSiteAdd">Ajouter</button></div>
+        <p class="hint">Pour un site précis : nombre de téléchargements en même temps, vitesse maximale (Ko/s) et connexions par fichier (certains sites refusent plus de 2 connexions). Laisse vide ce que tu ne veux pas limiter.</p>
+        <div class="row" style="margin-top:6px;flex-wrap:wrap"><input type="text" id="sSiteHost" placeholder="exemple.com"><input type="number" id="sSiteMax" min="0" placeholder="simultanés" title="Téléchargements simultanés" style="max-width:110px"><input type="number" id="sSiteSpeed" min="0" placeholder="Ko/s" title="Vitesse max. (Ko/s)" style="max-width:100px"><input type="number" id="sSiteConns" min="0" max="32" placeholder="connexions" title="Connexions par fichier" style="max-width:110px"><button class="btn" id="sSiteAdd">Ajouter</button></div>
+        <div class="sect">Fin des téléchargements</div>
+        <label class="check"><input type="checkbox" id="sMoveOn"> Déplacer les fichiers terminés vers un autre dossier (ou un autre disque)</label>
+        <div class="row" style="margin-left:26px"><input type="text" id="sMoveDir" placeholder="E:\Films"><button class="btn" id="sMovePick"><svg><use href="#i-folder"/></svg>Parcourir</button></div>
+        <div class="hint" style="margin-left:26px">Les sous-dossiers des catégories (Vidéos, Musique…) sont gardés. Les torrents ne sont pas déplacés (ils sont partagés).</div>
+        <label class="check"><input type="checkbox" id="sRestart"> Recommencer depuis le début (une fois) un lien qui ne permet pas la reprise après une coupure</label>
       </section>
       <section data-s="net">
         <h4>Vitesse &amp; réseau</h4>
@@ -285,6 +299,11 @@
         <label class="check"><input type="checkbox" id="tbWu"> Arrêter Windows Update et l'Optimisation de la distribution (Windows demande ton accord)</label>
         <label class="check"><input type="checkbox" id="tbDone"> Arrêter le mode turbo quand les téléchargements sont finis</label>
         <label class="check"><input type="checkbox" id="tbAuto"> Lancer le mode turbo tout seul pour les torrents et les fichiers de plus de 300 Mo</label>
+        <div class="sect">Connexion limitée (forfait du téléphone)</div>
+        <p class="hint">Quand Windows indique une « connexion limitée » (partage de connexion du téléphone, forfait mobile) : DrYAE demande avant les gros fichiers et met les torrents en pause, puis tout reprend sur une connexion normale. Pour qu'un Wi-Fi soit vu comme limité : Paramètres de Windows → Réseau → ce Wi-Fi → « Connexion limitée ».</p>
+        <label class="check"><input type="checkbox" id="sMeterOn"> Protéger mon forfait sur une connexion limitée</label>
+        <div class="grid2" style="margin-left:26px"><div><label>Demander avant un fichier de plus de (Mo)</label><input type="number" id="sMeterMb" min="1"></div><div><label class="check" style="margin-top:22px"><input type="checkbox" id="sMeterTor"> Mettre les torrents en pause</label></div></div>
+        <div class="hint" style="margin-left:26px" id="sMeterNow"></div>
         <div class="sect">Limite de données</div>
         <label class="check"><input type="checkbox" id="sDataOn"> Mettre en pause quand la limite quotidienne est atteinte</label>
         <div class="grid2"><div><label>Limite par jour (Mo)</label><input type="number" id="sDataMb" min="0"></div><div><label>Consommé aujourd'hui</label><input type="text" id="sDataUsed" disabled></div></div>

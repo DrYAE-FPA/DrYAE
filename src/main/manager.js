@@ -167,6 +167,13 @@ class Manager extends EventEmitter {
     d.on('update', () => { this.emit('changed', d.view()); this.save(); });
     d.on('finished', () => {
       if (d.errorCode === 'ishls' && d.type === 'http') return this.convertToHls(d);
+      // 1.7.5 (perso) : lien qui ne permet pas la reprise : recommencé une fois depuis le début (réglage)
+      if (d.type === 'http' && d.status === 'error' && ['norange', 'sizechanged'].includes(d.errorCode) && this.settings.get().restartNoResume !== false && !d._restarted) {
+        d._restarted = true; const T = global.DRYAE_T || (x => x);
+        Promise.resolve(d.reset()).then(() => { d.status = 'queued'; d.error = null; d.errorCode = null; d.resumable = false; d.changed(); this.save(); this.schedule(); });
+        this.emit('notice', { title: T('Reprise impossible'), body: T('« {0} » recommence depuis le début : le site ne permet pas de reprendre.').replace('{0}', d.name || d.url) });
+        return;
+      }
       this.emit('itemFinished', d); this.schedule();
     });
     this.list.push(d);
@@ -209,7 +216,19 @@ class Manager extends EventEmitter {
     this.attach(d);
     this.save();
     this.emit('changed', d.view());
+    this.emit('itemAdded', d);
     this.schedule();
+    return d.view();
+  }
+  // 1.7.4 : fichier déjà prêt sur le disque (vidéo enregistrée pendant sa lecture) : ajouté comme téléchargement terminé
+  addFinishedFile({ file, url, pageUrl, title }) {
+    const st = fs.statSync(file);
+    this._lastAdded = Math.max(Date.now(), (this._lastAdded || 0) + 1);
+    const d = this.create({ type: 'http', url: url || 'file:///' + file.replace(/\\/g, '/'), dir: path.dirname(file), autoDir: false, file, name: path.basename(file), size: st.size, status: 'done', added: this._lastAdded, finished: Date.now(), pageUrl: pageUrl || '', title: title || '' });
+    this.attach(d);
+    this.save();
+    this.emit('changed', d.view());
+    this.emit('itemFinished', d);
     return d.view();
   }
   get(id) { return this.list.find(d => d.id === id); }
@@ -309,6 +328,7 @@ class Manager extends EventEmitter {
   resume(id) {
     const d = this.get(id);
     if (!d) return;
+    if (d.meterHold) { d.meterHold = false; d.meterOk = true; }
     if (['paused', 'error', 'scheduled'].includes(d.status)) { d.status = 'queued'; d.error = null; d._retryAt = 0; d._autoTries = 0; d.changed(); this.schedule(); }
     else if (d.status === 'done' && d.type === 'torrent') d.start(); // repartager
   }
@@ -394,6 +414,71 @@ class Manager extends EventEmitter {
     }
     d.dir = dir; d.autoDir = false; d.error = null; d.errorCode = null;
     d.status = 'paused'; d.changed(); this.save();
+  }
+  // ---- 1.7.5 (perso) : limites par site (vitesse, connexions) ----
+  siteRule(host) { const S = this.settings.get(); host = String(host || ''); return (S.siteLimits || []).find(x => x.host && (host === x.host || host.endsWith('.' + x.host))) || null; }
+  siteConns(host) { return +(this.siteRule(host)?.conns) || 0; }
+  siteLimiter(host) {
+    const r = this.siteRule(host); if (!r || !(+r.speed > 0)) return null;
+    const m = this._siteLim || (this._siteLim = new Map()); let L = m.get(r.host); if (!L) { L = new Limiter(); m.set(r.host, L); }
+    if (L.rate !== r.speed * 1024) L.setRate(r.speed * 1024); return L;
+  }
+  // ---- 1.7.5 (perso) : connexion limitée (Windows : « connexion limitée », partage de connexion du téléphone) ----
+  meterCfg() { return { enabled: true, askMb: 100, torrents: true, ...(this.settings.get().metered || {}) }; }
+  meterBlock(d, size) { const M = this.meterCfg(); return !!(M.enabled && this.metered && !d.meterOk && size > Math.max(1, +M.askMb || 100) * 1048576); }
+  meterAsk(d, size) { const T = global.DRYAE_T || (x => x); this.emit('notice', { title: T('Connexion limitée'), body: T('« {0} » ({1} Mo) attend votre accord : cliquez sur Reprendre pour le télécharger quand même.').replace('{0}', d.name || d.url).replace('{1}', Math.round(size / 1048576)) }); }
+  setMetered(on) {
+    on = !!on; if (on === !!this.metered) return 0; this.metered = on; const M = this.meterCfg();
+    if (on) {
+      if (!M.enabled || !M.torrents) return 0;
+      const ids = this.list.filter(d => d.type === 'torrent' && ['running', 'queued', 'seeding'].includes(d.status)).map(d => d.id);
+      ids.forEach(id => this.pause(id)); this._meterPaused = new Set([...(this._meterPaused || []), ...ids]);
+      if (ids.length) this.emit('notice', { title: 'Connexion limitée', body: '{0} torrent(s) en pause pour ne pas vider votre forfait. Ils reprendront sur une connexion normale.', n: ids.length });
+      return ids.length;
+    }
+    const ids = [...(this._meterPaused || [])].filter(id => this.get(id)?.status === 'paused'); this._meterPaused = new Set();
+    this.list.forEach(d => { if (d.meterHold && d.status === 'paused') ids.push(d.id); });
+    ids.forEach(id => this.resume(id));
+    if (ids.length) this.emit('notice', { title: 'Connexion normale', body: '{0} téléchargement(s) reprennent.', n: ids.length });
+    return ids.length;
+  }
+  // ---- 1.7.5 (perso) : fichier terminé déplacé vers un autre dossier (autre disque) ----
+  async moveFinished(d) {
+    const S = this.settings.get(), M = S.moveDone || {};
+    if (!M.enabled || !M.dir || !d || d.type === 'torrent' || d.status !== 'done' || !d.file || !fs.existsSync(d.file)) return null;
+    const base = path.resolve(S.dir || ''), src = path.resolve(d.file), dest0 = path.resolve(M.dir);
+    if (src.startsWith(dest0 + path.sep)) return null; // déjà dans le dossier choisi
+    let rel = path.relative(base, src); if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) rel = path.basename(src);
+    const dir = path.dirname(path.join(dest0, rel)); await fsp.mkdir(dir, { recursive: true });
+    const { uniquePath } = require('./util'); const to = uniquePath(dir, path.basename(src));
+    try { await fsp.rename(src, to); } catch { await fsp.copyFile(src, to); await fsp.rm(src, { force: true }); }
+    d.file = to; d.dir = dir; d.name = path.basename(to); d.changed(); this.save();
+    return to;
+  }
+  // 1.7.5 : PC portable sur batterie : les téléchargements en cours sont mis en pause, puis repris sur secteur
+  // (seulement ceux que DrYAE a mis en pause lui-même ; jamais ceux que l'utilisateur a arrêtés)
+  batteryChange(onBattery) {
+    const P = this.settings.get().power || {};
+    if (onBattery) {
+      if (!P.pauseOnBattery) return 0;
+      // les torrents continuent (choix de l'utilisateur) ; réglage power.torrents = false pour les mettre aussi en pause
+      const ids = this.list.filter(d => ['running', 'queued'].includes(d.status) && d.type !== 'torrent' || P.torrents === false && d.type === 'torrent' && ['running', 'queued', 'seeding'].includes(d.status)).map(d => d.id);
+      ids.forEach(id => this.pause(id)); this._battPaused = new Set([...(this._battPaused || []), ...ids]);
+      if (ids.length) this.emit('notice', { title: 'Sur batterie', body: '{0} téléchargement(s) en pause pour économiser la batterie. Ils reprendront quand le PC sera branché.', n: ids.length });
+      return ids.length;
+    }
+    const ids = [...(this._battPaused || [])].filter(id => this.get(id)?.status === 'paused'); this._battPaused = new Set();
+    ids.forEach(id => this.resume(id));
+    if (ids.length) this.emit('notice', { title: 'Sur secteur', body: '{0} téléchargement(s) reprennent.', n: ids.length });
+    return ids.length;
+  }
+  // 1.7.5 : téléchargements terminés depuis plus de N jours retirés de la liste (les fichiers restent sur le disque)
+  autoClean(now = Date.now()) {
+    const days = +this.settings.get().autoClean || 0; if (days <= 0) return 0;
+    const old = this.list.filter(d => d.status === 'done' && d.type !== 'torrent' && (d.finished || d.added || now) < now - days * 864e5);
+    if (!old.length) return 0;
+    this.list = this.list.filter(d => !old.includes(d)); this.save(); this.emit('reload');
+    return old.length;
   }
   clearFinished() { this.list = this.list.filter(d => d.status !== 'done'); this.save(); this.emit('reload'); }
   views() { return this.list.map(d => d.view()); }
