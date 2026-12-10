@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DrYAE</string>
+    <string name="url_hint">Rechercher ou saisir une adresse</string>
+    <string name="reload">Actualiser</string>
+    <string name="back">Précédent</string>
+    <string name="forward">Suivant</string>
+    <string name="home">Accueil</string>
+    <string name="menu">Menu</string>
+    <string name="downloads">Téléchargements</string>
+    <string name="share">Partager</string>
+    <string name="copy_link">Copier le lien</string>
+    <string name="open_in_browser">Ouvrir dans un autre navigateur</string>
+    <string name="copied">Lien copié</string>
+    <string name="cannot_download">Téléchargement impossible</string>
+    <string name="download_started">Téléchargement lancé : %1$s</string>
+    <string name="no_downloads">Aucun téléchargement pour l\'instant.</string>
+    <string name="dl_done">Terminé</string>
+    <string name="dl_running">En cours… %1$d %%</string>
+    <string name="dl_paused">En pause</string>
+    <string name="dl_pending">En attente</string>
+    <string name="dl_failed">Échec</string>
+</resources>

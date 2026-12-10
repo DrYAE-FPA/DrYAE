@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dryae_purple">#7C3AED</color>
+    <color name="dryae_purple_dark">#5B21B6</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="launcher_bg">#0D0F14</color>
+</resources>
