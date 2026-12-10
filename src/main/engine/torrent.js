@@ -268,6 +268,7 @@ class TorrentDownload extends Item {
     this.trackersExtra = data.trackersExtra || [];
     this.seedAfter = data.seedAfter ?? ctx.settings.get().torrent.seed;
     this.ratio = data.ratio ?? ctx.settings.get().torrent.ratio;
+    this.seedTime = data.seedTime ?? ctx.settings.get().torrent.seedTime ?? 0;   // 1.7.5 : arrêt du partage après ce nombre de minutes (0 = seulement au ratio)
     this.gid = null; this.st = null; this._peers = []; this._fileDone = [];
     this._baseUp = 0;
     if (this.files.length && !(this.size > 0)) this.size = this.selSize();
@@ -278,7 +279,7 @@ class TorrentDownload extends Item {
   get hub() { return this.ctx.torrents; }
   toJSON() {
     return { ...super.toJSON(), infoHash: this.infoHash, torrentFile: this.torrentFile, selected: this.selected, files: this.files,
-      sequential: this.sequential, firstLast: this.firstLast, top: this.top, uploaded: this.uploadedNow(), doneBytes: this.downloaded(), trackersExtra: this.trackersExtra, seedAfter: this.seedAfter, ratio: this.ratio };
+      sequential: this.sequential, firstLast: this.firstLast, top: this.top, uploaded: this.uploadedNow(), doneBytes: this.downloaded(), trackersExtra: this.trackersExtra, seedAfter: this.seedAfter, ratio: this.ratio, seedTime: this.seedTime };
   }
   selSize() {
     if (!this.files.length) return -1;
@@ -328,7 +329,7 @@ class TorrentDownload extends Item {
     if (this.selected) o['select-file'] = this.selected.map(i => i + 1).join(',');
     const tr = [...new Set([...this.hub.trackers(), ...this.trackersExtra])];
     if (tr.length) o['bt-tracker'] = tr.join(',');
-    if (this.seedAfter) { delete o['seed-time']; o['seed-ratio'] = this.ratio > 0 ? String(this.ratio) : '0.0'; }
+    if (this.seedAfter) { o['seed-ratio'] = this.ratio > 0 ? String(this.ratio) : '0.0'; if (this.seedTime > 0) o['seed-time'] = String(this.seedTime); else delete o['seed-time']; }
     if (this.sequential) o['bt-prioritize-piece'] = 'head=32M,tail=2M';
     else if (this.firstLast) o['bt-prioritize-piece'] = 'head,tail';
     if (this.speedLimit > 0) o['max-download-limit'] = this.speedLimit + 'K';
@@ -345,7 +346,7 @@ class TorrentDownload extends Item {
       await fsp.mkdir(this.dir, { recursive: true });
       if (this.files.length) this.size = this.selSize();
       const o = this.options();
-      if (wasDone || this._resumeSeed) { o['seed-ratio'] = this.ratio > 0 ? String(this.ratio) : '0.0'; delete o['seed-time']; o['check-integrity'] = 'true'; this._resumeSeed = false; }
+      if (wasDone || this._resumeSeed) { o['seed-ratio'] = this.ratio > 0 ? String(this.ratio) : '0.0'; if (this.seedTime > 0) o['seed-time'] = String(this.seedTime); else delete o['seed-time']; o['check-integrity'] = 'true'; this._resumeSeed = false; }
       if (this.torrentFile && fs.existsSync(this.torrentFile)) {
         const b64 = (await fsp.readFile(this.torrentFile)).toString('base64');
         this.gid = await this.hub.call('addTorrent', b64, [], o);

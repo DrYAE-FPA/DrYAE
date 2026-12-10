@@ -897,13 +897,16 @@ async function grabLinks(tab = cur, preset = null) {
     $('#pTitle').textContent = T(preset ? 'Liens copiés' : 'Liens et ressources');
     if (GST.tab === 'res') return drawRes();
     const counts = {}; links.forEach(l => { counts[l.cat] = (counts[l.cat] || 0) + 1; });
+    // 1.7.5 (n° 21) : quand un type est choisi, « Tout cocher » devient « Tout cocher les vidéos / documents… »
+    const curCat = GCATS.find(c => c[0] === GST.cat);
+    const allLbl = (GST.cat && curCat) ? T('Tout cocher les {0}').replace('{0}', T(curCat[1]).toLowerCase()) : T('Tout cocher');
     $('#pBody').innerHTML = head() + `
       <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center${preset ? ';display:none' : ''}"><select id="gLv" aria-label="${esc(T('Profondeur'))}"><option value="1" ${GST.level === 1 ? 'selected' : ''}>${esc(T('Cette page'))}</option><option value="2" ${GST.level === 2 ? 'selected' : ''}>${esc(T('+ les pages liées (30 au plus)'))}</option><option value="3" ${GST.level === 3 ? 'selected' : ''}>${esc(T('+ 2 niveaux (80 pages au plus)'))}</option></select>
         <label class="check" style="margin:0"><input type="checkbox" id="gSame" ${GST.same ? 'checked' : ''}> ${esc(T('Même site seulement'))}</label>
         <button class="btn sm" id="gGo">${esc(T(busy ? 'Arrêter' : 'Chercher'))}</button><small id="gProg" style="color:var(--dim)"></small></div>
       <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px">${GCATS.filter(([c]) => !c || counts[c]).map(([c, l]) => `<button class="btn sm ${GST.cat === c ? 'primary' : ''}" data-gcat="${c}">${esc(T(l))}${c ? ' ' + counts[c] : ''}</button>`).join('')}</div>
       <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><input type="text" id="gQ" placeholder="${esc(T('Filtrer (texte ou extension, ex. .mp4)'))}" style="flex:1;min-width:160px"></div>
-      <div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><label class="check" style="margin:0"><input type="checkbox" id="gAll"> ${esc(T('Tout cocher'))}</label><span style="flex:1"></span><button class="btn sm" id="gCopy">${esc(T('Copier les liens'))}</button><button class="btn sm" id="gSz">${esc(T('Afficher les tailles'))}</button><button class="btn sm primary" id="gDl">${ic('dl')}${esc(T('Télécharger la sélection'))}</button></div>
+      <div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><label class="check" style="margin:0"><input type="checkbox" id="gAll"> ${esc(allLbl)}</label><span style="flex:1"></span><button class="btn sm" id="gCopy">${esc(T('Copier les liens'))}</button><button class="btn sm" id="gSz">${esc(T('Afficher les tailles'))}</button><button class="btn sm primary" id="gDl">${ic('dl')}${esc(T('Télécharger la sélection'))}</button></div>
       <label class="check" style="margin:0 0 8px"><input type="checkbox" id="gNamed" ${GST.named ? 'checked' : ''}> ${esc(T('Nommer les fichiers avec le texte du lien'))}</label>
       <div id="gList"></div>`;
     bindLinks(); draw();

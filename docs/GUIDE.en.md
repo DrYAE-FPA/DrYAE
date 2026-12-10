@@ -77,7 +77,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Add window (1.7.1)**: on the left, **Save to** (Torrents folder by default; open the list to pick a category's folder, or **Browse**), the options (start or not, top of the queue, first and last pieces first…) and the torrent's information; on the right, the files as a tree, with a filter. **Don't show again** adds the next torrents right away; to see the window again: Settings → Torrents.
 - If you add a torrent that is already there, DrYAE says so and offers to **add its trackers** to the existing download (often faster).
 - **Sequential download** lets you watch a video while it downloads.
-- Seeding after the download and the share ratio are set in Settings → Torrents.
+- Seeding after the download and the share ratio are set in Settings → Torrents. In a **torrent's details**, you can also **stop seeding after a chosen time** (in minutes), in addition to stopping at a ratio.
 - **Faster (1.7.1)**: DrYAE opens the torrent port on your router by itself (UPnP or NAT-PMP). The **Settings → Torrents → Incoming connection** indicator tells you whether it is open; otherwise it explains what to do (turn on UPnP on the router, "Allow in Windows Firewall" button, or address shared by your provider). 3 torrents run at the same time (adjustable), the most advanced first.
 
 ## 5. The built-in browser
@@ -130,7 +130,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 
 ![Reading mode](images/mode-lecture.jpg)
 
-- **PDF reader:** highlight, write, draw, add an image or a **signature**, then **Save** the edited PDF.
+- **PDF reader:** highlight, write, draw, add an image or a **signature**, then **Save** the edited PDF. DrYAE **reopens each PDF at the last page read**.
 
 ![PDF reader](images/lecteur-pdf.jpg)
 
@@ -183,7 +183,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 
 - **Side bar on the right** (as in Firefox): a column of icons always visible at the far right: Bookmarks, History, Workspaces, Collections, Offline, Notes, **Passwords**, and **My comics** last. One click opens the panel, a 2nd click closes it. Bookmarks: search, "Bookmarks toolbar" and "Other bookmarks". History: search, pages grouped by day, ⋮ button to sort (date, site, date and site, visit date, most visited) or clear the history. **Other bookmarks** is also at the end of the bookmarks bar.
 - **New formats**: .cbt, .tar, .tar.gz, .bz2, .xz, .cab, .lzh, .arj, .epub, .tif (multi-page too), archives inside an archive (one chapter per archive) and chapter folders. A **PDF** can be read as a comic: right-click in the PDF → "Read as a comic". A text .epub opens in the **book reader** (A− / A+, font, light / sepia / dark, width, table of contents, position kept). .cba files (ACE format) are not supported: convert them to .cbz.
-- **Comic reader**: a light bar at the top (chapter, "Display" and "Direction" in small windows, ▶ auto-scroll and its speed, bookmark, magnifier, full screen). The background follows DrYAE's theme. **Comic settings** (P key, or at the top of My comics): page layout, page size, image, shortcuts (every key can be changed) and behaviour. In single or double page mode, a **progress bar** grows when the mouse passes over it; keep the mouse on a box to see the page. Thumbnails: T key.
+- **Comic reader**: a light bar at the top (chapter, "Display" and "Direction" in small windows, ▶ auto-scroll and its speed, bookmark, magnifier, **⇩ export**, full screen). The background follows DrYAE's theme. In **single** or **double page** mode, the ▶ button starts a **slideshow**: pages turn by themselves after a delay (set by the speed; + and − to change it), different from the continuous webtoon scroll. The **⇩** button exports the open comic **to PDF** (one page per image) or to a **folder of images**. **Comic settings** (P key, or at the top of My comics): page layout, page size, image, shortcuts (every key can be changed) and behaviour. In single or double page mode, a **progress bar** grows when the mouse passes over it; keep the mouse on a box to see the page. Thumbnails: T key.
 - **My comics** (last icon of the right bar): your comics and books with their cover, by series; "Add a folder"; "Continue reading"; right-click: read / unread, show in folder, remove. On an online series page: **Follow this series** (DrYAE checks every 6 hours and tells you about new chapters) and **Download this chapter (.cbz)** (only what you have the right to copy).
 - **Media control** (replaces "Picture in picture"): as soon as a tab has a video or a sound, a button appears in the toolbar. One card per tab: play / pause, ±10 s, progress bar, previous / next, picture-in-picture, and **the video's picture at this moment** (saved in Pictures › DrYAE and copied).
 - **Live captions** and **Live translate** (in Media control, for all videos): the words show under the video, translated into the chosen language. Without subtitles in the video, the voice is recognised on your PC (45 MB model downloaded only once; the sound is never sent). Size and background: "Caption settings".

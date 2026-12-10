@@ -515,6 +515,7 @@ async function drawDrawer() {
     h += `<div class="row" style="margin:6px 0;justify-content:space-between"><span class="hint">${T.files.length} fichier(s)</span><label class="check" style="margin:0"><input type="checkbox" id="dSeq" ${d.sequential ? 'checked' : ''}> Séquentiel</label></div>`;
     h += `<div class="flist">${T.files.map(f => `<div class="frow"><input type="checkbox" data-fsel="${f.i}" ${f.selected ? 'checked' : ''}><span class="n" title="${esc(f.path)}">${esc(f.path.split(/[\\/]/).slice(1).join('/') || f.path)}</span><span class="s">${fmt(f.length)}</span><div class="p"><i style="width:${f.progress * 100}%"></i></div></div>`).join('') || '<p class="hint">En attente des métadonnées…</p>'}</div>`;
     h += `<div class="row" style="margin-top:10px"><label class="check" style="margin:0"><input type="checkbox" id="dSeed" ${d.seedAfter ? 'checked' : ''}> Partager une fois terminé</label><span style="flex:1"></span><span class="hint">Ratio</span><input type="number" id="dRatio" value="${d.ratio}" min="0" step="0.1" style="width:70px"></div>`;
+    h += `<div class="row" style="margin-top:6px"><span class="hint">Arrêter le partage après</span><input type="number" id="dSeedTime" value="${d.seedTime || 0}" min="0" step="5" style="width:70px" title="Minutes (0 = seulement au ratio)"><span class="hint">min (0 = seulement au ratio)</span></div>`;
     h += `<div class="tools"><button class="btn sm" data-dact="magnet">${ic('magnet')}Copier le magnet</button><button class="btn sm" data-dact="hash">${ic('copy')}Copier le hash</button></div>`;
   }
   if (T && dTab === 'peers') {
@@ -566,6 +567,7 @@ $('#dBody').addEventListener('change', async e => {
   if (e.target.id === 'dSeq') call('torrent:sequential', d.id, e.target.checked);
   if (e.target.id === 'dSeed') call('torrent:seed', d.id, e.target.checked);
   if (e.target.id === 'dRatio') call('torrent:ratio', d.id, +e.target.value);
+  if (e.target.id === 'dSeedTime') call('torrent:seedTime', d.id, +e.target.value);
 });
 
 // ---------------- ajout de liens ----------------

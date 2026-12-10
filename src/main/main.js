@@ -742,6 +742,7 @@ H('torrent:sequential', (id, v) => manager.get(id)?.setSequential(v));
 H('torrent:trackers', (id, list) => manager.get(id)?.addTrackers(list));
 H('torrent:seed', (id, v) => { const d = manager.get(id); if (d) { d.seedAfter = !!v; d.changed(); } });
 H('torrent:ratio', (id, r) => { const d = manager.get(id); if (d) { d.ratio = Math.max(0, +r || 0); d.changed(); } });
+H('torrent:seedTime', (id, m) => { const d = manager.get(id); if (d) { d.seedTime = Math.max(0, Math.round(+m || 0)); d.changed(); } });
 H('torrent:stream', async (id, index) => {
   const d = manager.get(id);
   if (!d) throw new Error('Introuvable');

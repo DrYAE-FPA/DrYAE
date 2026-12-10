@@ -1127,7 +1127,7 @@ class WebBrowser {
     // 1.7.4 : un PDF s'ouvre dans le lecteur choisi (lecteur PDF par défaut ; « Lire comme une BD » le retient pour ce fichier)
     if (/\.pdf$/i.test(file) && !opts.bd) {
       const L = require('./library'); const r0 = L.readerOf(file) || ((this.B().docReader || {}).pdf) || 'pdf';
-      if (r0 === 'pdf') { this.open(require('url').pathToFileURL(file).href + (opts.page ? '#page=' + opts.page : ''), { from }); return { pdfViewer: true }; }
+      if (r0 === 'pdf') { const href = require('url').pathToFileURL(file).href; const page = opts.page || L.docPageOf(href); this.open(href + (page ? '#page=' + page : ''), { from }); return { pdfViewer: true }; }
     }
     try { const r = await require('./comics').register(file); if (opts.page && r) r.start = opts.page - 1; this.open('dryae://bd/' + (r.book ? 'book.html#' : 'viewer.html#') + r.id + (r.start != null ? '&p=' + r.start : ''), { from }); try { require('./library').opened(file, r); } catch {} return r; }
     catch (e) { this.wc?.send('toast', (global.DRYAE_T || (x => x))('Impossible d\'ouvrir cette BD : {0}').replace('{0}', e.message)); return null; }

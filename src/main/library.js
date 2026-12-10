@@ -128,7 +128,9 @@ function docOpened(u, title, pages, page) {
 }
 function docPos(u, page) { const x = D().docs.find(o => o.u === u); if (x && x.page !== page) { x.page = page; x.last = Date.now(); save(); } }
 function docForget(u) { const d = D(); d.docs = d.docs.filter(o => o.u !== u); save(); }
+// 1.7.5 : page où l'on s'était arrêté pour ce PDF (pour rouvrir au bon endroit), 0 si aucune ou la 1re
+function docPageOf(u) { const x = D().docs.find(o => o.u === u); return x && x.page > 1 ? x.page : 0; }
 // lecteur choisi pour un fichier précis (un PDF qui est une BD, ou l'inverse)
 function readerOf(f) { return D().readers[keyOf(f)] || ''; }
 function setReader(f, r) { const d = D(); if (r) d.readers[keyOf(f)] = r; else delete d.readers[keyOf(f)]; save(); }
-module.exports = { init, opened, progress, mark, setRead, forget, nextOf, prevOf, addFolder, removeFolder, refresh, view, cover, follow, unfollow, seenOn, readNews, followsList, CHAP_JS, keyOf, saveNow, D, docOpened, docPos, docForget, readerOf, setReader };
+module.exports = { init, opened, progress, mark, setRead, forget, nextOf, prevOf, addFolder, removeFolder, refresh, view, cover, follow, unfollow, seenOn, readNews, followsList, CHAP_JS, keyOf, saveNow, D, docOpened, docPos, docForget, docPageOf, readerOf, setReader };

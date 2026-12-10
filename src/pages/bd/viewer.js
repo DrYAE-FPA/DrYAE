@@ -26,6 +26,7 @@ async function load() {
     pdf = await lib.getDocument({ url: '_file?id=' + id, isEvalSupported: false }).promise;
     count = pdf.numPages; info.pages = Array.from({ length: count }, (_, i) => String(i + 1));
   }
+  if (!info.pdf && !info.book) { $('#bExport').hidden = false; $('#bExport').onclick = exportMenu; }   // 1.7.5 : export BD → PDF / images
   const box = $('#pages');
   for (let i = 0; i < count; i++) { const im = document.createElement('img'); im.alt = info.pages[i] || String(i + 1); im.dataset.i = i; im.decoding = 'async'; if (!pdf) { im.loading = i < 3 ? 'eager' : 'lazy'; im.src = '_img?id=' + id + '&i=' + i; } im.onload = () => { if (mode() === 'double') show(); }; box.appendChild(im); }
   if (pdf) { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && drawPdf(+e.target.dataset.i)), { rootMargin: '150% 0px' }); imgs().forEach(im => io.observe(im)); }
@@ -66,7 +67,7 @@ function apply() {
   document.querySelectorAll('#ddlDir button').forEach(b => b.classList.toggle('on', b.dataset.v === d));
   cfgMarks();
   const K = info?.image ? 'img.' : 'bd.'; set(K + 'mode', m); set(K + 'fit', f); if (info) set('bd.dir:' + info.key, d);
-  $('#bAuto').disabled = m !== 'scroll'; if (m !== 'scroll') autoStop();
+  autoStop(); $('#bAuto').disabled = false;   // le diaporama marche aussi en « page par page » / « deux pages »
   show();
 }
 // ---------- double page intelligente : couverture seule, pages larges (double page déjà dessinée) seules ----------
@@ -127,7 +128,7 @@ document.querySelectorAll('.chp').forEach(b => (b.onclick = () => chapGo(+b.data
 $('#up').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 addEventListener('scroll', () => { $('#up').hidden = scrollY < 500; }, { passive: true });
 // double-clic sur les pages : défilement automatique (ou plein écran, selon les paramètres)
-$('#pages').addEventListener('dblclick', e => { if (lensOn || C.dbl === 'off') return; e.preventDefault(); getSelection()?.removeAllRanges?.(); if (C.dbl === 'full') return full(); if (mode() === 'scroll') autoToggle(); });
+$('#pages').addEventListener('dblclick', e => { if (lensOn || C.dbl === 'off') return; e.preventDefault(); getSelection()?.removeAllRanges?.(); if (C.dbl === 'full') return full(); autoToggle(); });
 
 // ---------- espace intelligent : descend d'un écran, puis passe à la page suivante quand on est en bas ----------
 function space(backward) {
@@ -262,16 +263,59 @@ addEventListener('mousemove', e => {
   L.style.backgroundPosition = `${-(x * z - 130)}px ${-(y * z - 130)}px`;
 });
 
-// ---------- défilement automatique (webtoons) ----------
-let autoRaf = 0, autoLast = 0;
+// ---------- défilement automatique (webtoons) et diaporama (page par page) ----------
+// En défilement continu : la page descend toute seule. En « page par page » / « deux pages » : un diaporama
+// tourne les pages après un délai réglable (proposition n° 5, d'après CDisplayEx), différent du défilement.
+let autoRaf = 0, autoLast = 0, slideT = 0;
 const autoPx = () => 60 * (+$('#autoSpd').value || 1);
 function autoFrame(t) { if (!autoRaf) return; const dt = autoLast ? (t - autoLast) / 1000 : 0; autoLast = t; scrollBy(0, autoPx() * dt); if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { autoStop(); endArm(); return; } autoRaf = requestAnimationFrame(autoFrame); }
-function autoToggle() { if (mode() !== 'scroll') return; if (autoRaf) return autoStop(); autoLast = 0; autoRaf = requestAnimationFrame(autoFrame); $('#bAuto').classList.add('on'); $('#bAuto').textContent = '⏸'; }
-function autoStop() { cancelAnimationFrame(autoRaf); autoRaf = 0; $('#bAuto').classList.remove('on'); $('#bAuto').textContent = '▶'; }
+// diaporama : le multiplicateur de vitesse sert ici de délai (×1 ≈ 6 s par page, plus rapide quand on monte)
+const slideSec = () => Math.max(2, Math.round(6 / (+$('#autoSpd').value || 1)));
+function slideTick() {
+  if (!slideT) return;
+  if (cur + step() >= imgs().length) { autoStop(); endArm(); return; }
+  fwd(); slideT = setTimeout(slideTick, slideSec() * 1000);
+}
+function autoToggle() {
+  if (autoRaf || slideT) return autoStop();
+  if (mode() === 'scroll') { autoLast = 0; autoRaf = requestAnimationFrame(autoFrame); }
+  else { slideT = setTimeout(slideTick, slideSec() * 1000); }
+  $('#bAuto').classList.add('on'); $('#bAuto').textContent = '⏸';
+}
+function autoStop() { cancelAnimationFrame(autoRaf); autoRaf = 0; clearTimeout(slideT); slideT = 0; $('#bAuto').classList.remove('on'); $('#bAuto').textContent = '▶'; }
 function autoSpeed(d) { const o = [...$('#autoSpd').options], k = o.findIndex(x => x.selected); const n = Math.max(0, Math.min(o.length - 1, k + (d > 0 ? 1 : -1))); $('#autoSpd').value = o[n].value; set('bd.autoMul', o[n].value); }
 $('#autoSpd').onchange = () => { set('bd.autoMul', $('#autoSpd').value); $('#autoSpd').blur(); };
 $('#bAuto').onclick = autoToggle;
 addEventListener('wheel', () => { if (autoRaf) { autoLast = 0; } }, { passive: true });
+
+// ---------- exporter la BD (PDF ou dossier d'images) — proposition n° 8 ----------
+function miniToast(msg, ms = 3000) {
+  const t = document.createElement('div'); t.textContent = msg;
+  t.style.cssText = 'position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:8px;z-index:9999;font-size:14px;max-width:80vw;text-align:center';
+  document.body.appendChild(t); if (ms) setTimeout(() => t.remove(), ms); return t;
+}
+function exportMenu() {
+  const old = document.getElementById('expMenu'); if (old) { old.remove(); return; }
+  const be = $('#bExport'), r = be.getBoundingClientRect();
+  const m = document.createElement('div'); m.id = 'expMenu';
+  m.style.cssText = `position:fixed;top:${Math.round(r.bottom + 6)}px;right:${Math.round(innerWidth - r.right)}px;background:var(--card,#222);color:var(--text,#fff);border:1px solid #0004;border-radius:10px;padding:6px;z-index:9999;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 24px #0007`;
+  m.innerHTML = `<button data-f="pdf">${esc(tr('Exporter en PDF'))}</button><button data-f="images">${esc(tr('Exporter en images (dossier)'))}</button>`;
+  m.querySelectorAll('button').forEach(b => (b.style.cssText = 'padding:8px 12px;text-align:left;white-space:nowrap;background:none;border:0;color:inherit;cursor:pointer;border-radius:6px'));
+  document.body.appendChild(m);
+  const close = () => { m.remove(); removeEventListener('click', onDoc, true); };
+  const onDoc = e => { if (!m.contains(e.target) && e.target !== be) close(); };
+  setTimeout(() => addEventListener('click', onDoc, true), 0);
+  m.onclick = async e => {
+    const b = e.target.closest('[data-f]'); if (!b) return; const fmt = b.dataset.f; close();
+    const t = miniToast(tr('Préparation…'), 0);
+    try {
+      const res = await (await fetch('_export?id=' + id + '&fmt=' + fmt)).json(); t.remove();
+      if (res.canceled) return;
+      if (!res.ok) return void miniToast(tr('Export impossible :') + ' ' + (res.error || ''), 6000);
+      miniToast((fmt === 'pdf' ? tr('PDF enregistré') : tr('Images enregistrées')) + ' (' + (res.n || 0) + ')', 4000);
+    } catch { t.remove(); miniToast(tr('Export impossible'), 6000); }
+  };
+}
 
 // ---------- plein écran sans barre ----------
 function full() {

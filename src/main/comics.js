@@ -273,6 +273,39 @@ async function cover(file, size = 360) {
   const s = img.getSize(); const w = Math.min(size, s.width);
   return img.resize({ width: w, quality: 'good' }).toJPEG(82);
 }
+// 1.7.5 (proposition n° 8, d'après CDisplayEx) : exporter une BD ouverte en PDF (une page par image) ou en dossier d'images.
+// Rien n'est recompressé pour les images déjà en JPEG/PNG ; les autres formats passent par nativeImage (déjà fourni).
+const IMG_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'];
+async function exportComic(id, fmt, dest, onProgress) {
+  const c = open.get(id); if (!c) throw new Error('fichier non ouvert');
+  if (c.book || c.kind === 'pdf') throw new Error('export disponible seulement pour les BD en images (cbz, cbr…)');
+  const { nativeImage } = require('electron');
+  const N = c.pages.length; if (!N) throw new Error('aucune page');
+  if (fmt === 'pdf') {
+    const { imagesToPdf } = require('./pdf-images');
+    const jpegs = [];
+    for (let i = 0; i < N; i++) {
+      const r = await page(id, i);
+      let j = r.mime === 'image/jpeg' ? r.buf : null;
+      if (!j) { const img = nativeImage.createFromBuffer(r.buf); if (img.isEmpty()) continue; j = img.toJPEG(88); }
+      jpegs.push(j); onProgress?.(i + 1, N);
+    }
+    if (!jpegs.length) throw new Error('aucune image lisible');
+    const { pdf } = imagesToPdf(jpegs);
+    await fs.promises.writeFile(dest, pdf);
+    return { n: jpegs.length, file: dest };
+  }
+  await fs.promises.mkdir(dest, { recursive: true });
+  const pad = String(N).length;
+  for (let i = 0; i < N; i++) {
+    const r = await page(id, i);
+    let ext = path.extname(r.name).toLowerCase(); let buf = r.buf;
+    if (!IMG_EXT.includes(ext)) { const img = nativeImage.createFromBuffer(r.buf); buf = img.isEmpty() ? r.buf : img.toJPEG(90); ext = img.isEmpty() ? (ext || '.img') : '.jpg'; }
+    await fs.promises.writeFile(path.join(dest, String(i + 1).padStart(pad, '0') + ext), buf);
+    onProgress?.(i + 1, N);
+  }
+  return { n: N, dir: dest };
+}
 const isComic = f => new RegExp('\\.(' + EXTS.filter(e => !['pdf', 'tif', 'tiff'].includes(e)).join('|') + '|cba)$', 'i').test(f || '');
 
-module.exports = { register, info, page, resource, bookInfo, cover, mimeOf, isComic, IMG, ARCH, EXTS, kindOf, comicInfo, open };
+module.exports = { register, info, page, resource, bookInfo, cover, mimeOf, isComic, IMG, ARCH, EXTS, kindOf, comicInfo, open, exportComic };
