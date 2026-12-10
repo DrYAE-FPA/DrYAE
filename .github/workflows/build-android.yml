@@ -23,9 +23,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # Le runner ubuntu-latest a déjà le SDK Android (ANDROID_HOME) ; AGP télécharge
+      # au besoin la plateforme manquante (licences déjà acceptées sur le runner).
       - name: Build debug APK
         working-directory: android
         run: |
