@@ -712,7 +712,8 @@ async function ntBackground(N) {
 drawTiles = async function () {
   await ntMigrate().catch(() => {});
   const N = NTP(), st = $('#start'), priv = !!cur?.incognito;
-  st.classList.toggle('nologo', N.logo === false);
+  // Le logo et le nom DrYAE font partie de la marque de l'application : toujours affichés, pas de réglage pour les cacher.
+  st.classList.remove('nologo');
   ntBackground(N);
   const eng = { google: 'Google', bing: 'Bing', duckduckgo: 'DuckDuckGo', qwant: 'Qwant', yahoo: 'Yahoo', brave: 'Brave', ecosia: 'Ecosia', startpage: 'Startpage' }[CFG.search || 'google'] || 'Google';
   $('#ntEng').textContent = eng + ' ▾';
@@ -832,7 +833,6 @@ async function ntPanel(open) {
     <div class="tg"><b>${esc(T('Widgets'))}</b>${sw('widgets.on', !!W.on)}</div>
     <div class="sub" style="${W.on ? '' : 'opacity:.45;pointer-events:none'}"><label style="display:flex;justify-content:space-between">${esc(T('Minuteur'))} ${sw('widgets.timer', W.timer !== false)}</label><label style="display:flex;justify-content:space-between">${esc(T('Mes tâches'))} ${sw('widgets.tasks', W.tasks !== false)}</label></div>
     <div class="tg"><b>${esc(T('Carte des nouveautés'))}</b>${sw('news', N.news !== false)}</div>
-    <div class="tg"><b>${esc(T('Logo et nom DrYAE'))}</b>${sw('logo', N.logo !== false)}</div>
     <p class="hint" style="margin-top:16px">${esc(T('En navigation privée : jamais de sites visités, seulement vos raccourcis.'))}</p>
     <span class="foot" id="ntMoreSet">⚙ ${esc(T('Gérer plus de paramètres'))}</span>`;
   p.classList.add('on');

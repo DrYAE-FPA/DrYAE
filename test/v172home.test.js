@@ -49,7 +49,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     return { open, keys, more };
   });
   ok('panneau Personnaliser à droite avec « Afficher davantage de thèmes »', p.open && p.more, p);
-  ok('interrupteurs : fond, raccourcis, sites les plus visités, widgets, nouveautés, logo', ['bgOn', 'shortcuts', 'topSites', 'news', 'logo'].every(k => p.keys.includes(k)), p.keys);
+  ok('interrupteurs : fond, raccourcis, sites les plus visités, widgets, nouveautés', ['bgOn', 'shortcuts', 'topSites', 'news'].every(k => p.keys.includes(k)), p.keys);
+  ok('plus d\'interrupteur « Logo et nom DrYAE » (marque de l\'app, toujours affichée)', !p.keys.includes('logo'), p.keys);
   const off = await UI(async () => {
     const i = document.querySelector('#ntPanel input.ntsw[data-k="news"]'); if (i.checked) i.click();
     await new Promise(r => setTimeout(r, 600)); const n = document.getElementById('ntNews'); return n.innerHTML.length > 0 && getComputedStyle(n).display !== 'none';

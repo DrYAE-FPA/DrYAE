@@ -1,5 +1,13 @@
 # Nouveautés / Changelog
 
+## 1.7.6
+
+### 🇫🇷 Français
+- Le **logo et le nom DrYAE** sur la page d'accueil font partie de l'identité de l'application : ils sont désormais toujours affichés, et le réglage qui permettait de les masquer a été retiré du panneau « Personnaliser ».
+
+### 🇬🇧 English
+- The **DrYAE logo and name** on the home page are part of the app's identity: they are now always shown, and the option to hide them has been removed from the "Customise" panel.
+
 ## 1.7.5
 
 ### 🇫🇷 Français
