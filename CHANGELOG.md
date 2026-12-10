@@ -1,16 +1,9 @@
 # Nouveautés / Changelog
 
-## 1.7.6
-
-### 🇫🇷 Français
-- Le **logo et le nom DrYAE** sur la page d'accueil font partie de l'identité de l'application : ils sont désormais toujours affichés, et le réglage qui permettait de les masquer a été retiré du panneau « Personnaliser ».
-
-### 🇬🇧 English
-- The **DrYAE logo and name** on the home page are part of the app's identity: they are now always shown, and the option to hide them has been removed from the "Customise" panel.
-
 ## 1.7.5
 
 ### 🇫🇷 Français
+- Le **logo et le nom DrYAE** sur la page d'accueil sont toujours affichés (ils font partie de l'identité de l'application) ; le réglage qui permettait de les masquer a été retiré de « Personnaliser ».
 
 Cette version renforce la vie privée, ajoute un verrou pour vos données sensibles, et donne plus de maîtrise sur vos téléchargements. Tout reste sur votre ordinateur.
 
@@ -42,6 +35,7 @@ Cette version renforce la vie privée, ajoute un verrou pour vos données sensib
 - **Nouveaux thèmes clairs** (Sépia, Menthe) et **« Mon thème »** : choisissez une couleur de fond et une couleur d'accent, DrYAE calcule le reste.
 
 ### 🇬🇧 English
+- The **DrYAE logo and name** on the home page are always shown (they are part of the app's identity); the option to hide them has been removed from "Customise".
 
 This release strengthens privacy, adds a lock for your sensitive data, and gives you more control over downloads. Everything stays on your computer.
 
