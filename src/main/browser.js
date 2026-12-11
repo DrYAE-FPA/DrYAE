@@ -1793,6 +1793,22 @@ class WebBrowser {
   }
 
   setupIpc() {
+    // 1.7.5 : liste des pages déjà visitées dans un onglet (pour l'appui long sur Précédent / Suivant)
+    ipcMain.handle('br:navEntries', (_e, wcId) => {
+      try {
+        const wc = webContents.fromId(wcId); if (!wc || wc.isDestroyed()) return null;
+        const h = wc.navigationHistory;
+        const entries = h.getAllEntries().map((en, i) => ({ i, url: en.url, title: en.title || en.url }));
+        return { entries, active: h.getActiveIndex() };
+      } catch { return null; }
+    });
+    ipcMain.handle('br:navGoTo', (_e, wcId, index) => {
+      try {
+        const wc = webContents.fromId(wcId); if (!wc || wc.isDestroyed()) return;
+        const h = wc.navigationHistory;
+        if (index >= 0 && index < h.length()) h.goToIndex(index);
+      } catch {}
+    });
     ipcMain.handle('br:store', () => this.store);
     ipcMain.handle('br:settings', () => this.cfg());
     ipcMain.handle('br:setSettings', (_e, patch) => { this.settings.set({ browser: patch }); if (patch && 'adblock' in patch) this.settings.set({ browser: { modules: { adblock: { enabled: !!patch.adblock, ...(patch.adblock ? { installed: true } : {}) } } } }); return this.cfg(); });

@@ -168,7 +168,8 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - **Image text translator:** character names and shouts are no longer translated; in **Glossary**, **Never translate** keeps a phrase as it is. For English and French, the **"Latin-script languages" reading model** (offered once) reads bubbles better. The translator no longer sees the **dimmed lights** veil: the lights stay on screen during translation.
 - **Image text translator, fix from the page:** once the translator is on, double-click a word in a bubble (or select several words): **Add to glossary**, **Never translate** or **Fix the bubble**. The **Text read** button in the translator bar shows the original text in every bubble.
 - The **Extensions** button panel now only shows turned-on extensions; turn the others back on in **Manage extensions**.
-- The **bookmarks bar** (Ctrl+Shift+B) stays hidden as long as no bookmark is placed on it; it appears as soon as you add one. **Other bookmarks**: at the end of the bookmarks bar (1.7.3).
+- The **bookmarks bar** (Ctrl+Shift+B) stays hidden as long as no bookmark is placed on it; it appears as soon as you add one. **Other bookmarks**: at the end of the bookmarks bar (1.7.3). At the far right, after "Other bookmarks", a **button hides or shows the side panel** in one click (1.7.5).
+- **Go back to a specific page in the tab** (1.7.5): **long-press** (hold the click for a moment) — or **right-click** — on the **Back** or **Forward** arrow; the list of pages already visited in the tab appears, click the one you want.
 - **New window**: Ctrl+N (or ⋮ menu → New window). To send a tab to a new window: right-click the tab → **Move to a new window**.
 
 ## 5a++. Comics, manga and on-device translation (1.7.0)

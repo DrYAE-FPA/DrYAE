@@ -438,12 +438,37 @@ let urlJustFocused = false;
 $('#url').addEventListener('focus', () => { $('#url').select(); urlJustFocused = true; });
 $('#url').addEventListener('mouseup', e => { if (urlJustFocused) { e.preventDefault(); urlJustFocused = false; } });
 // 1.7.4 : accueil → page d'avant ; première page → accueil, et « Suivant » y ramène
+let navLongPressed = false;   // 1.7.5 : vrai juste après un appui long, pour ne pas déclencher le clic normal
 $('#bBack').onclick = () => {
+  if (navLongPressed) { navLongPressed = false; return; }
   const t = cur;
   if (t.atStart && t.wv) { t.startFwd = false; return leaveStart(t); }
   if (t.wv && t.wv.canGoBack()) t.wv.goBack(); else { showStart(t); t.startFwd = !!t.wv; updToolbar(); }
 };
-$('#bFwd').onclick = () => { const t = cur; if (t.atStart && t.wv && t.startFwd) { t.startFwd = false; return leaveStart(t); } t.wv?.goForward(); };
+$('#bFwd').onclick = () => { if (navLongPressed) { navLongPressed = false; return; } const t = cur; if (t.atStart && t.wv && t.startFwd) { t.startFwd = false; return leaveStart(t); } t.wv?.goForward(); };
+// 1.7.5 : appui long (ou clic droit) sur Précédent / Suivant → liste des pages déjà visitées dans cet onglet
+async function openHistMenu(btn, dir) {
+  const t = cur; if (!t || !t.wcId) return;
+  const data = await B.call('br:navEntries', t.wcId);
+  if (!data || !Array.isArray(data.entries)) return;
+  const active = data.active;
+  const list = dir < 0 ? data.entries.filter(e => e.i < active).reverse() : data.entries.filter(e => e.i > active);
+  if (!list.length) return;
+  const items = list.slice(0, 15).map(e => ({ label: e.title || e.url, icon: 'globe', fn: () => B.call('br:navGoTo', t.wcId, e.i) }));
+  const r = btn.getBoundingClientRect();
+  menu(r.left, r.bottom + 2, () => items);
+}
+function histLongPress(btn, dir) {
+  let timer = 0;
+  btn.addEventListener('pointerdown', e => { if (e.button !== 0) return; navLongPressed = false; clearTimeout(timer); timer = setTimeout(() => { navLongPressed = true; openHistMenu(btn, dir); }, 500); });
+  const stop = () => { clearTimeout(timer); timer = 0; };
+  btn.addEventListener('pointerup', stop);
+  btn.addEventListener('pointerleave', stop);
+  btn.addEventListener('pointercancel', stop);
+  btn.addEventListener('contextmenu', e => { e.preventDefault(); openHistMenu(btn, dir); });
+}
+histLongPress($('#bBack'), -1);
+histLongPress($('#bFwd'), 1);
 // boutons latéraux de la souris (précédent / suivant) : la même pression peut arriver deux fois (page + fenêtre)
 let navAt = 0;
 function navStep(d) { const n = Date.now(); if (n - navAt < 350) return; navAt = n; if (d < 0) $('#bBack').click(); else $('#bFwd').click(); }
@@ -1652,11 +1677,14 @@ function drawBmBar() {
   bar.classList.toggle('on', show);
   if (!show) { bar.innerHTML = ''; return; }
   const libBtn = other ? `<span class="sp"></span><button class="bi lib" data-bm="other" title="${esc(T('Autres marque-pages'))}">${ic('folder')}<span>${esc(T('Autres marque-pages'))}</span></button>` : '';
+  // 1.7.5 : bouton tout à droite de la barre (après « Autres marque-pages ») pour masquer/afficher le panneau latéral
+  const sideBtn = `<button class="bi" data-side-toggle title="${esc(T('Afficher ou masquer le panneau latéral'))}" aria-label="${esc(T('Afficher ou masquer le panneau latéral'))}">${ic('pane')}</button>`;
   const item = n => `<button class="bi" draggable="true" data-bm="${esc(n.id)}" title="${esc(n.title + (n.url ? '\n' + n.url : ''))}">${n.type === 'folder' ? ic('folder') : n.fav ? `<img src="${esc(n.fav)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i')))">` : ic('globe')}<span>${esc(n.title || n.url)}</span></button>`;
-  bar.innerHTML = BM.bar.children.map(item).join('') + libBtn;
+  bar.innerHTML = BM.bar.children.map(item).join('') + libBtn + (other ? '' : '<span class="sp"></span>') + sideBtn;
 }
 const bmNode = id => { let r = null; const w = l => l.forEach(n => { if (n.id === id) r = n; if (n.children) w(n.children); }); w([BM.bar, BM.other]); return r; };
 $('#bmbar').addEventListener('click', e => {
+  if (e.target.closest('[data-side-toggle]')) { toggleSide(); return; }   // 1.7.5 : masquer/afficher le panneau latéral
   const b = e.target.closest('[data-bm]'); if (!b) return;
   const n = bmNode(b.dataset.bm); if (!n) return;
   if (n.type === 'folder' || n.id === 'other') { const r = b.getBoundingClientRect(); return menu(r.left, r.bottom + 2, () => [...bmItems(n.children), ...(n.children.length ? ['-', { label: 'Tout ouvrir', icon: 'link', fn: () => openAll(n) }] : [{ title: 'Dossier vide' }])]); }
