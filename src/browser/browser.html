@@ -316,14 +316,14 @@ webview.sideon{outline:2px solid var(--accent-line);outline-offset:-2px}
 .tsr{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer}.tsr.on,.tsr:hover{background:var(--accent-soft)}.tsr img,.tsr .fav{width:16px;height:16px;flex:none}.tsr .tt{flex:1;min-width:0;display:flex;flex-direction:column}.tsr .tt b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tsr .tt small{color:var(--dim)}.tsr .x{opacity:.6}.tsr .x svg{width:12px;height:12px}.tsh{font-size:11px;color:var(--dim);padding:8px 8px 2px;text-transform:uppercase;letter-spacing:.5px}
 /* 1.7.5 : panneau latéral caché par défaut, coulissant (animation de largeur). La colonne d'icônes et le panneau
    n'apparaissent que si body a la classe rail-on (bouton de la barre des marque-pages). */
-.side{width:0;border-left:0;background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:hidden;transition:width .22s ease}.side.on{width:320px;border-left:1px solid var(--line)}
+.side{flex:none;width:0;min-width:0;padding:0;border:0;background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:hidden;transition:width .22s ease}.side.on{width:320px;padding:14px 10px;border-left:1px solid var(--line)}
 /* 1.7.3 : barre latérale toujours visible à droite (comme Firefox) : une icône par panneau */
 .sidebar{width:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:var(--bg);border-left:0;overflow:hidden;transition:width .22s ease}
 body.rail-on .sidebar{width:44px;border-left:1px solid var(--line)}
 .sidebar .side-gear{margin-top:auto}
 /* panneau latéral à gauche (option dans « Personnaliser le panneau latéral ») */
-body.rail-left .side{order:-1;border-left:0}body.rail-left .side.on{border-right:1px solid var(--line)}
-body.rail-left .sidebar{order:-2;border-left:0}body.rail-left.rail-on .sidebar{border-right:1px solid var(--line)}
+body.rail-left .side{order:-1}body.rail-left .side.on{border-left:0;border-right:1px solid var(--line)}
+body.rail-left .sidebar{order:-2}body.rail-left.rail-on .sidebar{border-left:0;border-right:1px solid var(--line)}
 .sidebar button{all:unset;cursor:pointer;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--text);position:relative}
 .sidebar button svg{width:18px;height:18px}.sidebar button:hover{background:var(--panel2)}.sidebar button.on{background:var(--accent-soft);color:var(--accent)}
 .sidebar button .nb{position:absolute;top:-2px;right:-3px;background:var(--accent);color:#fff;border-radius:8px;padding:0 4px;font-size:9.5px;line-height:14px}

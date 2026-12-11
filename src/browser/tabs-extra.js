@@ -412,16 +412,16 @@ $('#sideX').onclick = () => toggleSide();
 function setRail(on) {
   railOn = on; localStorage.setItem('dryae-rail-on', on ? '1' : '0');
   document.body.classList.toggle('rail-on', on);
-  const S = $('#side');
-  if (on) { if (sideTab === '__custom') sideTab = 'bm'; S.classList.add('on'); drawSide(); }
-  else S.classList.remove('on');
+  // Ouverture : on affiche SEULEMENT la colonne d'icônes (le menu) ; aucun contenu n'est rouvert.
+  // Fermeture : tout disparaît (colonne + contenu), largeur 0 et aucune bordure.
+  if (!on) $('#side').classList.remove('on');
   drawSideBar();
   const tb = document.getElementById('bSide'); if (tb) tb.classList.toggle('on', on);
 }
 function toggleRail() { setRail(!railOn); }
-function initRail() {   // au démarrage : rouvre le panneau s'il était ouvert, sinon le laisse masqué
+function initRail() {   // au démarrage : si la colonne était ouverte, on réaffiche seulement la colonne d'icônes (le menu), pas de contenu
   const S = $('#side'); if (!S) return;
-  if (railOn) { if (sideTab === '__custom') sideTab = 'bm'; S.classList.add('on'); drawSide(); }
+  S.classList.remove('on');
   drawSideBar();
   const tb = document.getElementById('bSide'); if (tb) tb.classList.toggle('on', railOn);
 }

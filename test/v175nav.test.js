@@ -22,12 +22,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // ---------- A : bouton du panneau latéral dans la barre d'outils, juste avant le menu ----------
   const a = await UI(async () => {
     const btn = document.getElementById('bSide');
-    const S = document.getElementById('side');
-    const before = S.classList.contains('on');
+    const before = document.body.classList.contains('rail-on');
     btn && btn.click(); await new Promise(r => setTimeout(r, 180));
-    const afterOpen = S.classList.contains('on');
+    const afterOpen = document.body.classList.contains('rail-on');
     btn && btn.click(); await new Promise(r => setTimeout(r, 180));
-    const afterClose = S.classList.contains('on');
+    const afterClose = document.body.classList.contains('rail-on');
     const tb = [...document.querySelector('.toolbar').children];
     const i = tb.indexOf(btn);
     const beforeMenu = i >= 0 && tb[i + 1] && tb[i + 1].id === 'bMenu';   // juste avant les trois points
