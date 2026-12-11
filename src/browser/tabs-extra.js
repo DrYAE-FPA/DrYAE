@@ -391,14 +391,45 @@ const SIDE_TABS = [['bm', 'star', 'Favoris'], ['hist', 'clock', 'Historique'], [
 let sideTab = localStorage.getItem('dryae-side') || 'bm';
 if (!SIDE_TABS.some(x => x[0] === sideTab)) sideTab = 'bm';
 const SIDEQ = { bm: '', hist: '', histSort: localStorage.getItem('dryae-hsort') || 'date', shut: new Set() };
+// 1.7.5 : le panneau latéral (colonne d'icônes + contenu) est CACHÉ par défaut et coulisse.
+// Le bouton de la barre des marque-pages l'affiche/le masque en entier (railOn). En bas de la colonne,
+// un engrenage ouvre « Personnaliser le panneau latéral » (outils à afficher, côté gauche/droite).
+let railOn = localStorage.getItem('dryae-rail-on') === '1';
+let railLeft = localStorage.getItem('dryae-rail-left') === '1';
+const sideHidden = new Set((localStorage.getItem('dryae-side-hidden') || '').split(',').filter(Boolean));
+document.body.classList.toggle('rail-on', railOn);
+document.body.classList.toggle('rail-left', railLeft);
 function drawSideBar() {
   const on = $('#side').classList.contains('on');
-  $('#sideBar').innerHTML = SIDE_TABS.map(([k, i, l]) => `<button data-st="${k}" class="${on && k === sideTab ? 'on' : ''}" title="${esc(T(l))}" aria-label="${esc(T(l))}">${ic(i)}${k === 'lib' && window.LIBNEWS ? `<b class="nb">${window.LIBNEWS}</b>` : ''}</button>`).join('');
+  const custom = on && sideTab === '__custom';
+  const tabs = SIDE_TABS.filter(t => !sideHidden.has(t[0])).map(([k, i, l]) => `<button data-st="${k}" class="${on && !custom && k === sideTab ? 'on' : ''}" title="${esc(T(l))}" aria-label="${esc(T(l))}">${ic(i)}${k === 'lib' && window.LIBNEWS ? `<b class="nb">${window.LIBNEWS}</b>` : ''}</button>`).join('');
+  const gear = `<button data-st="__custom" class="side-gear${custom ? ' on' : ''}" title="${esc(T('Personnaliser le panneau latéral'))}" aria-label="${esc(T('Personnaliser le panneau latéral'))}">${ic('gear')}</button>`;
+  $('#sideBar').innerHTML = tabs + gear;
 }
 $('#sideBar').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) toggleSide(b.dataset.st); });
 $('#sideX').onclick = () => toggleSide();
+// bouton de la barre des marque-pages : affiche / masque TOUT le panneau latéral en coulissant
+function setRail(on) {
+  railOn = on; localStorage.setItem('dryae-rail-on', on ? '1' : '0');
+  document.body.classList.toggle('rail-on', on);
+  const S = $('#side');
+  if (on) { if (sideTab === '__custom') sideTab = 'bm'; S.classList.add('on'); drawSide(); }
+  else S.classList.remove('on');
+  drawSideBar();
+  if (typeof drawBmBar === 'function') drawBmBar();
+  const tb = document.getElementById('bSide'); if (tb) tb.classList.toggle('on', on);
+}
+function toggleRail() { setRail(!railOn); }
+function initRail() {   // au démarrage : rouvre le panneau s'il était ouvert, sinon le laisse masqué
+  const S = $('#side'); if (!S) return;
+  if (railOn) { if (sideTab === '__custom') sideTab = 'bm'; S.classList.add('on'); drawSide(); }
+  drawSideBar();
+  const tb = document.getElementById('bSide'); if (tb) tb.classList.toggle('on', railOn);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initRail); else setTimeout(initRail, 0);
 function toggleSide(tabName) {
   const S = $('#side');
+  // clic sur une icône de la colonne : ouvre / ferme le panneau de cet outil (la colonne reste)
   if (S.classList.contains('on') && (!tabName || tabName === sideTab)) { S.classList.remove('on'); drawSideBar(); return; }
   if (tabName) sideTab = tabName;
   S.classList.add('on'); drawSide(); drawSideBar();
@@ -412,10 +443,24 @@ function bindSideSearch(id, key) {
 }
 async function drawSide() {
   const S = $('#side'); if (!S.classList.contains('on')) return;
-  localStorage.setItem('dryae-side', sideTab);
-  $('#sideTitle').textContent = T((SIDE_TABS.find(x => x[0] === sideTab) || [])[2] || '');
+  if (sideTab !== '__custom') localStorage.setItem('dryae-side', sideTab);
+  $('#sideTitle').textContent = sideTab === '__custom' ? T('Personnaliser le panneau latéral') : T((SIDE_TABS.find(x => x[0] === sideTab) || [])[2] || '');
   const body = $('#sideBody');
   const link = (u, t, f, extra = '') => `<button class="sl" data-u="${esc(u)}" title="${esc(u)}">${f ? `<img src="${esc(f)}" alt="">` : `<span class="fav">•</span>`}<span class="notr">${esc(t || u)}</span>${extra}</button>`;
+  // 1.7.5 : « Personnaliser le panneau latéral » (engrenage en bas de la colonne)
+  if (sideTab === '__custom') {
+    body.innerHTML = `<div class="side-custom">`
+      + `<h4>${esc(T('Paramètres'))}</h4>`
+      + `<label class="scrow"><input type="checkbox" id="scLeft" ${railLeft ? 'checked' : ''}><span>${esc(T('Déplacer le panneau latéral à gauche'))}</span></label>`
+      + `<h4>${esc(T('Outils'))}</h4>`
+      + SIDE_TABS.map(([k, i, l]) => `<label class="scrow"><input type="checkbox" class="sctool" data-k="${esc(k)}" ${sideHidden.has(k) ? '' : 'checked'}>${ic(i)}<span>${esc(T(l))}</span></label>`).join('')
+      + `<button class="sl scset" id="scSettings">${ic('gear')}<span>${esc(T('Gérer les paramètres'))}</span></button>`
+      + `</div>`;
+    $('#scLeft').onchange = e => { railLeft = e.target.checked; localStorage.setItem('dryae-rail-left', railLeft ? '1' : '0'); document.body.classList.toggle('rail-left', railLeft); };
+    body.querySelectorAll('.sctool').forEach(c => { c.onchange = () => { if (c.checked) sideHidden.delete(c.dataset.k); else sideHidden.add(c.dataset.k); localStorage.setItem('dryae-side-hidden', [...sideHidden].join(',')); drawSideBar(); }; });
+    $('#scSettings').onclick = () => { if (typeof openPage === 'function') openPage('settings'); };
+    return;
+  }
   // 1.7.5 (perso) : le verrou protège aussi les mots de passe et l'historique DANS le panneau latéral (pas seulement la page)
   if (sideTab === 'pw' || sideTab === 'hist') {
     const kind = sideTab === 'pw' ? 'passwords' : 'history';

@@ -24,17 +24,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     CFG.showBookmarksBar = true;
     if (!BM.bar.children.some(c => c.id === 't1')) BM.bar.children.push({ id: 't1', type: 'link', url: 'https://example.com', title: 'Exemple' });
     drawBmBar();
-    const btn = document.querySelector('#bmbar [data-side-toggle]');
+    const q = () => document.querySelector('#bmbar [data-side-toggle]');   // re-dessiné à chaque bascule : on le ré-interroge
     const S = document.getElementById('side');
     const before = S.classList.contains('on');
-    btn && btn.click(); await new Promise(r => setTimeout(r, 120));
+    q() && q().click(); await new Promise(r => setTimeout(r, 180));
     const afterOpen = S.classList.contains('on');
-    btn && btn.click(); await new Promise(r => setTimeout(r, 120));
+    q() && q().click(); await new Promise(r => setTimeout(r, 180));
     const afterClose = S.classList.contains('on');
     // le bouton est bien après « Autres marque-pages » quand il existe, sinon tout à droite
     const kids = [...document.getElementById('bmbar').children];
     const last = kids[kids.length - 1];
-    return { hasBtn: !!btn, before, afterOpen, afterClose, lastIsToggle: last && last.hasAttribute('data-side-toggle') };
+    return { hasBtn: !!q(), before, afterOpen, afterClose, lastIsToggle: last && last.hasAttribute('data-side-toggle') };
   });
   ok('A : bouton présent sur la barre, tout à droite', a.hasBtn && a.lastIsToggle, a);
   ok('A : il masque/affiche le panneau latéral', a.afterOpen !== a.before && a.afterClose !== a.afterOpen, a);

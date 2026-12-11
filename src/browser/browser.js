@@ -660,6 +660,7 @@ function drawRepDot() { const r = CFG.reports || {}; const m = $('#bMenu'); if (
 B.on('reports', c => { CFG.reports = c; drawRepDot(); });
 async function setModule(id, patch) { CFG = { ...CFG, ...(await B.call('br:setModule', id, patch)) }; drawMods(); updToolbar(); if (['adblock', 'capture', 'pip', 'translate', 'lights', 'scan'].includes(id) && patch.enabled !== undefined) toast(patch.enabled ? 'Extension activée (actualisez la page)' : 'Extension désactivée'); }
 $('#bMenu').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); menu(r.right - 380, r.bottom + 4, mainMenu(), true); };
+if ($('#bSide')) $('#bSide').onclick = () => toggleRail();   // 1.7.5 : bouton toujours visible pour afficher/masquer le panneau latéral
 function zoom(d) { if (!cur.wv) return; cur.zoom = d === 0 ? 0 : Math.max(-5, Math.min(6, cur.zoom + d)); cur.wv.setZoomLevel(cur.zoom); updToolbar(); const z = $('#menu .mzoom b'); if (z) z.textContent = (cur.zoom ? Math.round(Math.pow(1.2, cur.zoom) * 100) : 100) + ' %'; }
 
 // menu générique : { label, icon, key, fn, sub, disabled } ; '-' = séparateur ; { zoom:true } = ligne de zoom
@@ -1678,13 +1679,13 @@ function drawBmBar() {
   if (!show) { bar.innerHTML = ''; return; }
   const libBtn = other ? `<span class="sp"></span><button class="bi lib" data-bm="other" title="${esc(T('Autres marque-pages'))}">${ic('folder')}<span>${esc(T('Autres marque-pages'))}</span></button>` : '';
   // 1.7.5 : bouton tout à droite de la barre (après « Autres marque-pages ») pour masquer/afficher le panneau latéral
-  const sideBtn = `<button class="bi" data-side-toggle title="${esc(T('Afficher ou masquer le panneau latéral'))}" aria-label="${esc(T('Afficher ou masquer le panneau latéral'))}">${ic('pane')}</button>`;
+  const sideBtn = `<button class="bi${document.body.classList.contains('rail-on') ? ' on' : ''}" data-side-toggle title="${esc(T('Afficher ou masquer le panneau latéral'))}" aria-label="${esc(T('Afficher ou masquer le panneau latéral'))}">${ic('pane')}</button>`;
   const item = n => `<button class="bi" draggable="true" data-bm="${esc(n.id)}" title="${esc(n.title + (n.url ? '\n' + n.url : ''))}">${n.type === 'folder' ? ic('folder') : n.fav ? `<img src="${esc(n.fav)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i')))">` : ic('globe')}<span>${esc(n.title || n.url)}</span></button>`;
   bar.innerHTML = BM.bar.children.map(item).join('') + libBtn + (other ? '' : '<span class="sp"></span>') + sideBtn;
 }
 const bmNode = id => { let r = null; const w = l => l.forEach(n => { if (n.id === id) r = n; if (n.children) w(n.children); }); w([BM.bar, BM.other]); return r; };
 $('#bmbar').addEventListener('click', e => {
-  if (e.target.closest('[data-side-toggle]')) { toggleSide(); return; }   // 1.7.5 : masquer/afficher le panneau latéral
+  if (e.target.closest('[data-side-toggle]')) { toggleRail(); return; }   // 1.7.5 : masquer/afficher TOUT le panneau latéral (coulissant)
   const b = e.target.closest('[data-bm]'); if (!b) return;
   const n = bmNode(b.dataset.bm); if (!n) return;
   if (n.type === 'folder' || n.id === 'other') { const r = b.getBoundingClientRect(); return menu(r.left, r.bottom + 2, () => [...bmItems(n.children), ...(n.children.length ? ['-', { label: 'Tout ouvrir', icon: 'link', fn: () => openAll(n) }] : [{ title: 'Dossier vide' }])]); }

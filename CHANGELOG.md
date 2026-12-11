@@ -39,7 +39,7 @@ Cette version renforce la vie privée, ajoute un verrou pour vos données sensib
 - **Pages à lire hors ligne** dans « Ma bibliothèque » : gardez un article ou un cours pour le lire sans connexion.
 - **Grands boutons du menu au choix** : mettez en haut du menu ceux que vous utilisez le plus.
 - **Nouveaux thèmes clairs** (Sépia, Menthe) et **« Mon thème »** : choisissez une couleur de fond et une couleur d'accent, DrYAE calcule le reste.
-- **Bouton pour masquer/afficher le panneau latéral**, tout à droite de la barre des marque-pages (après « Autres marque-pages »).
+- **Panneau latéral masquable d'un clic** : masqué par défaut, un bouton toujours visible (barre d'outils et barre des marque-pages, après « Autres marque-pages ») le fait glisser pour l'afficher ou le masquer. En bas de sa colonne d'icônes, un engrenage ouvre « Personnaliser le panneau latéral » (outils à afficher, panneau à gauche ou à droite).
 - **Appui long (ou clic droit) sur Précédent / Suivant** : liste des pages déjà visitées dans l'onglet, pour y revenir d'un clic.
 
 ### 🇬🇧 English
@@ -79,7 +79,7 @@ This release strengthens privacy, adds a lock for your sensitive data, and gives
 - **Pages to read offline** in "My library": keep an article or a lesson to read without a connection.
 - **Customisable big menu buttons**: put the ones you use most at the top of the menu.
 - **New light themes** (Sepia, Mint) and **"My theme"**: pick a background colour and an accent colour, DrYAE works out the rest.
-- **Button to hide/show the side panel**, at the far right of the bookmarks bar (after "Other bookmarks").
+- **Side panel you can hide in one click**: hidden by default, an always-visible button (toolbar and bookmarks bar, after "Other bookmarks") slides it in or out. At the bottom of its icon column, a gear opens "Customise the side panel" (tools to show, panel on the left or right).
 - **Long-press (or right-click) on Back / Forward**: list of pages already visited in the tab, to jump there in one click.
 
 ## 1.7.4

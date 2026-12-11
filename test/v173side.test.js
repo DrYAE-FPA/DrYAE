@@ -14,9 +14,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await app.firstWindow(); await wait(2500);
   let b; for (let i = 0; i < 40 && !b; i++) { b = app.windows().find(x => x.url().includes('browser.html')); await wait(250); }
   for (const p of ['/a', '/b', '/a', '/c']) { await b.evaluate(u => navigate(cur, u), `http://127.0.0.1:${P}${p}`); await wait(900); }
+  await b.evaluate(() => setRail(true)); await wait(500);   // 1.7.5 : le panneau est masqué par défaut, on l'ouvre pour accéder aux icônes
   const strip = await b.evaluate(() => [...document.querySelectorAll('#sideBar [data-st]')].map(x => x.dataset.st));
-  ok('barre de droite : Favoris en premier, Historique ensuite, Mes BD en dernier, pas de Traducteur', strip[0] === 'bm' && strip[1] === 'hist' && strip[strip.length - 1] === 'lib' && !strip.includes('tr'), strip);
-  ok('plus de bouton « panneau latéral » dans la barre d\'outils', await b.evaluate(() => !document.querySelector('#bSide')));
+  const tools = strip.filter(s => s !== '__custom');
+  ok('barre de droite : Favoris en premier, Historique ensuite, Mes BD en dernier (pas de Traducteur), engrenage en bas', tools[0] === 'bm' && tools[1] === 'hist' && tools[tools.length - 1] === 'lib' && !tools.includes('tr') && strip[strip.length - 1] === '__custom', strip);
+  ok('bouton « panneau latéral » visible dans la barre d\'outils', await b.evaluate(() => { const t = document.querySelector('#bSide'); const r = t && t.getBoundingClientRect(); return !!t && r.width > 6; }));
   await b.click('#sideBar [data-st=hist]'); await wait(900);
   let h = await b.evaluate(() => ({ title: document.querySelector('#sideTitle').textContent, day: document.querySelector('#sideBody .hday')?.textContent, n: document.querySelectorAll('#sideBody .sl').length, search: !!document.querySelector('#shQ') }));
   ok('Historique : titre, recherche, groupé par jour (« Aujourd\'hui – … »)', h.title === 'Historique' && h.search && /Aujourd'hui/.test(h.day) && h.n >= 3, h);
