@@ -668,7 +668,7 @@ function siteName(u) {
 }
 const NTP = () => XS().ntp || {};
 const setN = async patch => { await setX({ ntp: { ...NTP(), ...patch } }); };
-const NEWS = { v: '1.7.4', items: ['Lecteur PDF : palette d\'outils (Ctrl+K), fusion, caviardage, comparaison, export Word', 'Fichiers téléchargés vérifiés : les faux fichiers sont bloqués', 'Nouveau menu, détecteur de vidéos plus large, Vimeo'], url: 'https://github.com/DrYAE-FPA/DrYAE/releases/tag/v1.7.4' };
+const NEWS = { v: '1.7.5', items: ['Vie privée renforcée et verrou des éléments privés (Windows Hello)', 'Lecteur de BD : diaporama et export ; les PDF rouvrent à la dernière page lue', 'Panneau latéral masquable d\'un clic, historique de l\'onglet par appui long'], url: 'https://github.com/DrYAE-FPA/DrYAE/releases/tag/v1.7.5' };
 const NT_BGS = { uni: '', aurore: 'linear-gradient(135deg,#3b1d70 0%,#0f2a4a 100%)', nuit: 'radial-gradient(ellipse at 50% 0%,#2a3358 0%,#0b0e18 70%)', braise: 'linear-gradient(160deg,#4a1420 0%,#160a0b 80%)', lagon: 'linear-gradient(160deg,#0e3b40 0%,#071315 80%)' };
 let ntFav = {}, ntThemeImg = { k: '', u: '' };
 // 1.7.2 : une seule fois : les favoris actuels deviennent les raccourcis (ou une liste de départ pour un nouvel utilisateur)
