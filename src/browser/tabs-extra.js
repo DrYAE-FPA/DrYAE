@@ -416,7 +416,6 @@ function setRail(on) {
   if (on) { if (sideTab === '__custom') sideTab = 'bm'; S.classList.add('on'); drawSide(); }
   else S.classList.remove('on');
   drawSideBar();
-  if (typeof drawBmBar === 'function') drawBmBar();
   const tb = document.getElementById('bSide'); if (tb) tb.classList.toggle('on', on);
 }
 function toggleRail() { setRail(!railOn); }

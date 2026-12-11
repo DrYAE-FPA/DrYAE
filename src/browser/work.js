@@ -412,7 +412,7 @@ function focusBtn() {
   if (fBtn) return fBtn;
   fBtn = document.createElement('button'); fBtn.className = 'tb'; fBtn.id = 'bFocus';
   fBtn.style.cssText = 'width:auto;padding:0 8px;gap:5px;font:600 12px "Segoe UI",sans-serif;display:none;align-items:center';
-  $('#bMenu').before(fBtn);
+  ($('#bSide') || $('#bMenu')).before(fBtn);   // garder le bouton « panneau latéral » juste avant le menu
   fBtn.onclick = e => { const r = fBtn.getBoundingClientRect(); menu(r.left, r.bottom + 4, [
     { label: FS.phase === 'work' ? 'Passer à la pause' : 'Reprendre le travail', icon: 'fwd', fn: () => B.call('br:focus', 'skip') },
     { label: 'Arrêter le mode concentration', icon: 'x', fn: () => B.call('br:focus', 'stop').then(() => toast('Mode concentration arrêté')) },
