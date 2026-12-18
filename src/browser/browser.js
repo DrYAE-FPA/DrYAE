@@ -1257,6 +1257,24 @@ let qsCtx = null;
 function closeQuick() { $('#qs').classList.remove('on'); qsCtx = null; }
 $('#qsX').onclick = closeQuick;
 $('#qs').addEventListener('mousedown', e => { if (e.target.id === 'qs') closeQuick(); });
+// 1.7.5 : déplacer la mini-fenêtre « Choisir un format » par sa barre de titre (façon IDM)
+(function () {
+  const q = $('#qs'); let drag = null;
+  q.addEventListener('mousedown', e => {
+    const h = e.target.closest('h3'); if (!h || !q.classList.contains('miniwin') || e.target.closest('button')) return;
+    const m = $('#qs .modal'); const r = m.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    let x = e.clientX - drag.dx, y = e.clientY - drag.dy;
+    x = Math.max(6, Math.min(x, window.innerWidth - drag.w - 6));
+    y = Math.max(6, Math.min(y, window.innerHeight - drag.h - 6));
+    q.style.left = x + 'px'; q.style.top = y + 'px'; q.style.right = 'auto';
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
+})();
 
 // ---- options avancées (dans le panneau, sans quitter la page) ----
 let qsDefaults = null;
@@ -1496,7 +1514,10 @@ async function openQuickTorrent(o) {
 // fenêtre large (arbre des fichiers à droite) pendant l'ajout d'un torrent ; l'en-tête et le bas habituels sont cachés
 function torWide(on) {
   const m = $('#qs .modal'); if (!m) return;
-  m.classList.toggle('wide', on); m.classList.toggle('tmodal', on); m.classList.toggle('big', on); m.style.width = on ? '' : 'min(520px,100%)';
+  m.classList.toggle('wide', on); m.classList.toggle('tmodal', on); m.classList.toggle('big', on); m.style.width = '';
+  // 1.7.5 : hors ajout de torrent, « Choisir un format » devient une mini-fenêtre flottante (façon IDM) qui ne verrouille pas l'onglet
+  const q = $('#qs'); q.classList.toggle('miniwin', !on);
+  if (!on) { q.style.left = ''; q.style.top = ''; q.style.right = ''; }   // revient en haut à droite à chaque ouverture
   $('#qsTitleH').textContent = on ? T('Ajouter un torrent') : $('#qsTitleH').textContent;
   for (const el of [$('#qsTitle')?.closest('.row'), $('#qs .modal > .modal-foot'), $('#qsAdv')]) if (el) el.style.display = on ? 'none' : (el.id === 'qsAdv' ? 'none' : '');
 }

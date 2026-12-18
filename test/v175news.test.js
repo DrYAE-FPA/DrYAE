@@ -30,7 +30,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   });
   ok('la carte réapparaît après la maj (utilisateur venant de 1.7.4)', r.shown && r.hasVer, r);
 
-  // après l'avoir fermée pour 1.7.5, elle ne revient plus
+  // après l'avoir fermée pour le build courant, elle ne revient plus (même session)
   const r2 = await UI(async () => {
     const x = document.getElementById('ntNewsX'); if (x) x.click();
     await new Promise(r => setTimeout(r, 400));
@@ -38,7 +38,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const n = document.getElementById('ntNews');
     return !!n && getComputedStyle(n).display !== 'none' && n.innerHTML.length > 0;
   });
-  ok('une fois fermée pour 1.7.5, elle ne réapparaît plus', r2 === false, { stillShown: r2 });
+  ok('une fois fermée, elle ne réapparaît plus (même build)', r2 === false, { stillShown: r2 });
+
+  // MAJ corrigée (même numéro 1.7.5, nouveau build) : la carte doit réapparaître
+  const r3 = await UI(async () => {
+    CFG.build = (CFG.build || '') + '-maj';   // simule une mise à jour corrigée
+    await drawTiles();
+    const n = document.getElementById('ntNews');
+    return !!n && getComputedStyle(n).display !== 'none' && n.textContent.includes('1.7.5');
+  });
+  ok('elle réapparaît après une MAJ corrigée (même 1.7.5, build différent)', r3 === true, { shown: r3 });
 
   await app.close(); process.exit(0);
 })().catch(e => { console.error('ÉCHEC exception', e.message); process.exit(1); });

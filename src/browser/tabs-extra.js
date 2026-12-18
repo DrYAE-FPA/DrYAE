@@ -769,13 +769,15 @@ drawTiles = async function () {
       + (priv ? '' : `<div class="tile add" id="ntAdd"><div class="ic">+</div><span>${esc(T('Ajouter'))}</span></div>`);
     ntIcons(list);
   }
-  // carte des nouveautés (après une mise à jour), jamais en privé
+  // carte des nouveautés (après CHAQUE mise à jour), jamais en privé, non désactivable.
+  // Clé liée au build : elle réapparaît même après une mise à jour corrigée (même numéro de version).
   const news = $('#ntNews');
-  if (!priv && N.news !== false && N.newsSeen !== NEWS.v) {
+  const newsKey = (CFG.build || '') + '|' + NEWS.v;
+  if (!priv && N.newsSeen !== newsKey) {
     news.style.display = '';
     news.innerHTML = `<div class="nic">${ic('stars')}</div><div class="nt"><b>${esc(T('Nouveautés de DrYAE {0}').replace('{0}', NEWS.v))}</b><span>${NEWS.items.map(x => esc(T(x))).join(' · ')}</span></div><button id="ntNewsGo" title="${esc(T('Voir tout'))}">${esc(T('Voir tout'))} ›</button><button id="ntNewsX" title="${esc(T('Fermer'))}">✕</button>`;
-    $('#ntNewsGo').onclick = () => { newTab(NEWS.url); setN({ newsSeen: NEWS.v }); };
-    $('#ntNewsX').onclick = async () => { await setN({ newsSeen: NEWS.v }); news.style.display = 'none'; };
+    $('#ntNewsGo').onclick = () => { newTab(NEWS.url); setN({ newsSeen: newsKey }); };
+    $('#ntNewsX').onclick = async () => { await setN({ newsSeen: newsKey }); news.style.display = 'none'; };
   } else news.style.display = 'none';
   ntWidgets(N, priv);
   if (!$('#ntpEdit')) { const b = document.createElement('button'); b.id = 'ntpEdit'; b.className = 'btn sm ntpedit'; b.innerHTML = '✎ <span>' + esc(T('Personnaliser')) + '</span>'; b.onclick = () => ntPanel(true); st.appendChild(b); }
@@ -876,7 +878,6 @@ async function ntPanel(open) {
       <label style="display:flex;justify-content:space-between;align-items:center">${esc(T('Sites les plus visités'))} ${sw('topSites', !!N.topSites)}</label></div>
     <div class="tg"><b>${esc(T('Widgets'))}</b>${sw('widgets.on', !!W.on)}</div>
     <div class="sub" style="${W.on ? '' : 'opacity:.45;pointer-events:none'}"><label style="display:flex;justify-content:space-between">${esc(T('Minuteur'))} ${sw('widgets.timer', W.timer !== false)}</label><label style="display:flex;justify-content:space-between">${esc(T('Mes tâches'))} ${sw('widgets.tasks', W.tasks !== false)}</label></div>
-    <div class="tg"><b>${esc(T('Carte des nouveautés'))}</b>${sw('news', N.news !== false)}</div>
     <p class="hint" style="margin-top:16px">${esc(T('En navigation privée : jamais de sites visités, seulement vos raccourcis.'))}</p>
     <span class="foot" id="ntMoreSet">⚙ ${esc(T('Gérer plus de paramètres'))}</span>`;
   p.classList.add('on');

@@ -41,6 +41,8 @@ Cette version renforce la vie privée, ajoute un verrou pour vos données sensib
 - **Nouveaux thèmes clairs** (Sépia, Menthe) et **« Mon thème »** : choisissez une couleur de fond et une couleur d'accent, DrYAE calcule le reste.
 - **Panneau latéral masquable d'un clic** : masqué par défaut, un bouton toujours visible dans la barre d'outils (juste avant le menu ⋮) le fait glisser pour l'afficher ou le masquer. En bas de sa colonne d'icônes, un engrenage ouvre « Personnaliser le panneau latéral » (outils à afficher, panneau à gauche ou à droite).
 - **Appui long (ou clic droit) sur Précédent / Suivant** : liste des pages déjà visitées dans l'onglet, pour y revenir d'un clic.
+- **Fenêtre « Choisir un format » en petite fenêtre flottante** (façon gestionnaire dédié) qui ne verrouille plus l'onglet : on peut continuer à lire ou naviguer pendant l'analyse, et la déplacer par sa barre de titre.
+- **Carte « Nouveautés »** toujours présente (non désactivable) et qui réapparaît à chaque mise à jour.
 
 ### 🇬🇧 English
 - The **DrYAE logo and name** on the home page are always shown (they are part of the app's identity); the option to hide them has been removed from "Customise".
@@ -81,6 +83,8 @@ This release strengthens privacy, adds a lock for your sensitive data, and gives
 - **New light themes** (Sepia, Mint) and **"My theme"**: pick a background colour and an accent colour, DrYAE works out the rest.
 - **Side panel you can hide in one click**: hidden by default, an always-visible button in the toolbar (just before the ⋮ menu) slides it in or out. At the bottom of its icon column, a gear opens "Customise the side panel" (tools to show, panel on the left or right).
 - **Long-press (or right-click) on Back / Forward**: list of pages already visited in the tab, to jump there in one click.
+- **"Choose a format" window as a small floating window** (like a dedicated manager) that no longer locks the tab: you can keep reading or browsing while it analyzes, and move it by its title bar.
+- **"What's new" card** always present (cannot be turned off) and shown again after each update.
 
 ## 1.7.4
 

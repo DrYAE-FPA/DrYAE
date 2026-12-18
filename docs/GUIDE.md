@@ -62,6 +62,8 @@ Faites un clic droit → **Rafraîchir le lien** et collez un nouveau lien vers 
    - les fichiers détectés pendant la lecture.
 4. Cliquez sur **Télécharger**. Le téléchargement continue en arrière-plan, et vous pouvez continuer à naviguer.
 
+La fenêtre **Choisir un format** s'ouvre en **petite fenêtre flottante** qui ne verrouille pas la page : vous pouvez continuer à lire ou à naviguer pendant l'analyse, et la déplacer en la prenant par sa barre de titre.
+
 **Plus d'options** permet de changer le nom, le dossier ou la vitesse, d'ajouter en pause ou de planifier.
 
 Si aucune vidéo n'est trouvée, lancez la lecture puis réessayez. Si une vidéo YouTube ne se télécharge plus, allez dans **Paramètres → Téléchargements → Mettre à jour yt-dlp**.

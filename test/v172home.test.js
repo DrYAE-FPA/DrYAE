@@ -49,13 +49,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     return { open, keys, more };
   });
   ok('panneau Personnaliser à droite avec « Afficher davantage de thèmes »', p.open && p.more, p);
-  ok('interrupteurs : fond, raccourcis, sites les plus visités, widgets, nouveautés', ['bgOn', 'shortcuts', 'topSites', 'news'].every(k => p.keys.includes(k)), p.keys);
+  ok('interrupteurs : fond, raccourcis, sites les plus visités, widgets', ['bgOn', 'shortcuts', 'topSites'].every(k => p.keys.includes(k)), p.keys);
   ok('plus d\'interrupteur « Logo et nom DrYAE » (marque de l\'app, toujours affichée)', !p.keys.includes('logo'), p.keys);
-  const off = await UI(async () => {
-    const i = document.querySelector('#ntPanel input.ntsw[data-k="news"]'); if (i.checked) i.click();
-    await new Promise(r => setTimeout(r, 600)); const n = document.getElementById('ntNews'); return n.innerHTML.length > 0 && getComputedStyle(n).display !== 'none';
-  });
-  ok('désactiver la carte des nouveautés la cache', !off);
+  ok('plus d\'interrupteur « Carte des nouveautés » (non désactivable)', !p.keys.includes('news'), p.keys);
   const w2 = await UI(async () => {
     const i = document.querySelector('#ntPanel input.ntsw[data-k="widgets.on"]'); if (!i.checked) i.click();
     await new Promise(r => setTimeout(r, 600)); return document.querySelectorAll('#ntWid .w').length;

@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const SAFE = require('./safe');
 const LOGW = (...a) => { try { require('./log').write('info', ...a); } catch {} };
+const APP_BUILD = (() => { try { return String(require('../../package.json').dryaeBuild || ''); } catch { return ''; } })();  // horodatage du build : change à chaque mise à jour (même numéro de version)
 const pages = require('./pages');
 const M = require('./modules');
 const PROT = require('./protect');
@@ -275,7 +276,7 @@ class WebBrowser {
   // 1.7.2 : le Traducteur de scans traduit toujours sur le PC (modèles libres de Firefox) : aucun texte des bulles n'est
   // envoyé sur Internet, même si le traducteur des pages web utilise un service en ligne
   scanTr() { const t = this.B().translate || {}; return process.env.DRYAE_SCAN_TR === 'settings' ? t : { ...t, provider: 'local' }; } // (variable : tests automatiques seulement)
-  cfg() { return { ...this.B(), theme: this.theme(), rawTheme: this.settings.get().theme || {}, restoreSession: this.settings.get().restoreSession, searchUrl: SEARCH[this.B().search] || SEARCH.google, ua: this.B().ua, partitions: { normal: PART, incognito: PART_PRIV }, mods: Object.fromEntries(M.MODULES.map(m => [m.id, { ...M.MOD_DEFAULT, ...(this.B().modules || {})[m.id], on: this.modOn(m.id) }])), lang: this.settings.get().lang, reports: this.main.reports?.counts?.() || null, a11y: this.main.a11y?.() || {}, a11yRaw: this.settings.get().a11y || {}, root: { autoUpdateCheck: this.settings.get().autoUpdateCheck !== false, fetchTrackers: (this.settings.get().torrent || {}).fetchTrackers !== false, trackersUrl: (this.settings.get().torrent || {}).trackersUrl || '', security: this.settings.get().security || {}, recorder: this.settings.get().recorder || {}, power: this.settings.get().power || {}, autoClean: this.settings.get().autoClean || 0 } }; }
+  cfg() { return { ...this.B(), build: APP_BUILD, theme: this.theme(), rawTheme: this.settings.get().theme || {}, restoreSession: this.settings.get().restoreSession, searchUrl: SEARCH[this.B().search] || SEARCH.google, ua: this.B().ua, partitions: { normal: PART, incognito: PART_PRIV }, mods: Object.fromEntries(M.MODULES.map(m => [m.id, { ...M.MOD_DEFAULT, ...(this.B().modules || {})[m.id], on: this.modOn(m.id) }])), lang: this.settings.get().lang, reports: this.main.reports?.counts?.() || null, a11y: this.main.a11y?.() || {}, a11yRaw: this.settings.get().a11y || {}, root: { autoUpdateCheck: this.settings.get().autoUpdateCheck !== false, fetchTrackers: (this.settings.get().torrent || {}).fetchTrackers !== false, trackersUrl: (this.settings.get().torrent || {}).trackersUrl || '', security: this.settings.get().security || {}, recorder: this.settings.get().recorder || {}, power: this.settings.get().power || {}, autoClean: this.settings.get().autoClean || 0 } }; }
   pushCfg() { clearTimeout(this._pc); this._pc = setTimeout(() => { const c = this.cfg(); this.uiAll().forEach(w => w.send('cfg', c)); pages.broadcast('cfg', c); }, 50); }
 
   // ---------- extensions Chrome (Chrome Web Store + dossiers) ----------

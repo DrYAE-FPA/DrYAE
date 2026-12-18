@@ -62,6 +62,8 @@ Right-click → **Refresh link** and paste a new link to the same file. The down
    - the files detected during playback.
 4. Click **Download**. It keeps running in the background while you browse.
 
+The **Choose a format** window opens as a **small floating window** that does not lock the page: you can keep reading or browsing while it analyzes, and move it by its title bar.
+
 **More options** lets you change the name, folder or speed, add the download paused, or schedule it.
 
 If no video is found, start playing it, then try again. If a YouTube video stops downloading, go to **Settings → Downloads → Update yt-dlp**.
