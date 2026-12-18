@@ -1336,6 +1336,10 @@ const KLAB = { video: 'vidéo', audio: 'audio', hls: 'flux', file: 'fichier', da
 // 1) yt-dlp sur la page (YouTube et ~1800 sites) ; 2) sinon yt-dlp sur la vidéo trouvée dans la page ; 3) fichiers détectés
 async function openQuick(tab, info = {}) {
   const page = info.page || tab.url;
+  // 1.7.5 : garde-fou anti-clignotement — si la fenêtre est déjà ouverte pour la même page
+  // (l'événement de téléchargement peut arriver plusieurs fois de suite), on ne la rouvre pas.
+  if ($('#qs').classList.contains('on') && !$('#qs .modal').classList.contains('wide') && qsCtx && qsCtx.page === page && Date.now() - (openQuick._t || 0) < 1500) return;
+  openQuick._t = Date.now();
   const detected = (tab.media || []).filter(m => m.kind !== 'subtitle');
   const src = info.src && /^https?:/.test(info.src) ? info.src : '';
   qsCtx = { url: page, page, tab };
