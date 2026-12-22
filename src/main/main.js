@@ -102,8 +102,26 @@ function send(ch, v) { if (win && !win.isDestroyed()) win.webContents.send(ch, v
 // état de la mise à jour : envoyé au gestionnaire, au navigateur et aux pages internes (icône visible partout)
 function sendUpd(ch, v) { send(ch, v); try { browser?.wc?.send(ch, v); } catch {} pages.broadcast(ch, v); }
 
+// 1.7.5 : la position mémorisée peut être hors de tout écran (2e moniteur débranché, fenêtre remontée au-dessus du bord…).
+// Sans ce garde-fou, la fenêtre revient hors champ à chaque lancement : barre de titre et croix inaccessibles, d'où
+// « impossible de fermer, gestionnaire de tâches obligatoire ». On vérifie qu'une bonne partie de la barre de titre reste
+// atteignable sur un écran ; sinon on oublie la position (x/y) et Windows recentre la fenêtre sur l'écran principal.
+function saneBounds(b) {
+  if (!b || typeof b.x !== 'number' || typeof b.y !== 'number') return b || null;
+  try {
+    const w = b.width || 1240;
+    const ok = require('electron').screen.getAllDisplays().some(d => {
+      const a = d.workArea;
+      const overlapX = Math.min(a.x + a.width, b.x + w) - Math.max(a.x, b.x);
+      return overlapX >= 200 && b.y >= a.y - 2 && b.y <= a.y + a.height - 120;
+    });
+    if (ok) return b;
+  } catch {}
+  return { width: b.width || 1240, height: b.height || 800, maximized: !!b.maximized };
+}
+
 function createWindow() {
-  const b = settings.get().winBounds || null;
+  const b = saneBounds(settings.get().winBounds || null);
   win = new BrowserWindow({
     width: b?.width || 1240, height: b?.height || 800, x: b?.x, y: b?.y, minWidth: 480, minHeight: 400, title: 'DrYAE', backgroundColor: '#0d0f14',
     icon: nativeImage.createFromPath(path.join(ASSETS, process.platform === 'win32' ? 'icon.ico' : 'icon.png')), autoHideMenuBar: true, show: false,

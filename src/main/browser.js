@@ -162,7 +162,15 @@ class WebBrowser {
     // 1.7.0 : onglets de cette fenêtre gardés pour le prochain démarrage (option « Rouvrir aussi les autres fenêtres ») ;
     // une fenêtre fermée à la main (pas en quittant DrYAE) est oubliée
     w._sid = opts.sid || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-    if (opts.bounds) try { w.setBounds(opts.bounds); } catch {}
+    // 1.7.5 : ne restaure la position d'une fenêtre secondaire que si elle reste atteignable sur un écran (sinon position par défaut)
+    if (opts.bounds) try {
+      const bb = opts.bounds, sc = require('electron').screen;
+      const okPos = typeof bb.x === 'number' && typeof bb.y === 'number' && sc.getAllDisplays().some(d => {
+        const a = d.workArea, ox = Math.min(a.x + a.width, bb.x + (bb.width || 900)) - Math.max(a.x, bb.x);
+        return ox >= 200 && bb.y >= a.y - 2 && bb.y <= a.y + a.height - 120;
+      });
+      if (okPos) w.setBounds(bb);
+    } catch {}
     w.on('close', () => { if (!this._quitting && this.store.extraSessions?.[w._sid]) { delete this.store.extraSessions[w._sid]; this.saveStore(); } });
     const wc = view.webContents;
     wc.on('will-attach-webview', (_e, prefs) => { prefs.contextIsolation = true; prefs.sandbox = true; prefs.nodeIntegration = false; prefs.nodeIntegrationInSubFrames = true; delete prefs.preload; });
