@@ -530,6 +530,8 @@ function mainMenu() {
   // 1.7.4 : présentation en cartes (3 grands boutons, « Votre DrYAE », « Outils et actions », barre du bas)
   return [
     // 1.7.5 (perso) : les 3 grands boutons se choisissent (Paramètres → Apparence)
+    // 1.7.5 : tout en haut du menu tant que DrYAE n'est pas le navigateur par défaut
+    defAsk() && { top: true, label: 'Définir DrYAE comme navigateur par défaut', icon: 'globe', fn: makeDefault },
     ...menuTiles().map(x => ({ tile: true, ...x })),
     { section: 'Votre DrYAE' },
     { label: 'Profils', icon: 'user', adv: true, sub: profileMenu },
@@ -689,9 +691,9 @@ function menu(x, y, entries, wide, back) {
   };
   if (cards) {
     // 1.7.4 : grands boutons en haut, groupes en cartes arrondies avec un titre, barre fixe en bas
-    let h = '<div class="mtiles">' + list.map((e, i) => (e && e.tile ? item(e, i) : '')).join('') + '</div>', open = false;
+    let h = list.map((e, i) => (e && e.top ? `<div class="mtop">${item(e, i)}</div>` : '')).join('') + '<div class="mtiles">' + list.map((e, i) => (e && e.tile ? item(e, i) : '')).join('') + '</div>', open = false;
     list.forEach((e, i) => {
-      if (!e || e.tile || e.foot) return;
+      if (!e || e.tile || e.foot || e.top) return;
       if (e.section) { if (open) h += '</div>'; h += `<div class="msec">${esc(T(e.section))}</div><div class="mgrp">`; open = true; return; }
       if (e === '-') { if (open) h += '</div><div class="mgrp">'; return; }
       if (!open) { h += '<div class="mgrp">'; open = true; }
@@ -1604,6 +1606,19 @@ B.on('login', ({ id, host, realm }) => {
   $('#lgP').onkeydown = e => { if (e.key === 'Enter') reply(true); };
 });
 setInterval(() => cur && updToolbar(), 1000);
+
+// ---------- 1.7.5 : DrYAE navigateur par défaut (petite fenêtre à l'ouverture, ligne en haut du menu ⋮) ----------
+let DEFI = null;
+const defAsk = () => !!DEFI && DEFI.supported && !DEFI.isDefault;
+async function loadDefault() { try { DEFI = await B.call('br:defaultInfo'); } catch {} if (!defAsk()) $('#defWin').classList.remove('on'); return DEFI; }
+async function makeDefault() { $('#defWin').classList.remove('on'); try { DEFI = await B.call('br:defaultMake'); toast(T('Choisissez DrYAE dans la fenêtre de Windows qui vient de s\'ouvrir')); } catch (e) { toast(String(e.message || e)); } }
+$('#defX').onclick = () => $('#defWin').classList.remove('on');
+$('#defYes').onclick = makeDefault;
+$('#defNo').onchange = e => B.call('br:defaultAsk', !e.target.checked);
+window.addEventListener('focus', () => { if (defAsk()) loadDefault(); });
+async function offerDefault() { await loadDefault(); if (defAsk() && DEFI.ask) { $('#defNo').checked = false; $('#defWin').classList.add('on'); } }
+// fenêtre principale seulement : une « Nouvelle fenêtre » (Ctrl+N) ne repose pas la question
+setTimeout(() => (/[?&]win=extra/.test(location.search) ? loadDefault() : offerDefault()), 1500);
 
 const ready = (async () => {
   CFG = await B.call('br:settings');

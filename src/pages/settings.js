@@ -3,7 +3,7 @@ let SAFE = {}, C = null, STATS = null, OCR = null, ABOUT = null, LANGS = [];
 shell('Paramètres', null, 'Rechercher dans les paramètres');
 const search = $('#q');
 const SECS = [
-  ['startup', 'power', 'Au démarrage'], ['look', 'palette', 'Apparence'], ['a11y', 'eye', 'Accessibilité'], ['perf', 'power', 'Onglets et performances'], ['work', 'folder', 'Travail et études'], ['keys', 'kbd', 'Raccourcis clavier'], ['search', 'search', 'Moteur de recherche'], ['autofill', 'key', 'Saisie automatique et mots de passe'],
+  ['startup', 'power', 'Au démarrage'], ['default', 'globe', 'Navigateur par défaut'], ['look', 'palette', 'Apparence'], ['a11y', 'eye', 'Accessibilité'], ['perf', 'power', 'Onglets et performances'], ['work', 'folder', 'Travail et études'], ['keys', 'kbd', 'Raccourcis clavier'], ['search', 'search', 'Moteur de recherche'], ['autofill', 'key', 'Saisie automatique et mots de passe'],
   ['privacy', 'shield', 'Confidentialité et sécurité'], ['downloads', 'dl', 'Téléchargements'], ['langs', 'lang', 'Langues'],
   ['-', '', 'Extensions intégrées'], ['adblock', 'shield', 'Bloqueur de publicités'], ['translate', 'translate', 'Traducteur'], ['scan', 'scan', 'Traducteur de scans'], ['lexique', 'scan', 'Lexique des scans'], ['lights', 'bulb', 'Lumières tamisées'], ['pip', 'media', 'Contrôle multimédia'],
   ['-', '', ''], ['system', 'sys', 'Système'], ['reports', 'bug', 'Signalements'], ['reset', 'reload', 'Réinitialiser'], ['extensions', 'puzzle', 'Extensions et thèmes'], ['about', 'info', 'À propos de DrYAE'],
@@ -85,6 +85,12 @@ function draw() {
       <label class="cbx" style="padding:12px 18px;border-top:1px solid var(--line)"><input type="radio" name="st" value="pages" ${b.startup === 'pages' ? 'checked' : ''}><div><b>${esc(TR('Ouvrir des pages précises'))}</b><span>${esc(TR('Une adresse par ligne.'))}</span></div></label>
       ${row('Rouvrir aussi les autres fenêtres', 'Avec « Reprendre là où je m\'étais arrêté » : chaque fenêtre ouverte avec Ctrl+N revient avec ses onglets.', `<label class="sw"><input type="checkbox" data-k="restoreAllWindows" ${b.restoreAllWindows ? 'checked' : ''}><i></i></label>`, 'style="border-top:1px solid var(--line)"')}
       <div class="prow" style="${b.startup === 'pages' ? '' : 'display:none'}" id="spRow"><textarea id="sp" placeholder="https://www.exemple.com" style="font:inherit;min-height:70px">${esc(startPages.join('\n'))}</textarea></div>`) +
+    // 1.7.5 : section à part, comme dans les autres navigateurs (avant : au milieu de « Système »)
+    sec('default', 'Navigateur par défaut', `
+      <div class="prow" id="defRow"><div class="tx"><b id="defTxt">…</b><span id="defSub"></span></div><button class="btn sm primary" id="defGo" style="display:none">${esc(TR('Définir par défaut'))}</button></div>
+      ${row('Proposer à l\'ouverture du navigateur', 'Une petite fenêtre rappelle que DrYAE n\'est pas le navigateur par défaut.', swk('defaultBrowser.ask', (b.defaultBrowser || {}).ask !== false))}
+      ${row('Ouvrir aussi les PDF avec DrYAE', '', `<label class="sw"><input type="checkbox" id="defPdf"><i></i></label>`)}
+      ${row('Déclarer DrYAE comme navigateur dans Windows', 'Désactivé, DrYAE disparaît de la liste des navigateurs proposés par Windows.', `<label class="sw"><input type="checkbox" id="defOn"><i></i></label>`)}`, 'Les liens ouverts depuis d\'autres programmes (Word, Discord, e-mails) s\'ouvrent dans DrYAE. Windows demande toujours de confirmer : DrYAE ouvre la bonne page des Paramètres de Windows, il suffit d\'y choisir DrYAE.') +
     sec('look', 'Apparence', `
       ${row('Thème', 'Le thème s\'applique au navigateur et au gestionnaire.', sel('theme', [['dark', 'Sombre'], ['light', 'Clair'], ['amoled', 'Noir (AMOLED)'], ['system', 'Comme Windows']], theme.mode || 'dark'))}
       ${row('Couleur d\'accent', 'La couleur choisie dans Windows, ou la vôtre.', `<label class="hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="accSys" ${!theme.accent || theme.accent === 'system' ? 'checked' : ''}> ${esc(TR('Couleur de Windows'))}</label><input type="color" id="acc" value="${/^#[0-9a-f]{6}$/i.test(theme.accent || '') ? theme.accent : '#8b5cf6'}" style="width:44px;height:30px;padding:2px;border-radius:6px">`)}
@@ -242,9 +248,6 @@ function draw() {
       ${row('Sites où le bouton est masqué', '', '')}
       ${(P.hidden || []).map(h => `<div class="prow" style="padding-left:40px"><span class="notr" style="flex:1">${esc(h)}</span><button class="icon-btn" data-piph="${esc(h)}">${ic('x')}</button></div>`).join('')}`, 'Un bouton apparaît quand la souris passe sur une vidéo : la vidéo continue dans une petite fenêtre au-dessus des autres.') +
     sec('system', 'Système', `
-      ${row('Navigateur par défaut', 'Les liens ouverts depuis d\'autres programmes (Word, Discord, e-mails) s\'ouvrent dans DrYAE. Windows demande toujours de confirmer : DrYAE ouvre la bonne page des Paramètres de Windows, il suffit d\'y choisir DrYAE.', `<label class="sw"><input type="checkbox" id="defOn"><i></i></label>`)}
-      <div class="prow" id="defRow"><div class="tx"><b id="defTxt">…</b><span id="defSub"></span></div><button class="btn sm" id="defGo">${esc(TR('Choisir DrYAE dans Windows'))}</button></div>
-      ${row('Ouvrir aussi les PDF avec DrYAE', '', `<label class="sw"><input type="checkbox" id="defPdf"><i></i></label>`)}
       ${row('Application torrent par défaut', 'Les liens magnet et les fichiers .torrent ouverts ailleurs (autre navigateur, Explorateur) s\'ouvrent dans DrYAE, avec sa fenêtre d\'ajout. Windows demande de confirmer : choisissez DrYAE pour « MAGNET » et « .torrent ».', `<label class="sw"><input type="checkbox" id="defTor"><i></i></label>`)}
       ${row('Ouvrir les images et les BD avec DrYAE', 'Photos (.jpg, .png, .webp…) et BD (.cbz, .cbr, .cb7) de l\'ordinateur : la visionneuse de DrYAE, avec les autres images du dossier, le zoom et les lumières tamisées. DrYAE est aussi proposé dans « Ouvrir avec ».', `<label class="sw"><input type="checkbox" id="defImg"><i></i></label>`)}
       <div class="prow" id="defFRow"><div class="tx"><b id="defFTxt">…</b></div><button class="btn sm" id="defFGo">${esc(TR('Choisir DrYAE dans Windows'))}</button></div>
@@ -279,14 +282,16 @@ function draw() {
   if ($('#defOn')) {
     const show = d => {
       $('#defOn').checked = d.on; $('#defPdf').checked = d.pdf; $('#defPdf').disabled = !d.on || !d.supported; $('#defOn').disabled = !d.supported && !d.on;
-      $('#defGo').hidden = !d.on || !d.supported;
+      $('#defGo').style.display = d.isDefault || !d.supported ? 'none' : '';
       $('#defTxt').textContent = !d.supported ? TR(d.portable ? 'Version portable : impossible de la déclarer à Windows' : 'Seulement dans la version installée de DrYAE sous Windows') : d.isDefault ? TR('DrYAE est votre navigateur par défaut') : d.on ? TR('DrYAE est déclaré à Windows : choisissez-le comme navigateur') : TR('DrYAE n\'est pas déclaré comme navigateur');
       $('#defSub').textContent = !d.supported && d.portable ? TR('Une version portable peut changer de dossier : Windows ne peut pas la retenir. Installez DrYAE avec l\'installateur pour cette option.') : '';
     };
     call('defaultInfo').then(show).catch(() => {});
+    // de retour des Paramètres de Windows : l'état se met à jour tout seul
+    window.onfocus = () => $('#defOn') && call('defaultInfo').then(show).catch(() => {});
     $('#defOn').onchange = async e => show(await call('defaultSet', { on: e.target.checked, open: e.target.checked }));
     $('#defPdf').onchange = async e => show(await call('defaultSet', { pdf: e.target.checked }));
-    $('#defGo').onclick = () => call('defaultOpen');
+    $('#defGo').onclick = async () => show(await call('defaultMake'));
   }
   // 1.7.1 : torrents, images et BD
   if ($('#defTor')) {

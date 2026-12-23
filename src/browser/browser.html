@@ -48,6 +48,7 @@ body.present .tabstrip,body.present .toolbar,body.present .bmbar,body.present .l
 .menu.wide{min-width:300px}
 /* 1.7.4 : menu principal en cartes */
 .menu.mcards{width:380px;padding:10px 10px 0;border-radius:14px;background:var(--panel2)}
+.menu.mcards .mtop{margin-bottom:8px}.menu.mcards .mtop button{padding:10px;border-radius:10px;background:var(--accent-soft);color:var(--text);font-weight:600}.menu.mcards .mtop svg{color:var(--accent)}
 .menu.mcards .mtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
 .menu.mcards .mtile{flex-direction:column;justify-content:center;gap:6px;padding:12px 4px;border:1px solid var(--accent);border-radius:14px;text-align:center;font-size:12.5px;line-height:1.2}
 .menu.mcards .mtile svg{width:20px;height:20px}.menu.mcards .mtile span{white-space:normal}
@@ -426,6 +427,11 @@ body.vtabs .tab{max-width:none;flex:none;border-radius:8px;border:1px solid var(
 .pop .prow.drop-b{box-shadow:inset 0 -2px 0 var(--accent)}
 .pop .grip{color:var(--dim);cursor:grab;display:inline-flex;margin-left:-4px}
 .pop .grip svg{width:14px;height:14px}
+/* 1.7.5 : proposition « navigateur par défaut » (ne bloque pas la page) */
+.defwin{display:none;position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:39;width:360px;max-width:calc(100vw - 28px);padding:18px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 44px #000a}
+.defwin.on{display:block}.defwin h3{margin:0 30px 6px 0;font-size:15px}.defwin p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.defwin .x{position:absolute;top:12px;right:12px;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}.defwin .x:hover{background:var(--panel3);color:var(--text)}.defwin .x svg{width:16px;height:16px}
+.defwin .btn{width:100%;justify-content:center}.defwin label{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
 /* 1.7.5 : « Choisir un format » / téléchargement en mini-fenêtre flottante (façon IDM) qui NE verrouille PAS l'onglet. Ne s'applique pas à l'ajout de torrent (.wide). */
 #qs.miniwin{position:fixed;inset:auto;top:58px;right:14px;left:auto;bottom:auto;width:auto;height:auto;max-width:none;max-height:none;background:none;padding:0;z-index:40;pointer-events:none;display:none}
 #qs.miniwin.on{display:block}
@@ -578,6 +584,10 @@ body.vtabs .tab{max-width:none;flex:none;border-radius:8px;border:1px solid var(
   <label class="check"><input type="checkbox" id="lgS" checked> Enregistrer pour ce site</label>
   <div class="modal-foot"><button class="btn" id="lgCancel">Annuler</button><button class="btn primary" id="lgOk">Se connecter</button></div>
 </div></div>
+<div class="defwin" id="defWin" role="dialog" aria-labelledby="defH"><button class="x" id="defX" title="Fermer" aria-label="Fermer"><svg><use href="#i-x"/></svg></button>
+  <h3 id="defH">DrYAE n'est pas votre navigateur par défaut</h3><p>Les liens de vos autres programmes s'ouvriront dans DrYAE.</p>
+  <button class="btn primary" id="defYes">Définir par défaut</button>
+  <label><input type="checkbox" id="defNo"> <span>Ne plus afficher</span></label></div>
 <div class="overlay" id="qs"><div class="modal" style="width:min(520px,100%)">
   <h3><span id="qsTitleH">Choisir un format</span><button class="icon-btn x" id="qsX"><svg><use href="#i-x"/></svg></button></h3>
   <div class="row" style="align-items:flex-start;gap:12px"><img id="qsThumb" alt="" style="width:140px;height:79px;object-fit:cover;border-radius:8px;background:var(--panel2);display:none"><div style="flex:1;min-width:0"><b id="qsTitle" style="display:block;word-break:break-word"></b><div class="hint" id="qsMeta"></div></div></div>

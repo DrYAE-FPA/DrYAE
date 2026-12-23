@@ -157,7 +157,8 @@ class WebBrowser {
     const view = new WCV({ webPreferences: { preload: this.uiPreload(), webviewTag: true, contextIsolation: true, sandbox: true } });
     w.contentView.addChildView(view); w._view = view;
     const fit = () => { if (w.isDestroyed()) return; const [cw, ch] = w.getContentSize(); view.setBounds({ x: 0, y: 0, width: cw, height: ch }); };
-    w.on('resize', fit); fit();
+    for (const ev of ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) w.on(ev, () => { fit(); setTimeout(fit, 120); });
+    fit();
     (this.extraWins || (this.extraWins = new Set())).add(w);
     // 1.7.0 : onglets de cette fenêtre gardés pour le prochain démarrage (option « Rouvrir aussi les autres fenêtres ») ;
     // une fenêtre fermée à la main (pas en quittant DrYAE) est oubliée
@@ -185,6 +186,8 @@ class WebBrowser {
     return w;
   }
   extraOf(wc) { if (!wc) return null; for (const w of this.extraWins || []) if (!w.isDestroyed() && (w.webContents === wc || w._view?.webContents === wc || wc.hostWebContents === w._view?.webContents)) return w; return null; }
+  // dernière fenêtre secondaire encore ouverte (la plus récente), quand la fenêtre principale a été fermée
+  lastExtra() { return [...(this.extraWins || [])].filter(w => !w.isDestroyed()).pop() || null; }
   extraMgrWcs() { return [...(this.extraWins || [])].filter(w => !w.isDestroyed()).map(w => w.webContents); }
   // dans une nouvelle fenêtre : passer de son navigateur à son gestionnaire, et inversement
   extraShow(w, browserSide, url, incognito) {
@@ -925,6 +928,9 @@ class WebBrowser {
     if (!opts.from) { const a = this._activeUi; const x = a && !a.isDestroyed() && a !== this.mainWc ? this.extraOf(a) : null; if (x) return this.extraShow(x, true, url, opts.incognito); }
     // 1.7.1 : navigateur de la fenêtre principale fermé (dernier onglet fermé ou glissé dans une autre fenêtre) : on le refait
     if (this.view && !this.mainWc) { try { this.win?.contentView?.removeChildView(this.view); } catch {} this.view = null; this._uiReady = false; }
+    // 1.7.5 : fenêtre principale fermée mais une autre encore ouverte : on se sert de celle-là. Avant, une fenêtre principale
+    // invisible était recréée : DrYAE ne pouvait plus se terminer (Gestionnaire des tâches obligatoire)
+    if (!this.main.hasWindow() && this.lastExtra()) return this.extraShow(this.lastExtra(), true, url, opts.incognito);
     const host = this.main.hostWindow();
     if (this.mainWc) {
       this._activeUi = null;
@@ -971,13 +977,15 @@ class WebBrowser {
       else if (B.startup === 'pages' && (B.startupPages || []).length && !url && !opts.incognito) { B.startupPages.forEach(u => wc.send('open-url', { url: u })); return; }
       if (url || !restore) wc.send('open-url', { url: url || '', incognito: !!opts.incognito });
     });
-    if (!this._layoutHooked) {
-      this._layoutHooked = true;
+    // 1.7.5 : une fois par FENÊTRE (et non une fois pour toutes) : une fenêtre recréée ne suivait plus sa taille, le
+    // navigateur gardait son ancienne largeur et le gestionnaire apparaissait à côté
+    if (this._layoutHost !== host) {
+      this._layoutHost = host;
       // boutons latéraux de la souris et touches multimédia du clavier (précédent / suivant / actualiser)
       host.on('focus', () => { this._activeUi = null; });
       host.on('app-command', (_e, cmd) => { if (this.view && this.view.getVisible?.() !== false && this.wc) this.wc.send('app-cmd', cmd); });
-      const lay = () => this.layout();
-      host.on('resize', lay); host.on('maximize', lay); host.on('unmaximize', lay); host.on('enter-full-screen', lay); host.on('leave-full-screen', lay);
+      const lay = () => { this.layout(); setTimeout(() => this.layout(), 120); };
+      host.on('resize', lay); host.on('maximize', lay); host.on('unmaximize', lay); host.on('restore', lay); host.on('enter-full-screen', lay); host.on('leave-full-screen', lay);
     }
     this.showView();
   }
@@ -1662,14 +1670,26 @@ class WebBrowser {
       } catch { return this._dlc ? this._dlc.n : null; }
     });
     // 1.7.0 : DrYAE navigateur par défaut (option activable / désactivable)
-    P('defaultInfo', async () => { const D = require('./defaultbrowser'); const c = this.B().defaultBrowser || {}; return { on: !!c.on, pdf: !!c.pdf, supported: D.supported(), portable: D.portable(), isDefault: await D.isDefault().catch(() => false) }; });
+    const defInfo = async () => { const D = require('./defaultbrowser'); const c = this.B().defaultBrowser || {}; return { on: !!c.on, pdf: !!c.pdf, ask: c.ask !== false, supported: D.supported(), portable: D.portable(), isDefault: await D.isDefault().catch(() => false) }; };
+    P('defaultInfo', defInfo);
     P('defaultSet', async patch => {
       const D = require('./defaultbrowser'); const c = { ...(this.B().defaultBrowser || {}) };
       if (patch && 'on' in patch) c.on = !!patch.on; if (patch && 'pdf' in patch) c.pdf = !!patch.pdf;
       this.settings.set({ browser: { defaultBrowser: c } });
       if (c.on) { await D.register(c.pdf); if (patch && patch.open) await D.openWindowsSettings(); } else await D.unregister();
-      return { on: !!c.on, pdf: !!c.pdf, supported: D.supported(), portable: D.portable(), isDefault: await D.isDefault().catch(() => false) };
+      return defInfo();
     });
+    // 1.7.5 : « DrYAE par défaut » proposé à l'ouverture du navigateur et en haut du menu ⋮
+    const defMake = async () => {
+      const D = require('./defaultbrowser'); const c = { ...(this.B().defaultBrowser || {}), on: true };
+      this.settings.set({ browser: { defaultBrowser: c } });
+      if (D.supported()) { await D.register(c.pdf); await D.openWindowsSettings(); }
+      return defInfo();
+    };
+    P('defaultMake', defMake);
+    ipcMain.handle('br:defaultInfo', defInfo);
+    ipcMain.handle('br:defaultMake', defMake);
+    ipcMain.handle('br:defaultAsk', (_e, on) => { this.settings.set({ browser: { defaultBrowser: { ...(this.B().defaultBrowser || {}), ask: !!on } } }); return !!on; });
     P('defaultOpen', () => require('./defaultbrowser').openWindowsSettings());
     // 1.7.1 : DrYAE application par défaut pour les torrents, et pour les images et les BD
     const filesInfo = async () => { const D = require('./defaultbrowser'); const c = this.B().defaultFiles || {}; return { torrent: !!c.torrent, images: !!c.images, supported: D.supported(), portable: D.portable(), torDefault: await D.isTorrentDefault().catch(() => false) }; };

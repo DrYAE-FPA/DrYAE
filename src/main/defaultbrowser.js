@@ -50,6 +50,8 @@ async function unregister() {
 // DrYAE est-il le navigateur choisi pour les liens https ?
 async function isDefault() {
   if (process.platform !== 'win32') return false;
+  // Windows répond directement quel programme ouvre les liens https (fiable aussi sur les Windows 11 récents)
+  try { const i = await app.getApplicationInfoForProtocol('https://'); if (i && i.path) return i.path.toLowerCase() === process.execPath.toLowerCase(); } catch {}
   const r = await reg(['query', 'HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice', '/v', 'ProgId']);
   return r.ok && /DrYAEURL/i.test(r.out);
 }

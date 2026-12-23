@@ -66,14 +66,15 @@ const api = {
   quit() { quitting = true; app.quit(); },
   openSettings(sec) { api.showMain(); send('open-settings', sec || ''); },
   // écran d'ouverture choisi (navigateur par défaut, ou gestionnaire)
-  showStart() { if (settings.get().startView === 'manager' || !browser) return api.showMain(); if (!win) createWindow(); browser.open(); },
-  showMain() { if (!win) createWindow(); if (win.isMinimized()) win.restore(); win.show(); browser?.hideView(); win.focus(); },
+  showStart() { if (settings.get().startView === 'manager' || !browser) return api.showMain(); if (!win && !browser.lastExtra()) createWindow(); browser.open(); },
+  showMain() { if (!win && browser?.lastExtra()) return browser.extraShow(browser.lastExtra(), false); if (!win) createWindow(); if (win.isMinimized()) win.restore(); win.show(); browser?.hideView(); win.focus(); },
   report() { return report(); },
   a11y() { return a11yEff(); },
   ipc(name, ...a) { return IPCF[name]?.(...a); },
   profile() { return PROFILE ? (readProfiles().find(p => p.id === PROFILE) || { id: PROFILE, name: PROFILE }) : null; },
   updateInfo() { try { return updater?.state || {}; } catch { return {}; } },
   openFeedback() { const u = updater?.info(); if (u) shell.openExternal(u.feedbackUrl || u.repoUrl || 'https://github.com'); },
+  hasWindow() { return !!win && !win.isDestroyed(); },
   hostWindow() { if (!win) createWindow(); return win; },
   // 1.7.1 : dernier onglet du navigateur fermé : la fenêtre se ferme comme dans un navigateur normal
   // (DrYAE reste près de l'heure pour finir les téléchargements ; sans cette icône, la fenêtre va dans la barre des tâches)
@@ -144,7 +145,7 @@ function createWindow() {
   // 1.7.1 : fermer la fenêtre pendant qu'on est dans le navigateur ferme aussi ses onglets (plus de son en arrière-plan)
   win.on('close', e => { if (!quitting && settings.get().tray && tray) { e.preventDefault(); if (browser?.browserShown) browser.closeMain(); win.hide(); } });
   win.on('restore', () => { if (browser?.reopenStart) { browser.reopenStart = false; setTimeout(() => api.showStart(), 0); } });
-  win.on('closed', () => { win = null; if (browser) { browser.view = null; browser.win = null; } });
+  win.on('closed', () => { win = null; if (browser) { const wc = browser.mainWc; browser.view = null; browser.win = null; browser._uiReady = false; browser._shown = false; try { wc?.close(); } catch {} } });
 }
 
 function createTray() {

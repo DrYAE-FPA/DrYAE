@@ -41,7 +41,8 @@ Cette version renforce la vie privée, ajoute un verrou pour vos données sensib
 - **Nouveaux thèmes clairs** (Sépia, Menthe) et **« Mon thème »** : choisissez une couleur de fond et une couleur d'accent, DrYAE calcule le reste.
 - **Panneau latéral masquable d'un clic** : masqué par défaut, un bouton toujours visible dans la barre d'outils (juste avant le menu ⋮) le fait glisser pour l'afficher ou le masquer. En bas de sa colonne d'icônes, un engrenage ouvre « Personnaliser le panneau latéral » (outils à afficher, panneau à gauche ou à droite).
 - **Appui long (ou clic droit) sur Précédent / Suivant** : liste des pages déjà visitées dans l'onglet, pour y revenir d'un clic.
-- **Fenêtre qui revenait hors écran : corrigé** — une position mémorisée hors de tout écran (2ᵉ moniteur débranché/déplacé, fenêtre au-dessus du bord) est ignorée ; la fenêtre revient centrée sur l'écran principal (plus besoin du Gestionnaire des tâches).
+- **Fenêtres de DrYAE** : après avoir fermé la fenêtre principale pendant qu'une autre restait ouverte, DrYAE pouvait garder une fenêtre invisible et ne plus se fermer sans le Gestionnaire des tâches ; une fenêtre rouverte pouvait aussi afficher le navigateur sur une partie seulement de sa largeur, avec les téléchargements à côté. C'est corrigé.
+- **Navigateur par défaut** : une section à part dans les paramètres, une petite fenêtre à l'ouverture (croix pour la fermer, case « Ne plus afficher », réglable dans les paramètres) et une ligne tout en haut du menu ⋮ tant que DrYAE n'est pas choisi. Windows demande toujours de confirmer.
 - **Fenêtre « Choisir un format » en petite fenêtre flottante** (façon gestionnaire dédié) qui ne verrouille plus l'onglet : on peut continuer à lire ou naviguer pendant l'analyse, et la déplacer par sa barre de titre.
 - **Carte « Nouveautés »** toujours présente (non désactivable) et qui réapparaît à chaque mise à jour.
 
@@ -84,7 +85,8 @@ This release strengthens privacy, adds a lock for your sensitive data, and gives
 - **New light themes** (Sepia, Mint) and **"My theme"**: pick a background colour and an accent colour, DrYAE works out the rest.
 - **Side panel you can hide in one click**: hidden by default, an always-visible button in the toolbar (just before the ⋮ menu) slides it in or out. At the bottom of its icon column, a gear opens "Customise the side panel" (tools to show, panel on the left or right).
 - **Long-press (or right-click) on Back / Forward**: list of pages already visited in the tab, to jump there in one click.
-- **Window that reopened off-screen: fixed** — a saved position outside every screen (a second monitor unplugged/moved, the window above the top edge) is ignored; the window comes back centered on the main screen (no more Task Manager).
+- **DrYAE windows**: after closing the main window while another stayed open, DrYAE could keep an invisible window and no longer quit without Task Manager; a reopened window could also show the browser on only part of its width, with the downloads beside it. This is fixed.
+- **Default browser**: its own section in the settings, a small window on opening (cross to close, "Don't show again" box, adjustable in the settings) and a line at the very top of the ⋮ menu until DrYAE is chosen. Windows always asks you to confirm.
 - **"Choose a format" window as a small floating window** (like a dedicated manager) that no longer locks the tab: you can keep reading or browsing while it analyzes, and move it by its title bar.
 - **"What's new" card** always present (cannot be turned off) and shown again after each update.
 
