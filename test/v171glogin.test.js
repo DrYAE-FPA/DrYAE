@@ -11,7 +11,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   }).listen(0); const port = srv.address().port;
 
   const HOME = '/tmp/claude-0/uihome-v171gl'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
-  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager' }));
+  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager', v175def: true, browser: { httpsOnly: false } }));
   const app = await _electron.launch({ args: ['.', '--no-sandbox', '--host-resolver-rules=MAP accounts.google.com 127.0.0.1, MAP boutique.test 127.0.0.1'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });
   const w = await app.firstWindow(); await wait(2000);
   await w.evaluate(p => window.dryae.call('openBrowser', 'http://boutique.test:' + p + '/'), port);

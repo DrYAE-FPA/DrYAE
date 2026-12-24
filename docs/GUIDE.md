@@ -167,7 +167,7 @@ Les vidéos protégées par DRM (Netflix, Disney+…) ne peuvent pas être tél�
 - Le panneau du bouton **Extensions** n'affiche plus que les extensions activées ; les autres se réactivent dans **Gérer les extensions**.
 - La **barre de favoris** (Ctrl+Maj+B) reste cachée tant qu'aucun favori n'y est placé ; elle apparaît dès que vous y ajoutez un favori. **Autres marque-pages** : au bout de la barre des favoris (1.7.3). Un **bouton « panneau latéral »** dans la barre d'outils, juste avant le menu ⋮, masque ou affiche le panneau latéral d'un clic (1.7.5).
 - **Revenir à une page précise de l'onglet** (1.7.5) : faites un **appui long** (gardez le clic quelques instants) — ou un **clic droit** — sur la flèche **Précédent** ou **Suivant** ; la liste des pages déjà visitées dans l'onglet s'affiche, cliquez celle que vous voulez.
-- **Nouvelle fenêtre** : Ctrl+N (ou menu ⋮ → Nouvelle fenêtre). Pour envoyer un onglet dans une nouvelle fenêtre : clic droit sur l'onglet → **Déplacer vers une nouvelle fenêtre**.
+- **Nouvelle fenêtre** : Ctrl+N (ou menu ⋮ → Nouvelle fenêtre). Pour envoyer un onglet dans une nouvelle fenêtre : clic droit sur l'onglet → **Déplacer vers une nouvelle fenêtre**. La croix d'une fenêtre ne ferme que cette fenêtre ; quand les téléchargements sont affichés et que des onglets sont ouverts, la croix ramène au navigateur.
 
 ## 5 bis++. BD, mangas et traduction sur le PC (1.7.0)
 

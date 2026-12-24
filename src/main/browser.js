@@ -158,7 +158,7 @@ class WebBrowser {
     w.contentView.addChildView(view); w._view = view;
     const fit = () => { if (w.isDestroyed()) return; const [cw, ch] = w.getContentSize(); view.setBounds({ x: 0, y: 0, width: cw, height: ch }); };
     for (const ev of ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) w.on(ev, () => { fit(); setTimeout(fit, 120); });
-    fit();
+    fit(); w._fit = fit;
     (this.extraWins || (this.extraWins = new Set())).add(w);
     // 1.7.0 : onglets de cette fenêtre gardés pour le prochain démarrage (option « Rouvrir aussi les autres fenêtres ») ;
     // une fenêtre fermée à la main (pas en quittant DrYAE) est oubliée
@@ -172,7 +172,12 @@ class WebBrowser {
       });
       if (okPos) w.setBounds(bb);
     } catch {}
-    w.on('close', () => { if (!this._quitting && this.store.extraSessions?.[w._sid]) { delete this.store.extraSessions[w._sid]; this.saveStore(); } });
+    // 1.7.5 : croix du gestionnaire : on revient au navigateur de CETTE fenêtre tant qu'il a des onglets ; la croix du
+    // navigateur ferme la fenêtre. Les autres fenêtres ne sont jamais touchées
+    w.on('close', e => {
+      if (!this._quitting && !view.webContents?.isDestroyed?.() && view.webContents && !view.getVisible()) { e.preventDefault(); return this.extraShow(w, true); }
+      if (!this._quitting && this.store.extraSessions?.[w._sid]) { delete this.store.extraSessions[w._sid]; this.saveStore(); }
+    });
     const wc = view.webContents;
     wc.on('will-attach-webview', (_e, prefs) => { prefs.contextIsolation = true; prefs.sandbox = true; prefs.nodeIntegration = false; prefs.nodeIntegrationInSubFrames = true; delete prefs.preload; });
     wc.on('dom-ready', () => { try { const e = this.main.a11y?.(); if (e) wc.setZoomFactor(e.scale / 100); } catch {} });
@@ -193,7 +198,7 @@ class WebBrowser {
   extraShow(w, browserSide, url, incognito) {
     if (!w || w.isDestroyed()) return;
     if (w.isMinimized()) w.restore();
-    w.show(); w._view.setVisible(!!browserSide);
+    w.show(); w._fit?.(); setTimeout(() => w._fit?.(), 150); w._view.setVisible(!!browserSide);
     const t = global.DRYAE_T || (s => s);
     w.setTitle(browserSide ? t('DrYAE — Navigateur') : 'DrYAE');
     if (browserSide) { this._activeUi = w._view.webContents; w._view.webContents.focus(); if (url || incognito) w._view.webContents.send('open-url', { url: url || '', incognito: !!incognito }); }
@@ -1022,7 +1027,7 @@ class WebBrowser {
     const host = this.win;
     if (host.isMinimized()) host.restore();
     host.show();
-    this.layout();
+    this.layout(); setTimeout(() => this.layout(), 150);
     this.view.setVisible(true);
     host.setTitle((global.DRYAE_T || (s => s))('DrYAE — Navigateur') + (this.main.profile?.() ? ' — ' + this.main.profile().name : ''));
     host.focus();

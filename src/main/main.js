@@ -143,7 +143,11 @@ function createWindow() {
   const saveB = () => { if (!win || win.isMinimized()) return; settings.set({ winBounds: { ...(win.isMaximized() ? settings.get().winBounds || {} : win.getBounds()), maximized: win.isMaximized() } }); };
   win.on('resized', saveB); win.on('moved', saveB); win.on('maximize', saveB); win.on('unmaximize', saveB);
   // 1.7.1 : fermer la fenêtre pendant qu'on est dans le navigateur ferme aussi ses onglets (plus de son en arrière-plan)
-  win.on('close', e => { if (!quitting && settings.get().tray && tray) { e.preventDefault(); if (browser?.browserShown) browser.closeMain(); win.hide(); } });
+  // 1.7.5 : croix du gestionnaire de téléchargements : on revient au navigateur s'il a des onglets, au lieu de tout fermer
+  win.on('close', e => {
+    if (!quitting && browser?.mainWc && !browser.browserShown) { e.preventDefault(); return browser.showView(); }
+    if (!quitting && settings.get().tray && tray) { e.preventDefault(); if (browser?.browserShown) browser.closeMain(); win.hide(); }
+  });
   win.on('restore', () => { if (browser?.reopenStart) { browser.reopenStart = false; setTimeout(() => api.showStart(), 0); } });
   win.on('closed', () => { win = null; if (browser) { const wc = browser.mainWc; browser.view = null; browser.win = null; browser._uiReady = false; browser._shown = false; try { wc?.close(); } catch {} } });
 }

@@ -7,7 +7,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end('<title>Page ' + q.url.slice(1) + '</title><body style="background:#fff"><h1>' + q.url + '</h1></body>'); }).listen(0); const port = srv.address().port;
   const U = n => 'http://site.test:' + port + '/' + n;
   const HOME = '/tmp/claude-0/uihome-v171td'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
-  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager' }));
+  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager', v175def: true, browser: { httpsOnly: false } }));
   const app = await _electron.launch({ args: ['.', '--no-sandbox', '--host-resolver-rules=MAP site.test 127.0.0.1'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });
   const w = await app.firstWindow(); await wait(2000);
   await w.evaluate(u => window.dryae.call('openBrowser', u), U('a'));

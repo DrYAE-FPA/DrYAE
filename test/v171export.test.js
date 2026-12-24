@@ -25,7 +25,7 @@ function png(w, h, rgb) {
 <script>lecteur.run(${JSON.stringify({ mode: all ? 'full' : 'single', sources: [{ source: 'S1', images: L }, { source: 'S2', images: L2 }] }).replace(/\//g, '\\/')});</script></body>`);
   }).listen(0); await new Promise(r => srv.once('listening', r)); const port = srv.address().port;
   const HOME = '/tmp/claude-0/uihome-v171ex'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
-  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager' }));
+  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager', v175def: true, browser: { httpsOnly: false } }));
   const app = await _electron.launch({ args: ['.', '--no-sandbox', '--host-resolver-rules=MAP site.test 127.0.0.1, MAP autre.test 127.0.0.1, MAP img.test 127.0.0.1'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });
   const w = await app.firstWindow(); await wait(2000);
   await w.evaluate(p => window.dryae.call('openBrowser', 'http://site.test:' + p + '/chapitre'), port);

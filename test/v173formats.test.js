@@ -118,7 +118,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const t1 = L.items.find(x => /Tome 01/.test(x.name));
   ok('bibliothèque : fichiers ouverts gardés, page atteinte retenue (lu)', L.items.length >= 6 && t1 && t1.read && t1.pages === 4, L.items.map(x => [x.name, x.pos, x.pages, x.read]));
   await b.evaluate(() => TABSX.toggleSide('lib')); await wait(1500);
-  const side = await b.evaluate(() => ({ cards: document.querySelectorAll('#sideBody .lib-card').length, covers: document.querySelectorAll('#sideBody img.cv').length, bar: document.querySelector('#sideBar button:last-child')?.dataset.st, on: document.querySelector('#sideBar [data-st=lib]')?.classList.contains('on') }));
+  const side = await b.evaluate(() => ({ cards: document.querySelectorAll('#sideBody .lib-card').length, covers: document.querySelectorAll('#sideBody img.cv').length, bar: [...document.querySelectorAll('#sideBar button[data-st]')].filter(b => b.dataset.st !== '__custom').pop()?.dataset.st, on: document.querySelector('#sideBar [data-st=lib]')?.classList.contains('on') }));
   ok('panneau « Mes BD » : couvertures ; « Mes BD » en dernier dans la barre latérale de droite', side.cards >= 6 && side.covers >= 3 && side.bar === 'lib' && side.on, side);
   if (process.env.SHOT) await b.screenshot({ path: '/tmp/lib.png' });
   await app.close(); process.exit(0);

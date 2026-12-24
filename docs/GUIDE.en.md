@@ -172,7 +172,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - The **Extensions** button panel now only shows turned-on extensions; turn the others back on in **Manage extensions**.
 - The **bookmarks bar** (Ctrl+Shift+B) stays hidden as long as no bookmark is placed on it; it appears as soon as you add one. **Other bookmarks**: at the end of the bookmarks bar (1.7.3). A **"side panel" button** in the toolbar, just before the ⋮ menu, hides or shows the side panel in one click (1.7.5).
 - **Go back to a specific page in the tab** (1.7.5): **long-press** (hold the click for a moment) — or **right-click** — on the **Back** or **Forward** arrow; the list of pages already visited in the tab appears, click the one you want.
-- **New window**: Ctrl+N (or ⋮ menu → New window). To send a tab to a new window: right-click the tab → **Move to a new window**.
+- **New window**: Ctrl+N (or ⋮ menu → New window). To send a tab to a new window: right-click the tab → **Move to a new window**. A window's cross closes only that window; when the downloads are shown and tabs are open, the cross takes you back to the browser.
 
 ## 5a++. Comics, manga and on-device translation (1.7.0)
 

@@ -31,7 +31,7 @@ for i in range(6): Image.new('RGB', (300, 420), (40 * i, 120, 200)).save('${D}/g
     r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page[q.url] || '<title>?</title>');
   }).listen(0); await new Promise(r => srv.once('listening', r)); const port = srv.address().port, U = p => 'http://site.test:' + port + p;
   const HOME = '/tmp/claude-0/uihome-v173pick'; fs.rmSync(HOME, { recursive: true, force: true }); fs.mkdirSync(HOME + '/.config/DrYAE', { recursive: true });
-  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager' }));
+  fs.writeFileSync(HOME + '/.config/DrYAE/settings.json', JSON.stringify({ lang: 'fr', langChosen: true, startView: 'manager', v175def: true, browser: { httpsOnly: false } }));
   const app = await _electron.launch({ args: ['.', '--no-sandbox', '--host-resolver-rules=MAP site.test 127.0.0.1'], cwd: ROOT, executablePath: ROOT + '/node_modules/electron/dist/electron', env: { ...process.env, HOME, XDG_CONFIG_HOME: HOME + '/.config' } });
   // lecture du texte remplacée : une bulle par image ; l'image « ad » contient les crédits d'une équipe
   await app.evaluate(({ ipcMain }) => {
