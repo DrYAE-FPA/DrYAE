@@ -145,7 +145,10 @@ class WebBrowser {
   newWindow(url = '', opts = {}) {
     if (!this.mainWc) { this.open(url, opts); return; }
     const { BrowserWindow: BW, WebContentsView: WCV } = require('electron');
-    const base = this.win && !this.win.isDestroyed() ? this.win.getBounds() : { width: 1240, height: 800 };
+    // 1.7.5 : à partir de la fenêtre où l'on se trouve ; si elle est agrandie, la nouvelle l'est aussi (avant : elle prenait
+    // la taille de tout l'écran, décalée, et débordait)
+    const src = this.extraOf(this._activeUi) || (this.win && !this.win.isDestroyed() ? this.win : null), big = !!(src && src.isMaximized());
+    const base = src ? src.getNormalBounds() : { width: 1240, height: 800 };
     // 1.7.0 : chaque nouvelle fenêtre a son propre gestionnaire (dessous) et son propre navigateur (dessus), comme la
     // fenêtre principale. Les données sont les mêmes partout : téléchargements, paramètres, favoris…
     const w = new BW({ width: base.width, height: base.height, x: base.x != null ? base.x + 30 : undefined, y: base.y != null ? base.y + 30 : undefined, minWidth: 480, minHeight: 400,
@@ -187,7 +190,7 @@ class WebBrowser {
     // le navigateur de cette fenêtre se ferme avec son dernier onglet : la fenêtre entière se ferme
     wc.on('destroyed', () => { if (!w.isDestroyed()) w.close(); });
     wc.loadFile(path.join(__dirname, '..', 'browser', 'browser.html'), { query: { win: 'extra' } });
-    wc.once('did-finish-load', () => { if (opts.restore) wc.send('restore-session', opts.restore); else wc.send('open-url', { url: url || '', incognito: !!opts.incognito }); w.show(); w.focus(); this._activeUi = wc; wc.focus(); });
+    wc.once('did-finish-load', () => { if (opts.restore) wc.send('restore-session', opts.restore); else wc.send('open-url', { url: url || '', incognito: !!opts.incognito }); w.show(); if (big && !opts.bounds && !opts.free) w.maximize(); w.focus(); fit(); this._activeUi = wc; wc.focus(); });
     return w;
   }
   extraOf(wc) { if (!wc) return null; for (const w of this.extraWins || []) if (!w.isDestroyed() && (w.webContents === wc || w._view?.webContents === wc || wc.hostWebContents === w._view?.webContents)) return w; return null; }
@@ -1204,7 +1207,10 @@ class WebBrowser {
     const T = [];
     const ses = wc.session;
     const internal = pages.isPageUrl(wc.getURL());
-    const cmd = (c, extra = {}) => this.wc?.send('page-cmd', { wcId: wc.id, cmd: c, ...extra });
+    // la fenêtre où se trouve vraiment la page (Ctrl+N : une autre que la principale)
+    const host = wc.hostWebContents && !wc.hostWebContents.isDestroyed() ? wc.hostWebContents : this.wc;
+    const hw = this.extraOf(host) || this.win;
+    const cmd = (c, extra = {}) => host?.send('page-cmd', { wcId: wc.id, cmd: c, ...extra });
     const dl = async (url, name) => this.quickFile({ url, name, page: wc.getURL(), incognito: ses !== session.fromPartition(PART), headers: { Cookie: await this.cookieHeader(ses, url), 'User-Agent': this.ua(), Referer: wc.getURL() } });
     const cap = this.modOn('capture');
     // 1.7.3 : PDF : le lire comme une BD
@@ -1259,8 +1265,10 @@ class WebBrowser {
       else T.push({ label: `Rechercher « ${s.slice(0, 30)}${s.length > 30 ? '…' : ''} »`, click: () => this.wc?.send('open-url', { url: this.searchUrl(s) }) });
       if (!internal && !p.isEditable && /^https?:/.test(wc.getURL())) {
         const HL = [['yellow', 'Jaune'], ['green', 'Vert'], ['blue', 'Bleu'], ['pink', 'Rose']];
-        T.push({ label: 'Surligner', submenu: HL.map(([c, l]) => ({ label: l, click: () => cmd('hl', { color: c }) })) });
-        T.push({ label: 'Surligner et ajouter une note…', click: () => cmd('hl', { color: 'yellow', note: true }) });
+        // 1.7.5 : envoyé directement au cadre où se trouve la sélection (texte affiché dans un cadre de la page)
+        const hl = x => { let f = null; try { f = p.frame && !p.frame.detached ? p.frame : null; } catch {} if (f && f !== wc.mainFrame) f.send('dryae-cmd', { cmd: 'hl', ...x }); else cmd('hl', x); };
+        T.push({ label: 'Surligner', submenu: HL.map(([c, l]) => ({ label: l, click: () => hl({ color: c }) })) });
+        T.push({ label: 'Surligner et ajouter une note…', click: () => hl({ color: 'yellow', note: true }) });
         T.push({ label: 'Ajouter à une collection', submenu: colMenu({ type: 'text', text: p.selectionText, url: wc.getURL(), title: wc.getTitle() }) });
       }
     }
@@ -1274,7 +1282,7 @@ class WebBrowser {
     }
     T.push({ label: 'Inspecter', click: () => wc.inspectElement(p.x, p.y) });
     try { const extItems = this.ext && !internal ? this.ext.getContextMenuItems(wc, p) : []; if (extItems.length) { T.push({ type: 'separator' }); extItems.forEach(i => T.push(i)); } } catch {}
-    Menu.buildFromTemplate((global.DRYAE_TRMENU || (x => x))(T)).popup({ window: this.win });
+    Menu.buildFromTemplate((global.DRYAE_TRMENU || (x => x))(T)).popup({ window: hw });
   }
   searchUrl(q) { return (SEARCH[this.B().search] || SEARCH.google).replace('%s', encodeURIComponent(q)); }
   // image dans l'image : demande faite avec un « geste » de l'utilisateur (raccourci, menu)
@@ -1890,7 +1898,7 @@ class WebBrowser {
     // 1.7.1 : déplacer un onglet à la souris (vignette qui suit, autre fenêtre, nouvelle fenêtre)
     require('./tab-drag')(this);
     // onglet lâché hors de toute fenêtre : nouvelle fenêtre à cet endroit
-    ipcMain.handle('br:tearOff', (e, url, inc, x, y) => { if (typeof url !== 'string' || !url) return; const w = this.newWindow(url, { incognito: !!inc }); try { if (w && Number.isFinite(x) && Number.isFinite(y)) { const b = w.getBounds(); w.setBounds({ ...b, x: Math.round(x - 120), y: Math.round(y - 20) }); } } catch {} });
+    ipcMain.handle('br:tearOff', (e, url, inc, x, y) => { if (typeof url !== 'string' || !url) return; const w = this.newWindow(url, { incognito: !!inc, free: true }); try { if (w && Number.isFinite(x) && Number.isFinite(y)) { const b = w.getBounds(); w.setBounds({ ...b, x: Math.round(x - 120), y: Math.round(y - 20) }); } } catch {} });
     // 1.7.3 : bibliothèque « Mes BD » (panneau latéral) et séries suivies
     const L = () => require('./library');
     ipcMain.handle('br:lib', () => L().view());
@@ -2307,7 +2315,7 @@ class WebBrowser {
       const f = e.senderFrame; let host = docHost(f?.url);
       const B = this.B();
       const T = global.DRYAE_T || (s => s);
-      const keys = ['Gardé dans Signalements (menu ☰) : vous pourrez l\'envoyer quand vous voudrez', 'Traduction des pages… {0}/{1}', 'Télécharger cette vidéo', 'Masquer', 'Remplir avec mon profil', 'mon profil', '(sans identifiant)', '— mot de passe enregistré', 'Suggérer un mot de passe fort', 'Utiliser ce mot de passe', 'Carte enregistrée', 'Remplir avec la carte', 'Image dans l\'image', 'Masquer le bouton sur ce site', 'Placer le bouton à gauche', 'Placer le bouton à droite', 'Traduire', 'Copier', 'Écouter', 'Fermer', 'Traduction…', 'Traduit de {0}', 'Afficher l\'original', 'Masquer les traductions', 'Arrêter', 'Lecture des images…', '{0} bulle(s) traduite(s)', 'Aucun texte trouvé dans cette image', 'Cliquez sur un élément à masquer. Molette ou ↑ ↓ : agrandir / réduire. Échap : annuler.', 'Masquer cet élément', 'Annuler', 'Traduction impossible : {0}', 'Adresse', 'Cliquez à côté pour rallumer', 'Traducteur de scans', 'Texte d\'origine', 'Échap pour rallumer', 'Aucune vidéo sur cette page', 'Pas de sous-titres pour cette vidéo pour l\'instant', 'Le son de cette vidéo ne peut pas être lu par DrYAE (protégé par le site)', 'Modèle de reconnaissance de la voix : téléchargement impossible ({0})', 'Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %', 'Boucle activée', 'Boucle désactivée', 'Sans filtre', 'Opacité gardée : {0} %', 'Protection des yeux activée', 'Protection des yeux désactivée', 'Aucune image à traduire sur cette page', 'Afficher la traduction', 'Original / traduction', 'Comparer', 'Relire cette image', 'Copier le texte traduit', 'Retirer la traduction', 'Dessinez un rectangle autour du texte à traduire. Échap : annuler.', 'Traduire la zone', 'Compte enregistré', 'Garder cette image pour l\'améliorer', 'Enregistre l\'image dans un dossier de votre PC (rien n\'est envoyé)', 'Image gardée dans {0}', 'Image non disponible : relisez la page puis réessayez', 'Votre note sur ce passage…', 'Retirer le surlignage', 'Enregistrer', 'Mode présentation : maintenez Alt et bougez la souris pour montrer un passage. Échap pour quitter.', 'Texte lu', 'Traduction', 'Affiche le texte lu dans les bulles : sélectionnez un mot pour le corriger ou l\'ajouter au lexique', 'Sélectionnez un mot du texte lu : corriger, ajouter au lexique, ne jamais traduire', 'Ne jamais traduire', 'Corriger la bulle', 'Toujours traduire par', 'Ajouter au lexique', 'Retraduire', 'Mot d\'origine', 'C\'est la traduction : cliquez sur la bulle (ou « Texte lu ») pour sélectionner le texte d\'origine.', 'Voir le texte lu', 'Ne sera jamais traduit', 'Ajouté au lexique', 'Clic : original / traduction · clic droit : corriger', 'Ce mot ou ce nom ne sera plus jamais traduit', 'Ces images ne peuvent pas être recopiées (elles viennent d\'un autre site)', 'Couleurs', 'Enregistrement des pages…', 'Enregistré : {0} ({1} pages, dont {2} traduites)', 'Fermer le mode lecture (Échap)', 'IA : clé refusée, traduction habituelle', 'IA : limite gratuite du jour atteinte, traduction habituelle', 'IA : trop de pages d\'un coup, traduction habituelle pour cette page', 'IA indisponible pour cette page, traduction habituelle', 'Largeur', 'Lecture à voix haute', 'Lire à voix haute', 'Mode lecture', 'Mot ou nom à ne jamais traduire', 'Pas d\'article à afficher sur cette page', 'Pause', 'Plus lent', 'Plus rapide', 'Police', 'Rien à lire sur cette page', 'Texte plus grand', 'Texte plus petit', 'Traduction des images en cours : enregistrez quand la page est traduite', 'Traduction en cours (cela peut prendre quelques secondes)…', 'délai dépassé, image passée', '{0} image(s) impossibles à recopier', '« {0} » ne sera plus jamais traduit', 'Arrêter et enregistrer', 'Enregistrement de la vidéo… {0} / {1}', 'laisse-la jouer jusqu\'au bout', 'Vidéo protégée (DRM) : elle ne peut pas être enregistrée.', 'Cette vidéo ne peut pas être enregistrée : recharge la page puis réessaie.', 'Enregistrement annulé.', 'Enregistrement terminé : la vidéo est assemblée dans DrYAE.', 'Aucune vidéo trouvée sur la page.', 'Enregistrement impossible (réglage désactivé).'];
+      const keys = ['Sélectionnez d\'abord un passage.', 'Ce passage ne peut pas être surligné.', 'Gardé dans Signalements (menu ☰) : vous pourrez l\'envoyer quand vous voudrez', 'Traduction des pages… {0}/{1}', 'Télécharger cette vidéo', 'Masquer', 'Remplir avec mon profil', 'mon profil', '(sans identifiant)', '— mot de passe enregistré', 'Suggérer un mot de passe fort', 'Utiliser ce mot de passe', 'Carte enregistrée', 'Remplir avec la carte', 'Image dans l\'image', 'Masquer le bouton sur ce site', 'Placer le bouton à gauche', 'Placer le bouton à droite', 'Traduire', 'Copier', 'Écouter', 'Fermer', 'Traduction…', 'Traduit de {0}', 'Afficher l\'original', 'Masquer les traductions', 'Arrêter', 'Lecture des images…', '{0} bulle(s) traduite(s)', 'Aucun texte trouvé dans cette image', 'Cliquez sur un élément à masquer. Molette ou ↑ ↓ : agrandir / réduire. Échap : annuler.', 'Masquer cet élément', 'Annuler', 'Traduction impossible : {0}', 'Adresse', 'Cliquez à côté pour rallumer', 'Traducteur de scans', 'Texte d\'origine', 'Échap pour rallumer', 'Aucune vidéo sur cette page', 'Pas de sous-titres pour cette vidéo pour l\'instant', 'Le son de cette vidéo ne peut pas être lu par DrYAE (protégé par le site)', 'Modèle de reconnaissance de la voix : téléchargement impossible ({0})', 'Préparation de la reconnaissance de la voix (une seule fois, 45 Mo) : {0} %', 'Boucle activée', 'Boucle désactivée', 'Sans filtre', 'Opacité gardée : {0} %', 'Protection des yeux activée', 'Protection des yeux désactivée', 'Aucune image à traduire sur cette page', 'Afficher la traduction', 'Original / traduction', 'Comparer', 'Relire cette image', 'Copier le texte traduit', 'Retirer la traduction', 'Dessinez un rectangle autour du texte à traduire. Échap : annuler.', 'Traduire la zone', 'Compte enregistré', 'Garder cette image pour l\'améliorer', 'Enregistre l\'image dans un dossier de votre PC (rien n\'est envoyé)', 'Image gardée dans {0}', 'Image non disponible : relisez la page puis réessayez', 'Votre note sur ce passage…', 'Retirer le surlignage', 'Enregistrer', 'Mode présentation : maintenez Alt et bougez la souris pour montrer un passage. Échap pour quitter.', 'Texte lu', 'Traduction', 'Affiche le texte lu dans les bulles : sélectionnez un mot pour le corriger ou l\'ajouter au lexique', 'Sélectionnez un mot du texte lu : corriger, ajouter au lexique, ne jamais traduire', 'Ne jamais traduire', 'Corriger la bulle', 'Toujours traduire par', 'Ajouter au lexique', 'Retraduire', 'Mot d\'origine', 'C\'est la traduction : cliquez sur la bulle (ou « Texte lu ») pour sélectionner le texte d\'origine.', 'Voir le texte lu', 'Ne sera jamais traduit', 'Ajouté au lexique', 'Clic : original / traduction · clic droit : corriger', 'Ce mot ou ce nom ne sera plus jamais traduit', 'Ces images ne peuvent pas être recopiées (elles viennent d\'un autre site)', 'Couleurs', 'Enregistrement des pages…', 'Enregistré : {0} ({1} pages, dont {2} traduites)', 'Fermer le mode lecture (Échap)', 'IA : clé refusée, traduction habituelle', 'IA : limite gratuite du jour atteinte, traduction habituelle', 'IA : trop de pages d\'un coup, traduction habituelle pour cette page', 'IA indisponible pour cette page, traduction habituelle', 'Largeur', 'Lecture à voix haute', 'Lire à voix haute', 'Mode lecture', 'Mot ou nom à ne jamais traduire', 'Pas d\'article à afficher sur cette page', 'Pause', 'Plus lent', 'Plus rapide', 'Police', 'Rien à lire sur cette page', 'Texte plus grand', 'Texte plus petit', 'Traduction des images en cours : enregistrez quand la page est traduite', 'Traduction en cours (cela peut prendre quelques secondes)…', 'délai dépassé, image passée', '{0} image(s) impossibles à recopier', '« {0} » ne sera plus jamais traduit', 'Arrêter et enregistrer', 'Enregistrement de la vidéo… {0} / {1}', 'laisse-la jouer jusqu\'au bout', 'Vidéo protégée (DRM) : elle ne peut pas être enregistrée.', 'Cette vidéo ne peut pas être enregistrée : recharge la page puis réessaie.', 'Enregistrement annulé.', 'Enregistrement terminé : la vidéo est assemblée dans DrYAE.', 'Aucune vidéo trouvée sur la page.', 'Enregistrement impossible (réglage désactivé).'];
       const pip = B.pip || {};
       const isInt = pages.isPageUrl(f?.url) && !/^dryae:\/\/bd\//.test(f?.url || ''); // lecteur de BD : page « normale » (traducteur de scans)
       // 1.7.1 : lecteur PDF de DrYAE : lumières tamisées, protection des yeux et mode nuit seulement (fichiers de l'ordinateur, même sans connexion)
@@ -2333,7 +2341,7 @@ class WebBrowser {
         lights: this.modOn('lights') && !isInt ? (() => { const l = B.lights || {}; return { ...l, global: !!this.lightsGlobal, night: (l.nightHosts || []).includes(host) || this.nightBySchedule(host), nightOff: (l.nightExcept || []).includes(host) }; })() : null,
         scan: this.modOn('scan') && !isInt ? (() => { const sc = B.scan || {}; return { auto: false, font: sc.font || 'auto', icons: sc.icons !== false, minSize: 250 }; })() : null,
         hides: !this.loginTabs.has(e.sender.id) ? ((this.store.hides || {})[host] || []) : [],
-        marks: !isInt && f === e.sender.mainFrame ? this.marksFor?.(f.url) || [] : [],
+        marks: !isInt ? this.marksFor?.(f.url) || [] : [],
         speed: (B.videoSpeed || {})[hostOf(e.sender.getURL())] || 1,
         a11y: this.main.a11y?.() || {},
         reader: B.reader || {},

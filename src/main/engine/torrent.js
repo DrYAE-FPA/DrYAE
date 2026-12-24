@@ -11,6 +11,7 @@ const { spawn } = require('child_process');
 const { Item } = require('./base');
 const { catFolder, autoFolder, sanitize } = require('../util');
 
+const MB = 1024 * 1024, SEQ_MIN = 32 * MB;
 let parseTorrentFn = null;
 async function parseTorrent(x) {
   if (!parseTorrentFn) parseTorrentFn = (await import('parse-torrent')).default;
@@ -139,7 +140,7 @@ class TorrentHub {
     this._polling = true;
     try {
       const keys = ['gid', 'status', 'totalLength', 'completedLength', 'uploadLength', 'downloadSpeed', 'uploadSpeed', 'connections', 'numSeeders', 'files', 'followedBy', 'infoHash', 'bittorrent', 'errorMessage', 'errorCode', 'seeder', 'numPieces', 'pieceLength', 'dir'];
-      const res = await this.multicall(list.map(i => ['tellStatus', i.gid, i._wantBits ? [...keys, 'bitfield'] : keys]));
+      const res = await this.multicall(list.map(i => ['tellStatus', i.gid, i._wantBits || i.sequential ? [...keys, 'bitfield'] : keys]));
       res.forEach((r, k) => { const it = list[k]; if (Array.isArray(r)) it.onStatus(r[0]); else if (r && r.faultCode) it.onLost(r.faultString); });
       for (const it of list) if (it._wantPeers && it.gid) { it._wantPeers = false; this.call('getPeers', it.gid).then(p => { it._peers = p; }).catch(() => {}); }
     } catch {} finally { this._polling = false; }
@@ -180,7 +181,7 @@ class TorrentHub {
     const fh = await fsp.open(file, 'r').catch(() => null);
     try {
       while (pos <= end && !closed) {
-        const avail = it.availableIn(idx); // octets contigus disponibles depuis le début du fichier
+        const avail = it.availableIn(idx, pos); // jusqu'où on peut lire d'un trait à partir d'ici (le lecteur demande aussi la fin du fichier)
         if (avail <= pos) { if (it.status !== 'running' && it.status !== 'seeding' && it.status !== 'done') break; await new Promise(res => setTimeout(res, 500)); continue; }
         const n = Math.min(end + 1, avail) - pos, len = Math.min(n, 1 << 20);
         const buf = Buffer.alloc(len);
@@ -326,15 +327,43 @@ class TorrentDownload extends Item {
 
   options() {
     const o = { dir: this.dir, 'seed-time': '0', 'bt-save-metadata': 'true' };
-    if (this.selected) o['select-file'] = this.selected.map(i => i + 1).join(',');
+    const g = this.sequential && this.status !== 'seeding' ? this.seqGroup() : null; this._gkey = String(g || '');
+    if (g || this.selected) o['select-file'] = (g || this.selected).map(i => i + 1).join(',');
     const tr = [...new Set([...this.hub.trackers(), ...this.trackersExtra])];
     if (tr.length) o['bt-tracker'] = tr.join(',');
     if (this.seedAfter) { o['seed-ratio'] = this.ratio > 0 ? String(this.ratio) : '0.0'; if (this.seedTime > 0) o['seed-time'] = String(this.seedTime); else delete o['seed-time']; }
-    if (this.sequential) o['bt-prioritize-piece'] = 'head=32M,tail=2M';
+    if (this.sequential) o['bt-prioritize-piece'] = this.seqHead();
     else if (this.firstLast) o['bt-prioritize-piece'] = 'head,tail';
     if (this.speedLimit > 0) o['max-download-limit'] = this.speedLimit + 'K';
     return o;
   }
+  // 1.7.5 : téléchargement séquentiel. Le moteur ne sait donner la priorité qu'au début des fichiers, dans le désordre :
+  // on avance donc une « fenêtre » (32 Mo, puis de plus en plus grande) et on prend les fichiers l'un après l'autre.
+  seqGroup() {
+    if (this.files.length < 2) return null;
+    const all = this.selected || this.files.map((_f, i) => i), left = all.filter(i => (this._fileDone[i] || 0) < this.files[i].length);
+    if (this._first != null && left.includes(this._first)) return [this._first];
+    const g = []; let sz = 0; for (const i of left) { g.push(i); sz += this.files[i].length; if (sz >= 64 * MB) break; }
+    return g.length && g.length < all.length ? g : null;
+  }
+  seqHead() { return `head=${Math.ceil((this._win || SEQ_MIN) / 1024)}K,tail=2M`; }
+  seqStep(st) {
+    if (!this.sequential || this.status !== 'running' || !this.files.length || !this._bits || this._seqBusy) return;
+    const g = this.seqGroup(), key = String(g || ''), all = this.selected || this.files.map((_f, i) => i);
+    const cur = (g || all).find(i => (this._fileDone[i] || 0) < this.files[i].length); if (cur == null) return;
+    const len = this.files[cur].length, pl = +st.pieceLength || 1; let win = this._win || SEQ_MIN, ch = false;
+    if (key !== this._gkey) { win = SEQ_MIN; ch = true; }
+    else if (win < len) {
+      let off = 0; for (let i = 0; i < cur; i++) off += this.files[i].length;
+      const a = Math.floor(off / pl), b = Math.floor((off + win - 1) / pl); let miss = 0; for (let p = a; p <= b; p++) if (!this.hasPiece(p)) miss++;
+      if (miss <= Math.max(1, Math.floor((b - a) * 0.03))) { win = Math.min(len, win + Math.max(SEQ_MIN, Math.min(1024 * MB, win / 2))); ch = true; }
+    }
+    this._win = win; if (!ch) return;
+    const o = this.options(), c = { 'bt-prioritize-piece': o['bt-prioritize-piece'] }; if (this.files.length > 1) c['select-file'] = o['select-file'] || `1-${this.files.length}`;
+    this._seqBusy = true;
+    this.hub.call('changeOption', this.gid, c).catch(() => {}).finally(() => { setTimeout(() => { this._seqBusy = false; }, 1500); });
+  }
+  hasPiece(n) { return !!((parseInt(this._bits[n >> 2], 16) >> (3 - (n & 3))) & 1); }
   async start() {
     if (this.status === 'running' || this.status === 'seeding') return;
     const wasDone = this.status === 'done';
@@ -384,9 +413,13 @@ class TorrentDownload extends Item {
         this.ctx.save(); this.changed();
       }
       this._fileDone = st.files.map(f => +f.completedLength || 0);
-      if (this._wantBits && st.bitfield) this._bits = st.bitfield;
+      if (st.bitfield) this._bits = st.bitfield;
     }
     if (st.status === 'error') { const m = st.errorMessage || 'erreur ' + st.errorCode; this.detach(); return this.fail('Torrent : ' + m); }
+    this.seqStep(st);
+    // séquentiel : le groupe de fichiers du moment est fini, mais il en reste d'autres
+    const more = this.sequential && this.status === 'running' && this.files.length > 1 && this.files.some((f, i) => (!this.selected || this.selected.includes(i)) && (this._fileDone[i] || 0) < f.length);
+    if (more) { if (st.status === 'complete') { this.detach(); this.status = 'queued'; this.start(); } return; }
     const doneDl = this.files.length && +st.totalLength > 0 && +st.completedLength >= +st.totalLength;
     if (this.status === 'running' && (st.seeder === 'true' || doneDl)) {
       this.finished = this.finished || Date.now();
@@ -407,18 +440,16 @@ class TorrentDownload extends Item {
     });
   }
   onLost() { if (this.status === 'running' || this.status === 'seeding') { this.gid = null; this.st = null; this.hub.unregister(this); this.status = 'queued'; this.changed(); this.emit('finished'); } }
-  // octets disponibles d'un trait depuis le début du fichier n° idx (pour la lecture pendant le téléchargement)
-  availableIn(idx) {
+  // position jusqu'où le fichier n° idx est lisible d'un trait en partant de « from » (lecture pendant le téléchargement)
+  availableIn(idx, from = 0) {
     const f = this.files[idx]; if (!f) return 0;
     if (this.status === 'done' || (this._fileDone[idx] || 0) >= f.length) return f.length;
     const bits = this._bits, pl = +this.st?.pieceLength || 0;
     if (!bits || !pl) return 0;
     let off = 0; for (let i = 0; i < idx; i++) off += this.files[i].length;
-    const first = Math.floor(off / pl);
-    let p = first;
+    let p = Math.floor((off + from) / pl);
     const np = +this.st?.numPieces || bits.length * 4;
-    const has = n => (parseInt(bits[n >> 2], 16) >> (3 - (n & 3))) & 1;
-    while (p < np && has(p)) p++;
+    while (p < np && this.hasPiece(p)) p++;
     return Math.max(0, Math.min(f.length, p * pl - off));
   }
   tick() { super.tick(); }
@@ -448,7 +479,7 @@ class TorrentDownload extends Item {
     await this.restartIfRunning();
     this.changed();
   }
-  async setSequential(v) { this.sequential = !!v; await this.restartIfRunning(); this.changed(); }
+  async setSequential(v) { this.sequential = !!v; this._win = 0; await this.restartIfRunning(); this.changed(); }
   addTrackers(list) {
     this.trackersExtra = [...new Set([...this.trackersExtra, ...list.filter(x => /^(udp|https?):\/\//.test(x))])];
     if (this.gid) this.hub.call('changeOption', this.gid, { 'bt-tracker': [...new Set([...this.hub.trackers(), ...this.trackersExtra])].join(',') }).catch(() => {});
@@ -460,6 +491,7 @@ class TorrentDownload extends Item {
     for (let i = 0; i < 180 && !this.files.length; i++) await new Promise(r => setTimeout(r, 500));
     if (!this.files.length) throw new Error('Métadonnées introuvables');
     const idx = index ?? this.biggestMedia();
+    if (this.files.length > 1 && this._first !== idx) { this._first = idx; if (this.sequential) await this.setSequential(true); }
     if (!this.sequential) await this.setSequential(true);
     this._wantBits = true;
     const port = await this.hub.ensureServer();

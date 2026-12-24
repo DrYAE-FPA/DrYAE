@@ -826,7 +826,107 @@ function pageFeatures() {
     CC.timer = setInterval(ccTick, 250); ccTick();
   }
   // la vidéo est souvent dans un cadre (lecteur d'un autre site) : les cadres reçoivent cette commande eux aussi
-  if (!TOP) ipcRenderer.on('dryae-cmd', (_e, c = {}) => { if (c.cmd === 'cc') ccSet(!!c.on, !!c.tr, c.to, c.look); });
+  if (!TOP) ipcRenderer.on('dryae-cmd', (_e, c = {}) => { if (c.cmd === 'cc') ccSet(!!c.on, !!c.tr, c.to, c.look); if (c.cmd === 'hl') hlCreate(c.color || 'yellow', !!c.note); });
+
+  // ---------- 1.7.0 : surlignages et notes dans la page ----------
+  // Les surlignages sont gardés sur ce PC (par adresse de page) et retrouvés à la prochaine visite :
+  // DrYAE recherche le même passage dans le texte de la page (avec quelques lettres avant et après).
+  let hlCss = null;
+  const hlHint = t => { try { hint(t, 1800); } catch {} }; // dans un cadre, l'indication n'existe pas
+
+  const HL_CSS = 'mark.dryae-hl{color:#111827!important;-webkit-text-fill-color:#111827!important;border-radius:2px;padding:0 1px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}mark.dryae-hl[data-c=yellow]{background:#fde68a!important}mark.dryae-hl[data-c=green]{background:#bbf7d0!important}mark.dryae-hl[data-c=blue]{background:#bfdbfe!important}mark.dryae-hl[data-c=pink]{background:#fbcfe8!important}mark.dryae-hl.has-note{border-bottom:2px dotted #b45309!important}';
+  const hlStyle = () => { if (hlCss) return; try { hlCss = webFrame.insertCSS(HL_CSS); } catch {} };
+  // 1.7.5 : beaucoup de sites affichent leur texte dans des « composants » (shadow DOM) : on y cherche aussi
+  const hlRoots = () => { const out = [document.body]; for (let i = 0; i < out.length && out.length < 400; i++) for (const e of out[i]?.querySelectorAll?.('*') || []) { const s = e.shadowRoot; if (s && e !== uiHost) out.push(s); } return out.filter(Boolean); };
+  const hlSel = () => { // sélection réelle, même à l'intérieur d'un composant
+    const s = getSelection(); if (s && !s.isCollapsed && s.rangeCount && s.getRangeAt(0).toString().trim()) return { r: s.getRangeAt(0), clear: () => s.removeAllRanges() };
+    for (const root of hlRoots().slice(1)) { try { const x = root.getSelection?.(); if (x && x.rangeCount && x.toString().trim()) { const a = x.getRangeAt(0); if (a.toString().trim()) return { r: a, root, clear: () => x.removeAllRanges() }; } } catch {} }
+    return null;
+  };
+  const hlInRoot = root => { if (root === document.body || root.querySelector('style.dryae-hls')) return; const st = document.createElement('style'); st.className = 'dryae-hls'; st.textContent = HL_CSS; root.appendChild(st); };
+  const txtNodes = root => { const out = []; if (!root) return out; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('script,style,noscript,textarea,select,dryae-ui') ? 1 : 2 }); let n; while ((n = w.nextNode())) out.push(n); return out; };
+  const flat = (root = document.body) => { let s = ''; const pos = []; for (const n of txtNodes(root)) { pos.push([n, s.length]); s += n.data; } return { s, pos }; };
+  const flatPos = (F, node, off) => { if (node.nodeType !== 3) { const r = document.createRange(); r.setStart(node, off); const n = F.pos.find(([t]) => r.comparePoint(t, 0) >= 0); return n ? n[1] : F.s.length; } const e = F.pos.find(([t]) => t === node); return e ? e[1] + off : -1; };
+  const nodeAt = (F, i, end) => { let lo = 0, hi = F.pos.length - 1, k = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (F.pos[m][1] <= i - (end ? 1 : 0)) { k = m; lo = m + 1; } else hi = m - 1; } const [n, b] = F.pos[k] || []; return n ? [n, Math.min(n.data.length, i - b)] : null; };
+  function wrapRange(range, m) {
+    hlStyle();
+    const c = range.commonAncestorContainer; const nodes = txtNodes(c.nodeType === 3 ? c.parentNode : c).filter(n => range.intersectsNode(n));
+    const out = [];
+    for (const n of nodes) {
+      const s = n === range.startContainer ? range.startOffset : 0, e = n === range.endContainer ? range.endOffset : n.data.length;
+      if (e <= s || !n.data.slice(s, e).trim()) continue;
+      let t = n; if (s > 0) t = t.splitText(s); if (e - s < t.data.length) t.splitText(e - s);
+      const mk = document.createElement('mark'); mk.className = 'dryae-hl' + (m.note ? ' has-note' : ''); mk.dataset.id = m.id; mk.dataset.c = m.color || 'yellow'; if (m.note) mk.title = m.note;
+      t.parentNode.insertBefore(mk, t); mk.appendChild(t); out.push(mk);
+    }
+    return out;
+  }
+  const HL = new Map((CFG.marks || []).map(m => [m.id, m]));
+  const marksOf = id => hlRoots().flatMap(r => [...r.querySelectorAll('mark.dryae-hl')]).filter(x => x.dataset.id === id);
+  function hlFind(m) {
+    if (marksOf(m.id).length) return true;
+    for (const root of hlRoots()) if (hlFindIn(m, root)) return true;
+    return false;
+  }
+  function hlFindIn(m, root) {
+    const F = flat(root); const t = m.text; if (!t) return false;
+    let best = -1, score = -1;
+    for (let i = F.s.indexOf(t); i >= 0 && i < F.s.length; i = F.s.indexOf(t, i + 1)) {
+      const sc = (m.pre && F.s.slice(Math.max(0, i - m.pre.length), i) === m.pre ? 2 : 0) + (m.post && F.s.slice(i + t.length, i + t.length + m.post.length) === m.post ? 1 : 0);
+      if (sc > score) { score = sc; best = i; } if (sc === 3) break;
+    }
+    if (best < 0) return false;
+    const a = nodeAt(F, best), b = nodeAt(F, best + t.length, true); if (!a || !b) return false;
+    const r = document.createRange(); try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); } catch { return false; }
+    hlInRoot(root); return wrapRange(r, m).length > 0;
+  }
+  function hlApplyAll() { for (const m of HL.values()) try { hlFind(m); } catch {} }
+  // 1.7.5 : le texte peut arriver bien après le chargement, ou être réécrit par le site : on remet les surlignages
+  // quand la page change (au plus une fois par seconde, et seulement s'il en manque)
+  let hlObs = null, hlT = 0, hlFail = 0, hlUrl = location.href.split('#')[0];
+  const hlMissing = () => { const have = new Set(hlRoots().flatMap(r => [...r.querySelectorAll('mark.dryae-hl')]).map(x => x.dataset.id)); return [...HL.values()].filter(m => !have.has(m.id)); };
+  async function hlTick() {
+    hlT = 0; const u = location.href.split('#')[0];
+    if (u !== hlUrl) { hlUrl = u; HL.clear(); for (const m of await ipcRenderer.invoke('hl:list').catch(() => []) || []) HL.set(m.id, m); }
+    const mis = hlMissing(); let n = 0; for (const m of mis) try { if (hlFind(m)) n++; } catch {}
+    hlFail = mis.length && !n ? hlFail + 1 : 0; // passage disparu de la page : on cherche de moins en moins souvent
+    hlObs?.takeRecords();
+  }
+  function hlWatch() { if (hlObs || !document.body) return; hlObs = new MutationObserver(() => { if (!hlT && (HL.size || location.href.split('#')[0] !== hlUrl)) hlT = setTimeout(hlTick, hlFail > 8 ? 8000 : 1000); }); hlObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  if (HL.size) { const go = () => { hlApplyAll(); setTimeout(hlApplyAll, 1500); setTimeout(hlApplyAll, 5000); hlWatch(); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); }
+  function hlUnwrap(id) { for (const mk of marksOf(id)) { const p = mk.parentNode; while (mk.firstChild) p.insertBefore(mk.firstChild, mk); mk.remove(); p.normalize(); } }
+  function hlCreate(color, withNote) {
+    const sel = hlSel(); if (!sel) return hlHint(pt('Sélectionnez d\'abord un passage.'));
+    const r = sel.r, root = sel.root || document.body; const text = r.toString(); if (!text.trim()) return;
+    hlInRoot(root); const F = flat(root); const a = flatPos(F, r.startContainer, r.startOffset), b = a + text.length;
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, pre: a >= 0 ? F.s.slice(Math.max(0, a - 30), a) : '', post: a >= 0 ? F.s.slice(b, b + 30) : '', color, note: '' };
+    const mks = wrapRange(r, m); sel.clear(); if (!mks.length) return hlHint(pt('Ce passage ne peut pas être surligné.'));
+    HL.set(m.id, m); hlWatch(); ipcRenderer.invoke('hl:save', m).catch(() => {});
+    if (withNote) hlPop(mks[0], m, true);
+  }
+  let hlCard = null;
+  const hlClose = () => { hlCard?.remove(); hlCard = null; };
+  function hlPop(mk, m, focus) {
+    hlClose();
+    const r = mk.getBoundingClientRect();
+    hlCard = el(`<div class="card" style="left:${Math.min(innerWidth - 300, Math.max(8, r.left))}px;top:${Math.min(innerHeight - 210, r.bottom + 6)}px;width:290px;padding:10px">
+      <div style="display:flex;gap:6px;margin-bottom:8px">${['yellow', 'green', 'blue', 'pink'].map(c => `<button class="btn" data-c="${c}" title="${c}" style="width:22px;height:22px;padding:0;border-radius:50%;background:${{ yellow: '#fde68a', green: '#bbf7d0', blue: '#bfdbfe', pink: '#fbcfe8' }[c]};${m.color === c ? 'outline:2px solid #fff' : ''}"></button>`).join('')}<span style="flex:1"></span><button class="btn x" title="${esc(pt('Fermer'))}">${ICO.x}</button></div>
+      <textarea rows="4" style="width:100%;resize:vertical;background:#0f131b;color:#e9ebf1;border:1px solid #2c3242;border-radius:8px;padding:6px;font:13px 'Segoe UI',sans-serif" placeholder="${esc(pt('Votre note sur ce passage…'))}"></textarea>
+      <div style="display:flex;gap:6px;margin-top:8px;justify-content:space-between"><button class="btn del">${esc(pt('Retirer le surlignage'))}</button><button class="btn pri ok">${esc(pt('Enregistrer'))}</button></div></div>`);
+    const ta = hlCard.querySelector('textarea'); ta.value = m.note || '';
+    ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') hlClose(); if (e.key === 'Enter' && e.ctrlKey) hlCard.querySelector('.ok').click(); });
+    hlCard.querySelector('.x').onclick = hlClose;
+    hlCard.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { m.color = b.dataset.c; marksOf(m.id).forEach(x => x.dataset.c = m.color); ipcRenderer.invoke('hl:save', m).catch(() => {}); hlPop(mk, m); });
+    hlCard.querySelector('.ok').onclick = () => { m.note = ta.value.trim(); marksOf(m.id).forEach(x => { x.classList.toggle('has-note', !!m.note); x.title = m.note; }); ipcRenderer.invoke('hl:save', m).catch(() => {}); hlClose(); };
+    hlCard.querySelector('.del').onclick = () => { hlUnwrap(m.id); HL.delete(m.id); ipcRenderer.invoke('hl:del', m.id).catch(() => {}); hlClose(); };
+    if (focus) setTimeout(() => ta.focus(), 30);
+  }
+  document.addEventListener('click', e => {
+    const mk = (e.composedPath()[0] || e.target).closest?.('mark.dryae-hl'); if (!mk) { if (hlCard && !e.composedPath().includes(uiHost)) hlClose(); return; }
+    if (mk.closest('a[href]') && !e.altKey) return; // dans un lien : Alt + clic pour la note
+    const m = HL.get(mk.dataset.id); if (!m || String(getSelection())) return;
+    e.preventDefault(); hlPop(mk, m);
+  }, true);
 
   if (!TOP) return;
 
@@ -2181,79 +2281,6 @@ function pageFeatures() {
   addEventListener('click', clickInfo, true);
   addEventListener('auxclick', clickInfo, true);
 
-  // ---------- 1.7.0 : surlignages et notes dans la page ----------
-  // Les surlignages sont gardés sur ce PC (par adresse de page) et retrouvés à la prochaine visite :
-  // DrYAE recherche le même passage dans le texte de la page (avec quelques lettres avant et après).
-  let hlCss = null;
-  const hlStyle = () => { if (hlCss) return; try { hlCss = webFrame.insertCSS('mark.dryae-hl{color:inherit!important;border-radius:2px;padding:0 1px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}mark.dryae-hl[data-c=yellow]{background:#fde68a!important}mark.dryae-hl[data-c=green]{background:#bbf7d0!important}mark.dryae-hl[data-c=blue]{background:#bfdbfe!important}mark.dryae-hl[data-c=pink]{background:#fbcfe8!important}mark.dryae-hl.has-note{border-bottom:2px dotted #b45309!important}'); } catch {} };
-  const txtNodes = root => { const out = []; if (!root) return out; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && !n.parentElement.closest('script,style,noscript,textarea,select,dryae-ui') ? 1 : 2 }); let n; while ((n = w.nextNode())) out.push(n); return out; };
-  const flat = () => { let s = ''; const pos = []; for (const n of txtNodes(document.body)) { pos.push([n, s.length]); s += n.data; } return { s, pos }; };
-  const flatPos = (F, node, off) => { if (node.nodeType !== 3) { const r = document.createRange(); r.setStart(node, off); const n = F.pos.find(([t]) => r.comparePoint(t, 0) >= 0); return n ? n[1] : F.s.length; } const e = F.pos.find(([t]) => t === node); return e ? e[1] + off : -1; };
-  const nodeAt = (F, i, end) => { let lo = 0, hi = F.pos.length - 1, k = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (F.pos[m][1] <= i - (end ? 1 : 0)) { k = m; lo = m + 1; } else hi = m - 1; } const [n, b] = F.pos[k] || []; return n ? [n, Math.min(n.data.length, i - b)] : null; };
-  function wrapRange(range, m) {
-    hlStyle();
-    const c = range.commonAncestorContainer; const nodes = txtNodes(c.nodeType === 3 ? c.parentNode : c).filter(n => range.intersectsNode(n));
-    const out = [];
-    for (const n of nodes) {
-      const s = n === range.startContainer ? range.startOffset : 0, e = n === range.endContainer ? range.endOffset : n.data.length;
-      if (e <= s || !n.data.slice(s, e).trim()) continue;
-      let t = n; if (s > 0) t = t.splitText(s); if (e - s < t.data.length) t.splitText(e - s);
-      const mk = document.createElement('mark'); mk.className = 'dryae-hl' + (m.note ? ' has-note' : ''); mk.dataset.id = m.id; mk.dataset.c = m.color || 'yellow'; if (m.note) mk.title = m.note;
-      t.parentNode.insertBefore(mk, t); mk.appendChild(t); out.push(mk);
-    }
-    return out;
-  }
-  const HL = new Map((CFG.marks || []).map(m => [m.id, m]));
-  const marksOf = id => [...document.querySelectorAll('mark.dryae-hl')].filter(x => x.dataset.id === id);
-  function hlFind(m) {
-    if (marksOf(m.id).length) return true;
-    const F = flat(); const t = m.text; if (!t) return false;
-    let best = -1, score = -1;
-    for (let i = F.s.indexOf(t); i >= 0 && i < F.s.length; i = F.s.indexOf(t, i + 1)) {
-      const sc = (m.pre && F.s.slice(Math.max(0, i - m.pre.length), i) === m.pre ? 2 : 0) + (m.post && F.s.slice(i + t.length, i + t.length + m.post.length) === m.post ? 1 : 0);
-      if (sc > score) { score = sc; best = i; } if (sc === 3) break;
-    }
-    if (best < 0) return false;
-    const a = nodeAt(F, best), b = nodeAt(F, best + t.length, true); if (!a || !b) return false;
-    const r = document.createRange(); try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); } catch { return false; }
-    return wrapRange(r, m).length > 0;
-  }
-  function hlApplyAll() { for (const m of HL.values()) try { hlFind(m); } catch {} }
-  if (TOP && HL.size) { const go = () => { hlApplyAll(); setTimeout(hlApplyAll, 1500); setTimeout(hlApplyAll, 5000); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); }
-  function hlUnwrap(id) { for (const mk of marksOf(id)) { const p = mk.parentNode; while (mk.firstChild) p.insertBefore(mk.firstChild, mk); mk.remove(); p.normalize(); } }
-  function hlCreate(color, withNote) {
-    const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-    const r = sel.getRangeAt(0); const text = r.toString(); if (!text.trim()) return;
-    const F = flat(); const a = flatPos(F, r.startContainer, r.startOffset), b = a + text.length;
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, pre: a >= 0 ? F.s.slice(Math.max(0, a - 30), a) : '', post: a >= 0 ? F.s.slice(b, b + 30) : '', color, note: '' };
-    const mks = wrapRange(r, m); sel.removeAllRanges(); if (!mks.length) return;
-    HL.set(m.id, m); ipcRenderer.invoke('hl:save', m).catch(() => {});
-    if (withNote) hlPop(mks[0], m, true);
-  }
-  let hlCard = null;
-  const hlClose = () => { hlCard?.remove(); hlCard = null; };
-  function hlPop(mk, m, focus) {
-    hlClose();
-    const r = mk.getBoundingClientRect();
-    hlCard = el(`<div class="card" style="left:${Math.min(innerWidth - 300, Math.max(8, r.left))}px;top:${Math.min(innerHeight - 210, r.bottom + 6)}px;width:290px;padding:10px">
-      <div style="display:flex;gap:6px;margin-bottom:8px">${['yellow', 'green', 'blue', 'pink'].map(c => `<button class="btn" data-c="${c}" title="${c}" style="width:22px;height:22px;padding:0;border-radius:50%;background:${{ yellow: '#fde68a', green: '#bbf7d0', blue: '#bfdbfe', pink: '#fbcfe8' }[c]};${m.color === c ? 'outline:2px solid #fff' : ''}"></button>`).join('')}<span style="flex:1"></span><button class="btn x" title="${esc(pt('Fermer'))}">${ICO.x}</button></div>
-      <textarea rows="4" style="width:100%;resize:vertical;background:#0f131b;color:#e9ebf1;border:1px solid #2c3242;border-radius:8px;padding:6px;font:13px 'Segoe UI',sans-serif" placeholder="${esc(pt('Votre note sur ce passage…'))}"></textarea>
-      <div style="display:flex;gap:6px;margin-top:8px;justify-content:space-between"><button class="btn del">${esc(pt('Retirer le surlignage'))}</button><button class="btn pri ok">${esc(pt('Enregistrer'))}</button></div></div>`);
-    const ta = hlCard.querySelector('textarea'); ta.value = m.note || '';
-    ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') hlClose(); if (e.key === 'Enter' && e.ctrlKey) hlCard.querySelector('.ok').click(); });
-    hlCard.querySelector('.x').onclick = hlClose;
-    hlCard.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { m.color = b.dataset.c; marksOf(m.id).forEach(x => x.dataset.c = m.color); ipcRenderer.invoke('hl:save', m).catch(() => {}); hlPop(mk, m); });
-    hlCard.querySelector('.ok').onclick = () => { m.note = ta.value.trim(); marksOf(m.id).forEach(x => { x.classList.toggle('has-note', !!m.note); x.title = m.note; }); ipcRenderer.invoke('hl:save', m).catch(() => {}); hlClose(); };
-    hlCard.querySelector('.del').onclick = () => { hlUnwrap(m.id); HL.delete(m.id); ipcRenderer.invoke('hl:del', m.id).catch(() => {}); hlClose(); };
-    if (focus) setTimeout(() => ta.focus(), 30);
-  }
-  if (TOP) document.addEventListener('click', e => {
-    const mk = e.target.closest?.('mark.dryae-hl'); if (!mk) { if (hlCard && !e.composedPath().includes(uiHost)) hlClose(); return; }
-    if (mk.closest('a[href]') && !e.altKey) return; // dans un lien : Alt + clic pour la note
-    const m = HL.get(mk.dataset.id); if (!m || String(getSelection())) return;
-    e.preventDefault(); hlPop(mk, m);
-  }, true);
-
   // ---------- 1.7.0 : vitesse des vidéos (mémorisée par site) ----------
   let vRate = +CFG.speed || 1;
   const setRate = (r, saveIt) => {
@@ -2308,7 +2335,7 @@ function pageFeatures() {
       case 'cc': return ccSet(!!c.on, !!c.tr, c.to, c.look);
       case 'night': return night(c.on === undefined ? !nightKey : !!c.on) || ipcRenderer.invoke('lights:night', !!nightKey).catch(() => {});
       case 'picker': return picker(c.x, c.y);
-      case 'hl': return TOP && hlCreate(c.color || 'yellow', !!c.note);
+      case 'hl': return hlCreate(c.color || 'yellow', !!c.note);
       case 'speed': return setRate(c.rate, !!c.save);
       case 'present': return presentMode(!!c.on);
       case 'scan': return scan ? scanStop() : scanStart();

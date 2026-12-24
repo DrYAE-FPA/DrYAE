@@ -116,7 +116,7 @@ module.exports = function tabDrag(br) {
       return { act: 'moved' };
     }
     if (d.only) return { act: 'window' };
-    const w = br.newWindow(d.url, { incognito: d.inc });
+    const w = br.newWindow(d.url, { incognito: d.inc, free: true });
     try { if (w && !w.isDestroyed()) { const b = w.getBounds(); w.setBounds({ ...b, x: Math.round(p.x - 120), y: Math.round(p.y - 18) }); } } catch {}
     return { act: 'new' };
   });

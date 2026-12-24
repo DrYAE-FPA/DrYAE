@@ -132,6 +132,7 @@ module.exports = function work(br) {
     if (i >= 0) p.list[i] = it; else p.list.push(it);
     p.t = Date.now(); save(); toUi('marks-changed'); return true;
   });
+  ipcMain.handle('hl:list', e => br.marksFor(e.senderFrame?.url || ''));
   ipcMain.handle('hl:del', (e, id) => { const k = keyOf(e.senderFrame?.url); const p = marks()[k]; if (p) { p.list = p.list.filter(x => x.id !== id); if (!p.list.length) delete marks()[k]; save(); toUi('marks-changed'); } return true; });
   ipcMain.handle('br:marks', () => marks());
   ipcMain.handle('br:markDel', (_e, url, id) => { const p = marks()[url]; if (p) { p.list = p.list.filter(x => x.id !== id); if (!p.list.length) delete marks()[url]; save(); } return marks(); });

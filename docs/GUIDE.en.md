@@ -78,7 +78,7 @@ DRM-protected videos (Netflix, Disney+…) cannot be downloaded.
 - DrYAE reads the file list. Tick the files you want. For a magnet link, a counter shows the peer search ("Searching for peers… 12 s") with a **Cancel** button. If nobody is found after 30 seconds, DrYAE explains how to allow its torrent engine (aria2c) in the Windows firewall.
 - **Add window (1.7.1)**: on the left, **Save to** (Torrents folder by default; open the list to pick a category's folder, or **Browse**), the options (start or not, top of the queue, first and last pieces first…) and the torrent's information; on the right, the files as a tree, with a filter. **Don't show again** adds the next torrents right away; to see the window again: Settings → Torrents.
 - If you add a torrent that is already there, DrYAE says so and offers to **add its trackers** to the existing download (often faster).
-- **Sequential download** lets you watch a video while it downloads.
+- **Sequential download** lets you watch a video while it downloads: tick “Sequential” (torrent details → Files), then right-click the torrent → **Play while downloading**.
 - Seeding after the download and the share ratio are set in Settings → Torrents. In a **torrent's details**, you can also **stop seeding after a chosen time** (in minutes), in addition to stopping at a ratio.
 - **Faster (1.7.1)**: DrYAE opens the torrent port on your router by itself (UPnP or NAT-PMP). The **Settings → Torrents → Incoming connection** indicator tells you whether it is open; otherwise it explains what to do (turn on UPnP on the router, "Allow in Windows Firewall" button, or address shared by your provider). 3 torrents run at the same time (adjustable), the most advanced first.
 
